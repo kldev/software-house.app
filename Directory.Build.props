@@ -5,4 +5,12 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
   </PropertyGroup>
+
+  <!--
+    A host built with -p:WolverineStaticCode=true (every container image) loads Wolverine's handler code generated
+    by `codegen write` in its build and carries no Roslyn (Directory.Build.targets, WolverineCodegen.cs).
+  -->
+  <PropertyGroup Condition="'$(WolverineStaticCode)' == 'true'">
+    <DefineConstants>$(DefineConstants);WOLVERINE_STATIC_CODE</DefineConstants>
+  </PropertyGroup>
 </Project>

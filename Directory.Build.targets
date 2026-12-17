@@ -1,0 +1,31 @@
+<Project>
+  <!--
+    Wolverine's handler code is generated as a step of the build, not at runtime. A host that sets
+    WolverineCodegenHost=true, built with -p:WolverineStaticCode=true, first runs itself as `codegen write`: an ordinary
+    build with Roslyn (WolverineFx.RuntimeCompilation) that writes the handler code to Internal/Generated. Then the
+    static build restores without Roslyn and compiles that code in, so the host loads it by name.
+
+    Call it through the host project with its restore - `dotnet publish src/SoftHouse.Sales.Api -p:WolverineStaticCode=true` -
+    never with no-restore and never through the solution (a solution restore skips this target).
+
+    The codegen run opens no connection: the settings below only satisfy the configuration checks.
+  -->
+
+  <!-- Generated code goes only into the static build it was written for; left in the tree it would go stale. -->
+  <ItemGroup Condition="'$(WolverineCodegenHost)' == 'true' and '$(WolverineStaticCode)' != 'true'">
+    <Compile Remove="Internal/Generated/**" />
+  </ItemGroup>
+
+  <Target
+    Name="WolverineCodegenWrite"
+    BeforeTargets="Restore"
+    Condition="'$(WolverineStaticCode)' == 'true' and '$(WolverineCodegenHost)' == 'true'"
+  >
+    <Message Importance="high" Text="Wolverine codegen write: $(MSBuildProjectName)" />
+    <Exec
+      Command="dotnet run --project &quot;$(MSBuildProjectFullPath)&quot; --no-launch-profile -p:WolverineStaticCode=false -- codegen write"
+      WorkingDirectory="$(MSBuildProjectDirectory)"
+      EnvironmentVariables="ASPNETCORE_ENVIRONMENT=Production;ConnectionStrings__Postgres=Host=codegen.invalid%3BDatabase=codegen%3BUsername=codegen%3BPassword=codegen;RabbitMq__Host=codegen.invalid;RabbitMq__Username=codegen;RabbitMq__Password=codegen"
+    />
+  </Target>
+</Project>

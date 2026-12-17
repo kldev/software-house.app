@@ -1,5 +1,4 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
-
   <ItemGroup>
     <ProjectReference Include="..\SoftHouse.Hosting\SoftHouse.Hosting.csproj" />
     <ProjectReference Include="..\SoftHouse.Sales\SoftHouse.Sales.csproj" />
@@ -13,5 +12,4 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
   </PropertyGroup>
-
 </Project>

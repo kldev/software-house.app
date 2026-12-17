@@ -1,5 +1,4 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
-
   <ItemGroup>
     <ProjectReference Include="..\SoftHouse.SharedKernel\SoftHouse.SharedKernel.csproj" />
   </ItemGroup>

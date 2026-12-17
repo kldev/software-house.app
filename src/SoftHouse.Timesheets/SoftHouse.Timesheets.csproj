@@ -1,8 +1,12 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
-
   <ItemGroup>
     <ProjectReference Include="..\SoftHouse.SharedKernel\SoftHouse.SharedKernel.csproj" />
     <ProjectReference Include="..\SoftHouse.Timesheets.Contracts\SoftHouse.Timesheets.Contracts.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Marten" />
+    <PackageReference Include="WolverineFx" />
   </ItemGroup>
 
   <PropertyGroup>
@@ -10,5 +14,4 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
   </PropertyGroup>
-
 </Project>
