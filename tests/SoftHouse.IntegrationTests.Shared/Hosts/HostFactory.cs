@@ -10,7 +10,8 @@ namespace SoftHouse.IntegrationTests.Shared.Hosts;
 public class HostFactory<TEntryPoint>(
     string connectionString,
     TestInfrastructure infrastructure,
-    string environment
+    string environment,
+    IReadOnlyDictionary<string, string?>? settings = null
 ) : WebApplicationFactory<TEntryPoint>
     where TEntryPoint : class
 {
@@ -28,6 +29,9 @@ public class HostFactory<TEntryPoint>(
         builder.UseSetting("RabbitMq:Password", infrastructure.RabbitMqPassword);
         builder.UseSetting("RabbitMq:VirtualHost", "/");
         builder.UseSetting("Jwt:SigningKey", SigningKey);
+
+        foreach (var (key, value) in settings ?? new Dictionary<string, string?>())
+            builder.UseSetting(key, value);
     }
 }
 
@@ -35,8 +39,9 @@ public class HostFactory<TEntryPoint>(
 public sealed class SalesHost(
     string connectionString,
     TestInfrastructure infrastructure,
-    string environment
-) : HostFactory<SalesApiEntryPoint>(connectionString, infrastructure, environment)
+    string environment,
+    IReadOnlyDictionary<string, string?>? settings = null
+) : HostFactory<SalesApiEntryPoint>(connectionString, infrastructure, environment, settings)
 {
     public const string Database = "softhouse_sales";
 }
@@ -45,8 +50,9 @@ public sealed class SalesHost(
 public sealed class OperationsHost(
     string connectionString,
     TestInfrastructure infrastructure,
-    string environment
-) : HostFactory<OperationsApiEntryPoint>(connectionString, infrastructure, environment)
+    string environment,
+    IReadOnlyDictionary<string, string?>? settings = null
+) : HostFactory<OperationsApiEntryPoint>(connectionString, infrastructure, environment, settings)
 {
     public const string Database = "softhouse_operations";
 }

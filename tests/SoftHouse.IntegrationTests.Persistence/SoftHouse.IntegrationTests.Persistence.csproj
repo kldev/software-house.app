@@ -16,6 +16,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\SoftHouse.IntegrationTests.Shared\SoftHouse.IntegrationTests.Shared.csproj" />
+    <ProjectReference Include="..\..\src\SoftHouse.DbMigrator\SoftHouse.DbMigrator.csproj" />
   </ItemGroup>
   <ItemGroup>
     <Using Include="Xunit" />

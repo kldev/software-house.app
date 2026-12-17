@@ -1,4 +1,8 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk.Worker">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+  </PropertyGroup>
+
   <ItemGroup>
     <ProjectReference Include="..\SoftHouse.Hosting\SoftHouse.Hosting.csproj" />
     <ProjectReference Include="..\SoftHouse.Sales\SoftHouse.Sales.csproj" />
@@ -6,10 +10,22 @@
     <ProjectReference Include="..\SoftHouse.Timesheets\SoftHouse.Timesheets.csproj" />
   </ItemGroup>
 
-  <PropertyGroup>
-    <OutputType>Exe</OutputType>
-    <TargetFramework>net11.0</TargetFramework>
-    <ImplicitUsings>enable</ImplicitUsings>
-    <Nullable>enable</Nullable>
-  </PropertyGroup>
+  <!--
+    The hosts' store descriptions, compiled in from their source: one file per host, so a module a host adds to its
+    store is migrated too, without referencing the web projects (their settings and launch files would come along).
+  -->
+  <ItemGroup>
+    <Compile
+      Include="..\SoftHouse.Sales.Api\Infrastructure\SalesStore.cs"
+      Link="Stores\SalesStore.cs"
+    />
+    <Compile
+      Include="..\SoftHouse.Operations.Api\Infrastructure\OperationsStore.cs"
+      Link="Stores\OperationsStore.cs"
+    />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Update="appsettings*.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
 </Project>

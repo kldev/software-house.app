@@ -41,5 +41,7 @@ public static class SetupMarten
             .IntegrateWithWolverine(x =>
                 x.MessageStorageSchemaName = HostStore.MessageStorageSchema
             );
+
+        services.AddHostDatabaseMigrations();
     }
 }

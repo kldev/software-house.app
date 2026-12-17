@@ -37,6 +37,10 @@ var app = builder.Build();
         return;
     }
 
+    // Locally the host brings its database up to date; elsewhere it refuses to start on a database the DbMigrator
+    // has not brought to this version yet.
+    await app.Services.PrepareDatabaseAsync();
+
     // First, so a failure anywhere after it - authentication included - is ProblemDetails with a trace id.
     app.UseExceptionHandler();
     app.UseAuthentication();
