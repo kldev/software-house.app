@@ -1,0 +1,17 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\SoftHouse.Hosting\SoftHouse.Hosting.csproj" />
+    <ProjectReference Include="..\SoftHouse.Sales\SoftHouse.Sales.csproj" />
+    <ProjectReference Include="..\SoftHouse.Delivery\SoftHouse.Delivery.csproj" />
+    <ProjectReference Include="..\SoftHouse.Timesheets\SoftHouse.Timesheets.csproj" />
+  </ItemGroup>
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net11.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+</Project>

@@ -1,0 +1,28 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/SoftHouse.DbMigrator/SoftHouse.DbMigrator.csproj" />
+    <Project Path="src/SoftHouse.Delivery.Contracts/SoftHouse.Delivery.Contracts.csproj" />
+    <Project Path="src/SoftHouse.Delivery/SoftHouse.Delivery.csproj" />
+    <Project Path="src/SoftHouse.Gateway/SoftHouse.Gateway.csproj" />
+    <Project Path="src/SoftHouse.Hosting/SoftHouse.Hosting.csproj" />
+    <Project Path="src/SoftHouse.Operations.Api/SoftHouse.Operations.Api.csproj" />
+    <Project Path="src/SoftHouse.Reports.ReadModel/SoftHouse.Reports.ReadModel.csproj" />
+    <Project Path="src/SoftHouse.Sales.Api/SoftHouse.Sales.Api.csproj" />
+    <Project Path="src/SoftHouse.Sales.Contracts/SoftHouse.Sales.Contracts.csproj" />
+    <Project Path="src/SoftHouse.Sales/SoftHouse.Sales.csproj" />
+    <Project Path="src/SoftHouse.SharedKernel/SoftHouse.SharedKernel.csproj" />
+    <Project Path="src/SoftHouse.Timesheets.Contracts/SoftHouse.Timesheets.Contracts.csproj" />
+    <Project Path="src/SoftHouse.Timesheets/SoftHouse.Timesheets.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/SoftHouse.Delivery.Domain.Tests/SoftHouse.Delivery.Domain.Tests.csproj" />
+    <Project Path="tests/SoftHouse.IntegrationTests.Flow/SoftHouse.IntegrationTests.Flow.csproj" />
+    <Project Path="tests/SoftHouse.IntegrationTests.Gateway/SoftHouse.IntegrationTests.Gateway.csproj" />
+    <Project Path="tests/SoftHouse.IntegrationTests.Operations/SoftHouse.IntegrationTests.Operations.csproj" />
+    <Project Path="tests/SoftHouse.IntegrationTests.Persistence/SoftHouse.IntegrationTests.Persistence.csproj" />
+    <Project Path="tests/SoftHouse.IntegrationTests.Sales/SoftHouse.IntegrationTests.Sales.csproj" />
+    <Project Path="tests/SoftHouse.IntegrationTests.Shared/SoftHouse.IntegrationTests.Shared.csproj" />
+    <Project Path="tests/SoftHouse.Sales.Domain.Tests/SoftHouse.Sales.Domain.Tests.csproj" />
+    <Project Path="tests/SoftHouse.Timesheets.Domain.Tests/SoftHouse.Timesheets.Domain.Tests.csproj" />
+  </Folder>
+</Solution>

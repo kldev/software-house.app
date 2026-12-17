@@ -1,0 +1,15 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\SoftHouse.SharedKernel\SoftHouse.SharedKernel.csproj" />
+    <ProjectReference Include="..\SoftHouse.Sales.Contracts\SoftHouse.Sales.Contracts.csproj" />
+    <ProjectReference Include="..\SoftHouse.Delivery.Contracts\SoftHouse.Delivery.Contracts.csproj" />
+  </ItemGroup>
+
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+</Project>
