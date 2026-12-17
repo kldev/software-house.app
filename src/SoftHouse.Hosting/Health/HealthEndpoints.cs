@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.AspNetCore.Routing;
@@ -22,14 +23,16 @@ public static class HealthEndpoints
     /// </summary>
     public static IEndpointRouteBuilder MapSoftHouseHealth(this IEndpointRouteBuilder endpoints)
     {
-        endpoints.MapHealthChecks(
-            "/health/live",
-            new HealthCheckOptions { Predicate = _ => false }
-        );
-        endpoints.MapHealthChecks(
-            "/health/ready",
-            new HealthCheckOptions { Predicate = check => check.Tags.Contains(ReadyTag) }
-        );
+        // Probes (compose, the gateway) carry no token.
+        endpoints
+            .MapHealthChecks("/health/live", new HealthCheckOptions { Predicate = _ => false })
+            .AllowAnonymous();
+        endpoints
+            .MapHealthChecks(
+                "/health/ready",
+                new HealthCheckOptions { Predicate = check => check.Tags.Contains(ReadyTag) }
+            )
+            .AllowAnonymous();
         return endpoints;
     }
 }

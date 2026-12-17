@@ -21,7 +21,8 @@ app.UseSoftHouseHosting();
 
 if (app.Environment.IsDevelopment())
 {
-    app.MapOpenApi();
+    // The document is read by Scalar in the gateway, without a token.
+    app.MapOpenApi().AllowAnonymous();
 }
 
 // JasperFx commands: `codegen write` in the image build, `resources setup`, `describe`; plain run otherwise.

@@ -4,6 +4,7 @@ using Marten;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
+using SoftHouse.Hosting.Auth;
 using SoftHouse.Hosting.Database;
 using SoftHouse.Hosting.Errors;
 using SoftHouse.Hosting.Health;
@@ -85,17 +86,20 @@ public static class SoftHouseHosting
         });
 
         builder.Services.AddSoftHouseProblemDetails();
+        builder.Services.AddSoftHouseAuth();
         builder.Services.AddSoftHouseHealthChecks();
         return builder;
     }
 
     /// <summary>
-    /// The shared part of the pipeline: exceptions to ProblemDetails first, so it covers everything mapped after it,
-    /// then <c>/health/live</c> and <c>/health/ready</c>.
+    /// The shared part of the pipeline: exceptions to ProblemDetails first, so it covers everything after it; the
+    /// token and the policies; then <c>/health/live</c> and <c>/health/ready</c>, open to anyone.
     /// </summary>
     public static WebApplication UseSoftHouseHosting(this WebApplication app)
     {
         app.UseExceptionHandler();
+        app.UseAuthentication();
+        app.UseAuthorization();
         app.MapSoftHouseHealth();
         return app;
     }
