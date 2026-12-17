@@ -1,0 +1,84 @@
+# softhouse - local infrastructure for development (PostgreSQL + RabbitMQ).
+# The hosts run with `dotnet run` for now; their containers, the migrators and the gateway join this file later.
+#   cp infrastructure/.env-sample infrastructure/.env
+#   docker compose -f infrastructure/docker-compose.yml up -d
+name: softhouse
+
+services:
+  postgres:
+    image: postgres:18
+    container_name: softhouse-postgres
+    restart: unless-stopped
+    environment:
+      # Superuser of this local container only; the hosts use their own roles (postgres-init).
+      POSTGRES_USER: ${PostgresAdminUser:-postgres}
+      POSTGRES_PASSWORD: ${PostgresAdminPassword}
+    ports:
+      # Not 5432 by default: a developer often has another PostgreSQL there already.
+      - "127.0.0.1:${PostgresPort:-5442}:5432"
+    volumes:
+      # 18+: the volume is /var/lib/postgresql, not /var/lib/postgresql/data.
+      - postgres_data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${PostgresAdminUser:-postgres}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks: [inner-cluster-communication]
+
+  # One-shot and repeatable: a database and an owner role per monolith. Not docker-entrypoint-initdb.d - that runs
+  # only on an empty volume, and this must also fix an existing one (a new database, a changed password).
+  postgres-init:
+    image: postgres:18
+    container_name: softhouse-postgres-init
+    restart: "no"
+    depends_on:
+      postgres: { condition: service_healthy }
+    entrypoint: ["bash", "/init/create-databases.sh"]
+    environment:
+      PGHOST: postgres
+      PGUSER: ${PostgresAdminUser:-postgres}
+      PGPASSWORD: ${PostgresAdminPassword}
+      # Must match the hosts' connection strings (ConnectionStrings__Postgres of Sales.Api / Operations.Api).
+      SALES_DB: softhouse_sales
+      SALES_USER: ${SalesDbUser:-sales_app}
+      SALES_PASSWORD: ${SalesDbPassword}
+      OPERATIONS_DB: softhouse_operations
+      OPERATIONS_USER: ${OperationsDbUser:-operations_app}
+      OPERATIONS_PASSWORD: ${OperationsDbPassword}
+    volumes:
+      - ./postgres/create-databases.sh:/init/create-databases.sh:ro
+    networks: [inner-cluster-communication]
+
+  rabbitmq:
+    image: rabbitmq:4-management-alpine
+    container_name: softhouse-rabbitmq
+    # The node name is the data directory's name: fixed, so the volume survives a new container.
+    hostname: softhouse-rabbitmq
+    restart: unless-stopped
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RabbitMqUser:-softhouse}
+      RABBITMQ_DEFAULT_PASS: ${RabbitMqPassword}
+      # Must match RabbitMq__VirtualHost of both hosts: Sales.Api and Operations.Api meet on this vhost.
+      RABBITMQ_DEFAULT_VHOST: softhouse
+    ports:
+      # Not 5672/15672 by default, for the same reason as PostgreSQL.
+      - "127.0.0.1:${RabbitMqPort:-5682}:5672"
+      - "127.0.0.1:${RabbitMqManagementPort:-15682}:15672"
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+    healthcheck:
+      # Local alarms (memory, disk) included: a node that refuses publishes is not healthy.
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "check_local_alarms"]
+      interval: 10s
+      timeout: 10s
+      retries: 10
+      start_period: 20s
+    networks: [inner-cluster-communication]
+
+networks:
+  inner-cluster-communication:
+
+volumes:
+  postgres_data:
+  rabbitmq_data:
