@@ -1,8 +1,20 @@
-# softhouse - local infrastructure for development (PostgreSQL + RabbitMQ).
-# The hosts run with `dotnet run` for now; their containers, the migrators and the gateway join this file later.
+# softhouse - local infrastructure for development (PostgreSQL + RabbitMQ) and the database migrators.
+# The hosts run with `dotnet run` for now; their containers and the gateway join this file later.
 #   cp infrastructure/.env-sample infrastructure/.env
 #   docker compose -f infrastructure/docker-compose.yml up -d
 name: softhouse
+
+# One image, one container per database: each migrator applies its host's schema and exits. A host container
+# (later) waits for its own migrator with condition: service_completed_successfully.
+x-db-migrator: &db-migrator
+  build:
+    context: ../
+    dockerfile: ./Dockerfile.db-migrator
+  image: softhouse-db-migrator:local
+  restart: "no"
+  depends_on:
+    postgres-init: { condition: service_completed_successfully }
+  networks: [inner-cluster-communication]
 
 services:
   postgres:
@@ -49,6 +61,23 @@ services:
     volumes:
       - ./postgres/create-databases.sh:/init/create-databases.sh:ro
     networks: [inner-cluster-communication]
+
+  sales-migrator:
+    <<: *db-migrator
+    container_name: softhouse-sales-migrator
+    command: ["--target", "sales"]
+    environment:
+      DOTNET_ENVIRONMENT: docker
+      # The owner role from postgres-init: the migrator creates the schemas, so it needs more than the hosts will.
+      ConnectionStrings__Sales: "Host=postgres;Port=5432;Database=softhouse_sales;Username=${SalesDbUser:-sales_app};Password=${SalesDbPassword}"
+
+  operations-migrator:
+    <<: *db-migrator
+    container_name: softhouse-operations-migrator
+    command: ["--target", "operations"]
+    environment:
+      DOTNET_ENVIRONMENT: docker
+      ConnectionStrings__Operations: "Host=postgres;Port=5432;Database=softhouse_operations;Username=${OperationsDbUser:-operations_app};Password=${OperationsDbPassword}"
 
   rabbitmq:
     image: rabbitmq:4-management-alpine

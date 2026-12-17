@@ -14,6 +14,7 @@ print_endpoints() {
     echo "  RabbitMQ:    127.0.0.1:${RabbitMqPort:-5682}   (vhost softhouse)"
     echo "  RabbitMQ UI: http://127.0.0.1:${RabbitMqManagementPort:-15682}   (user: ${RabbitMqUser:-softhouse})"
     echo ""
+    echo "Databases are migrated on up (sales-migrator, operations-migrator); again: ./start.sh --migrate [target]"
     echo "Hosts run with dotnet run for now, e.g.: dotnet run --project ../src/SoftHouse.Sales.Api"
 }
 # ==========================================================================
@@ -50,6 +51,8 @@ Options:
   --config                Validate the compose file and .env (docker compose config)
   --stop-service, -s svc  Stop one service
   --restart, -r svc       Rebuild and recreate one service
+  --migrate, -m [target]  Rebuild the migrator and run it: sales, operations or all (default)
+                          add --dry-run to print the pending SQL and change nothing
   --init-env              Create .env from .env-sample
   --stop                  Stop and remove containers (data is kept)
   --clean, -c             Remove containers AND volumes (all data)
@@ -84,6 +87,24 @@ while [[ $# -gt 0 ]]; do
             [[ -n "${2:-}" ]] || { echo "--restart needs a service name" >&2; exit 1; }
             require_env
             "${COMPOSE[@]}" up -d --build --no-deps --force-recreate "$2"; exit 0 ;;
+        -m|--migrate)
+            require_env
+            shift
+            target="all"
+            if [[ -n "${1:-}" && "$1" != -* ]]; then target="$1"; shift; fi
+            dry_run=()
+            if [[ "${1:-}" == "--dry-run" ]]; then dry_run=(--dry-run); shift; fi
+            case "$target" in
+                sales|operations) services=("$target") ;;
+                all) services=(sales operations) ;;
+                *) echo "--migrate target: sales, operations or all" >&2; exit 1 ;;
+            esac
+            "${COMPOSE[@]}" build sales-migrator
+            for t in "${services[@]}"; do
+                echo "== $t"
+                "${COMPOSE[@]}" run --rm "$t-migrator" --target "$t" "${dry_run[@]}"
+            done
+            exit 0 ;;
         --init-env)
             if [ -f .env ]; then echo ".env already exists - not overwriting"; exit 0; fi
             cp .env-sample .env && echo ".env created from .env-sample - review the values"; exit 0 ;;

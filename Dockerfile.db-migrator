@@ -1,0 +1,46 @@
+# The database migrator: applies a release's schema to one host's database (--target sales|operations|all), then
+# exits. Runs as a one-shot container before the hosts start. No HTTP, but the aspnet image: SoftHouse.Hosting is
+# built on the ASP.NET Core shared framework.
+FROM mcr.microsoft.com/dotnet/aspnet:11.0 AS runtime
+
+WORKDIR /app
+
+FROM mcr.microsoft.com/dotnet/sdk:11.0 AS build
+
+WORKDIR /src
+
+COPY global.json Directory.Build.props Directory.Build.targets Directory.Packages.props ./
+
+# The migrator's whole ProjectReference closure - a project missing here fails restore in the image only.
+# Check: ~/.claude/skills/dotnet10-standard/scripts/csproj-closure.sh --check Dockerfile.db-migrator <csproj>
+COPY src/SoftHouse.DbMigrator/SoftHouse.DbMigrator.csproj SoftHouse.DbMigrator/
+COPY src/SoftHouse.Delivery.Contracts/SoftHouse.Delivery.Contracts.csproj SoftHouse.Delivery.Contracts/
+COPY src/SoftHouse.Delivery/SoftHouse.Delivery.csproj SoftHouse.Delivery/
+COPY src/SoftHouse.Hosting/SoftHouse.Hosting.csproj SoftHouse.Hosting/
+COPY src/SoftHouse.Reports.ReadModel/SoftHouse.Reports.ReadModel.csproj SoftHouse.Reports.ReadModel/
+COPY src/SoftHouse.Sales.Contracts/SoftHouse.Sales.Contracts.csproj SoftHouse.Sales.Contracts/
+COPY src/SoftHouse.Sales/SoftHouse.Sales.csproj SoftHouse.Sales/
+COPY src/SoftHouse.SharedKernel/SoftHouse.SharedKernel.csproj SoftHouse.SharedKernel/
+COPY src/SoftHouse.Timesheets.Contracts/SoftHouse.Timesheets.Contracts.csproj SoftHouse.Timesheets.Contracts/
+COPY src/SoftHouse.Timesheets/SoftHouse.Timesheets.csproj SoftHouse.Timesheets/
+
+RUN dotnet restore SoftHouse.DbMigrator/SoftHouse.DbMigrator.csproj
+
+# All of src: the migrator also compiles the hosts' store descriptions (SalesStore.cs, OperationsStore.cs).
+COPY src .
+
+RUN dotnet publish SoftHouse.DbMigrator/SoftHouse.DbMigrator.csproj \
+    --configuration Release \
+    --no-restore \
+    --output /app/publish \
+    /p:UseAppHost=false
+
+FROM runtime AS final
+
+WORKDIR /app
+
+COPY --from=build --chown=app:app /app/publish .
+
+USER app
+
+ENTRYPOINT ["dotnet", "SoftHouse.DbMigrator.dll"]

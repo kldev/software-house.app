@@ -3,6 +3,7 @@
 #   ./start.ps1 -InitEnv     # once: .env from .env-sample
 #   ./start.ps1              # up, status, addresses
 #   ./start.ps1 -Logs rabbitmq
+#   ./start.ps1 -Migrate sales -DryRun
 [CmdletBinding(DefaultParameterSetName = 'Up')]
 param(
     [Parameter(ParameterSetName = 'Up')][Alias('b')][switch]$Build,
@@ -13,6 +14,9 @@ param(
     [Parameter(ParameterSetName = 'Config')][switch]$Config,
     [Parameter(ParameterSetName = 'StopService')][Alias('s')][string]$StopService,
     [Parameter(ParameterSetName = 'Restart')][Alias('r')][string]$Restart,
+    [Parameter(ParameterSetName = 'Migrate')][Alias('m')][switch]$Migrate,
+    [Parameter(ParameterSetName = 'Migrate', Position = 0)][ValidateSet('sales', 'operations', 'all')][string]$Target = 'all',
+    [Parameter(ParameterSetName = 'Migrate')][switch]$DryRun,
     [Parameter(ParameterSetName = 'InitEnv')][switch]$InitEnv,
     [Parameter(ParameterSetName = 'Stop')][switch]$Stop,
     [Parameter(ParameterSetName = 'Clean')][Alias('c')][switch]$Clean
@@ -34,6 +38,7 @@ function Show-Endpoints {
     Write-Host "  RabbitMQ:    127.0.0.1:$amqp   (vhost softhouse)"
     Write-Host "  RabbitMQ UI: http://127.0.0.1:$ui   (user: $($envFile['RabbitMqUser'] ?? 'softhouse'))"
     Write-Host ''
+    Write-Host 'Databases are migrated on up (sales-migrator, operations-migrator); again: ./start.ps1 -Migrate [target]'
     Write-Host 'Hosts run with dotnet run for now, e.g.: dotnet run --project ../src/SoftHouse.Sales.Api'
 }
 # ==========================================================================
@@ -86,6 +91,18 @@ switch ($PSCmdlet.ParameterSetName) {
     'Restart' {
         Assert-EnvFile
         Invoke-Compose -Arguments @('up', '-d', '--build', '--no-deps', '--force-recreate', $Restart); exit 0
+    }
+    'Migrate' {
+        Assert-EnvFile
+        $targets = if ($Target -eq 'all') { @('sales', 'operations') } else { @($Target) }
+        Invoke-Compose -Arguments @('build', 'sales-migrator')
+        foreach ($t in $targets) {
+            Write-Host "== $t"
+            $runArgs = @('run', '--rm', "$t-migrator", '--target', $t)
+            if ($DryRun) { $runArgs += '--dry-run' }
+            Invoke-Compose -Arguments $runArgs
+        }
+        exit 0
     }
     'InitEnv' {
         if (Test-Path .env) { Write-Host '.env already exists - not overwriting'; exit 0 }

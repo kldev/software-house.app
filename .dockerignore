@@ -1,0 +1,27 @@
+# Environment / secrets
+.env
+.env.*
+**/.env
+
+# Git and local notes
+.git/
+.gitignore
+.plans/
+.instructions/
+
+# Build output
+**/bin/
+**/obj/
+**/TestResults/
+**/publish/
+**/Internal/Generated/
+
+# IDE
+.vs/
+.idea/
+.vscode/
+*.user
+
+# Not part of any image
+tests/
+infrastructure/
