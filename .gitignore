@@ -490,4 +490,4 @@ $RECYCLE.BIN/
 # Local planning and agent task files - never committed
 .plans/
 .instructions/
-Internal/Generated/
+**/Internal/Generated/
