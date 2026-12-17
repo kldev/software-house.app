@@ -11,7 +11,7 @@ public static class HealthEndpoints
     /// <summary>Checks with this tag decide readiness; liveness runs none of them.</summary>
     public const string ReadyTag = "ready";
 
-    internal static void AddSoftHouseHealthChecks(this IServiceCollection services) =>
+    public static void AddApiHealthChecks(this IServiceCollection services) =>
         services
             .AddHealthChecks()
             .AddCheck<PostgresHealthCheck>("postgres", tags: [ReadyTag])
@@ -21,7 +21,7 @@ public static class HealthEndpoints
     /// <c>/health/live</c>: the process answers. <c>/health/ready</c>: the database and the broker answer.
     /// Projections are not part of readiness - a lagging projection must not take the host out of the proxy.
     /// </summary>
-    public static IEndpointRouteBuilder MapSoftHouseHealth(this IEndpointRouteBuilder endpoints)
+    public static IEndpointRouteBuilder MapHealthEndpoints(this IEndpointRouteBuilder endpoints)
     {
         // Probes (compose, the gateway) carry no token.
         endpoints

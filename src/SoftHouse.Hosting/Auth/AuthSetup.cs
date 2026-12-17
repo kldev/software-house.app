@@ -14,7 +14,7 @@ public static class AuthSetup
     /// through the gateway. Every endpoint needs a signed-in user unless it says otherwise (<c>AllowAnonymous</c>):
     /// a new endpoint that forgets its policy is closed, not open.
     /// </summary>
-    public static IServiceCollection AddSoftHouseAuth(this IServiceCollection services)
+    public static IServiceCollection AddJwtAuthentication(this IServiceCollection services)
     {
         services
             .AddOptions<JwtSettings>()

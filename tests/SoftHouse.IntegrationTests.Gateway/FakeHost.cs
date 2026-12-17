@@ -15,7 +15,7 @@ namespace SoftHouse.IntegrationTests.Gateway;
 
 /// <summary>
 /// A stand-in for Sales.Api or Operations.Api on a real port: the hosts' own token checks (Hosting's
-/// AddSoftHouseAuth with the shared key), and endpoints that echo what reached them. No database, no broker.
+/// AddJwtAuthentication with the shared key), and endpoints that echo what reached them. No database, no broker.
 /// </summary>
 public sealed class FakeHost : IAsyncDisposable
 {
@@ -42,8 +42,8 @@ public sealed class FakeHost : IAsyncDisposable
         builder.Configuration.AddInMemoryCollection(
             new Dictionary<string, string?> { ["Jwt:SigningKey"] = signingKey }
         );
-        builder.Services.AddSoftHouseProblemDetails();
-        builder.Services.AddSoftHouseAuth();
+        builder.Services.AddGlobalExceptionHandler();
+        builder.Services.AddJwtAuthentication();
 
         var app = builder.Build();
         app.UseExceptionHandler();

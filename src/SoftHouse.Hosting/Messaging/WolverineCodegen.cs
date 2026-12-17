@@ -20,6 +20,9 @@ public static class WolverineCodegen
         false;
 #endif
 
+    /// <summary>The JasperFx command the image build runs: <c>codegen write</c> (or <c>codegen preview</c>).</summary>
+    public static bool IsCommand(string[] args) => args is ["codegen", ..];
+
     public static void UseStaticCodeInImage(this WolverineOptions options) =>
         options.Services.CritterStackDefaults(defaults =>
         {

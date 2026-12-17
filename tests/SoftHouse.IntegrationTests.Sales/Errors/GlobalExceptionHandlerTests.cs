@@ -196,7 +196,7 @@ public sealed class GlobalExceptionHandlerTests
             new WebApplicationOptions { EnvironmentName = environment }
         );
         builder.WebHost.UseTestServer();
-        builder.Services.AddSoftHouseProblemDetails();
+        builder.Services.AddGlobalExceptionHandler();
 
         var app = builder.Build();
         app.UseExceptionHandler();

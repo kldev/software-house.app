@@ -6,7 +6,7 @@ namespace SoftHouse.Hosting.Errors;
 public static class ProblemDetailsSetup
 {
     /// <summary><see cref="GlobalExceptionHandler"/> and the trace id on every ProblemDetails.</summary>
-    public static void AddSoftHouseProblemDetails(this IServiceCollection services)
+    public static void AddGlobalExceptionHandler(this IServiceCollection services)
     {
         services.AddExceptionHandler<GlobalExceptionHandler>();
         services.AddProblemDetails(options =>

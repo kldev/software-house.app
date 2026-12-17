@@ -36,3 +36,9 @@ public sealed class CorrelationIdMiddleware(
             await next(context);
     }
 }
+
+public static class SetupCorrelationId
+{
+    public static void UseCorrelationId(this WebApplication app) =>
+        app.UseMiddleware<CorrelationIdMiddleware>();
+}

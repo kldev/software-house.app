@@ -13,7 +13,6 @@
   </ItemGroup>
 
   <ItemGroup>
-    <PackageReference Include="Microsoft.AspNetCore.OpenApi" />
     <!-- Roslyn for `dotnet run` and the tests; the static build in the image goes without it. -->
     <PackageReference
       Include="WolverineFx.RuntimeCompilation"

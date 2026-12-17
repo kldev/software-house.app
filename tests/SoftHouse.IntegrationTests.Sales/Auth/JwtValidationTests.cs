@@ -168,8 +168,8 @@ public sealed class JwtValidationTests
         builder.Configuration.AddInMemoryCollection(
             new Dictionary<string, string?> { ["Jwt:SigningKey"] = signingKey }
         );
-        builder.Services.AddSoftHouseProblemDetails();
-        builder.Services.AddSoftHouseAuth();
+        builder.Services.AddGlobalExceptionHandler();
+        builder.Services.AddJwtAuthentication();
 
         var app = builder.Build();
         app.UseExceptionHandler();
