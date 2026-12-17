@@ -1,7 +1,6 @@
 using JasperFx;
 using SoftHouse.Delivery;
 using SoftHouse.Hosting;
-using SoftHouse.Hosting.Health;
 using SoftHouse.Timesheets;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -27,12 +26,12 @@ builder.Services.AddOpenApi();
 
 var app = builder.Build();
 
+app.UseSoftHouseHosting();
+
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
 }
-
-app.MapSoftHouseHealth();
 
 // JasperFx commands: `codegen write` in the image build, `resources setup`, `describe`; plain run otherwise.
 return await app.RunJasperFxCommands(args);

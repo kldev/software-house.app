@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
 using SoftHouse.Hosting.Database;
+using SoftHouse.Hosting.Errors;
 using SoftHouse.Hosting.Health;
 using SoftHouse.Hosting.Messaging;
 using Wolverine;
@@ -19,7 +20,8 @@ public static class SoftHouseHosting
     /// <summary>
     /// What both hosts share: one PostgreSQL pool, Marten (event store and documents) with the async daemon,
     /// Wolverine on RabbitMQ with a durable outbox and inbox in the same database, and health checks. The host adds
-    /// only its modules through <paramref name="options"/>.
+    /// only its modules through <paramref name="options"/>. Every exception becomes ProblemDetails
+    /// (<see cref="GlobalExceptionHandler"/>).
     /// </summary>
     public static WebApplicationBuilder AddSoftHouseHosting(
         this WebApplicationBuilder builder,
@@ -82,7 +84,19 @@ public static class SoftHouseHosting
             options.ConfigureWolverine(wolverine);
         });
 
+        builder.Services.AddSoftHouseProblemDetails();
         builder.Services.AddSoftHouseHealthChecks();
         return builder;
+    }
+
+    /// <summary>
+    /// The shared part of the pipeline: exceptions to ProblemDetails first, so it covers everything mapped after it,
+    /// then <c>/health/live</c> and <c>/health/ready</c>.
+    /// </summary>
+    public static WebApplication UseSoftHouseHosting(this WebApplication app)
+    {
+        app.UseExceptionHandler();
+        app.MapSoftHouseHealth();
+        return app;
     }
 }
