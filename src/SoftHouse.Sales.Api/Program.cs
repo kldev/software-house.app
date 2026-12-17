@@ -19,7 +19,7 @@ var app = builder.Build();
 
 app.UseSoftHouseHosting();
 
-if (app.Environment.IsDevelopment())
+if (app.Environment.IsDevelopment() || app.Environment.IsEnvironment("docker"))
 {
     // The document is read by Scalar in the gateway, without a token.
     app.MapOpenApi().AllowAnonymous();
