@@ -3,8 +3,9 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace SoftHouse.Hosting.Errors;
 
-internal static class ProblemDetailsSetup
+public static class ProblemDetailsSetup
 {
+    /// <summary><see cref="GlobalExceptionHandler"/> and the trace id on every ProblemDetails.</summary>
     public static void AddSoftHouseProblemDetails(this IServiceCollection services)
     {
         services.AddExceptionHandler<GlobalExceptionHandler>();

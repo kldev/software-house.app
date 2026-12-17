@@ -1,5 +1,4 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
-
   <PropertyGroup>
     <TargetFramework>net11.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
@@ -19,5 +18,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\SoftHouse.Delivery\SoftHouse.Delivery.csproj" />
   </ItemGroup>
-
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
 </Project>

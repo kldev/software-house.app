@@ -1,5 +1,4 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
-
   <PropertyGroup>
     <TargetFramework>net11.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
@@ -23,5 +22,7 @@
     <ProjectReference Include="..\..\src\SoftHouse.Operations.Api\SoftHouse.Operations.Api.csproj" />
     <ProjectReference Include="..\..\src\SoftHouse.Gateway\SoftHouse.Gateway.csproj" />
   </ItemGroup>
-
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
 </Project>
