@@ -51,3 +51,6 @@ var app = builder.Build();
 
     await app.RunAsync();
 }
+
+/// <summary>The entry point type for tests (<c>WebApplicationFactory&lt;SalesApiEntryPoint&gt;</c>).</summary>
+public sealed class SalesApiEntryPoint;
