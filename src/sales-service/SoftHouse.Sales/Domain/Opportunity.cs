@@ -18,7 +18,7 @@ public sealed class Opportunity : IOrganizationDomain
 
     public OrganizationId OrganizationId { get; private set; }
 
-    /// <summary>What it was opened with; none of it changes later.</summary>
+    /// <summary>What it was opened with. Only the contact person can change later, and no handler asks for them.</summary>
     public OpportunityOpened Opening { get; private set; } = null!;
 
     public OpportunityStage Stage { get; private set; }

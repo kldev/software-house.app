@@ -42,7 +42,9 @@ internal static class MapOpen
             decimal? EstimatedValue,
         [property: Description("EUR or PLN.")] Currency? Currency,
         [property: Description("When the work could start, when known.")]
-            DateOnly? PlannedStart = null
+            DateOnly? PlannedStart = null,
+        [property: Description("A contact person of that client, when already known.")]
+            Guid? ContactId = null
     )
     {
         public OpenOpportunity ToCommand(AppUserAuthenticated caller) =>
@@ -54,7 +56,8 @@ internal static class MapOpen
                 EstimatedValue,
                 Currency,
                 PlannedStart,
-                SalesActor.From(caller.User, caller.Roles)
+                SalesActor.From(caller.User, caller.Roles),
+                ContactId
             );
     }
 }

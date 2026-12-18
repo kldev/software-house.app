@@ -9,6 +9,8 @@ namespace SoftHouse.Sales.Events;
 /// </summary>
 /// <param name="Client">As the client was called at that moment.</param>
 /// <param name="Salesperson">Who opened it and leads it.</param>
+/// <param name="ContactId">Whom to talk to at the client, when already known. The id only, as in
+/// <see cref="OpportunityContactChosen"/>.</param>
 public sealed record OpportunityOpened(
     Guid OpportunityId,
     Guid OrganizationId,
@@ -19,5 +21,6 @@ public sealed record OpportunityOpened(
     decimal EstimatedValue,
     Currency Currency,
     DateOnly? PlannedStart,
-    DateTimeOffset OccurredAt
+    DateTimeOffset OccurredAt,
+    Guid? ContactId = null
 );

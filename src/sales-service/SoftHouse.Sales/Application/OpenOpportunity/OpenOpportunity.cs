@@ -11,5 +11,6 @@ public sealed record OpenOpportunity(
     decimal? EstimatedValue,
     Currency? Currency,
     DateOnly? PlannedStart,
-    SalesActor Actor
+    SalesActor Actor,
+    Guid? ContactId = null
 );

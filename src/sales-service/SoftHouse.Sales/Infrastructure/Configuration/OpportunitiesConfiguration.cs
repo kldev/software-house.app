@@ -11,6 +11,7 @@ internal static class OpportunitiesConfiguration
     public static void Configure(StoreOptions options)
     {
         options.Events.AddEventType<OpportunityOpened>();
+        options.Events.AddEventType<OpportunityContactChosen>();
         options.Events.AddEventType<OpportunityStageChanged>();
         options.Events.AddEventType<OfferDrafted>();
         options.Events.AddEventType<OfferAccepted>();

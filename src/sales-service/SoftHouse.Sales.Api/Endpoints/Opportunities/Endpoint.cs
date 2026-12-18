@@ -11,6 +11,7 @@ internal static class Endpoint
         MapOpen.Map(group);
         MapList.Map(group);
         MapGet.Map(group);
+        MapChooseContact.Map(group);
         MapChangeStage.Map(group);
         MapDraftOffer.Map(group);
         MapAcceptOffer.Map(group);

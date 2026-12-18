@@ -27,6 +27,8 @@ public static class OpenOpportunityHandler
         var organizationId = OrganizationId.From(command.OrganizationId);
         var (title, serviceKind, value, currency) = CheckValues(command);
         var client = await SalesAccess.ClientAsync(clients, command.ClientId, organizationId, ct);
+        if (command.ContactId is { } contactId)
+            await SalesAccess.ContactAsync(session, contactId, client.Id, organizationId, ct);
 
         var @event = new OpportunityOpened(
             OpportunityId.New().Value,
@@ -38,7 +40,8 @@ public static class OpenOpportunityHandler
             value.Amount,
             currency,
             command.PlannedStart,
-            clock.UtcNow
+            clock.UtcNow,
+            command.ContactId
         );
         session.Events.StartStream<Opportunity>(@event.OpportunityId, @event);
         return @event;

@@ -9,6 +9,7 @@ namespace SoftHouse.Sales.Projections;
 /// One opportunity with every version of its offer and its follow-ups. Built from the stream on each read, never stored: whoever has just
 /// changed something sees it.
 /// </summary>
+/// <param name="ContactId">One of the client's contact people. May lead to nobody: they can be removed.</param>
 public sealed record OpportunityDetails(
     Guid Id,
     Guid OrganizationId,
@@ -25,7 +26,8 @@ public sealed record OpportunityDetails(
     IReadOnlyList<OfferVersion> Offers,
     DateTimeOffset? ClosedAt,
     string? LostReason,
-    IReadOnlyList<FollowUp> FollowUps
+    IReadOnlyList<FollowUp> FollowUps,
+    Guid? ContactId
 )
 {
     public static OpportunityDetails Create(OpportunityOpened @event) =>
@@ -45,8 +47,15 @@ public sealed record OpportunityDetails(
             [],
             null,
             null,
-            []
+            [],
+            @event.ContactId
         );
+
+    public OpportunityDetails Apply(OpportunityContactChosen @event) =>
+        this with
+        {
+            ContactId = @event.ContactId,
+        };
 
     public OpportunityDetails Apply(OpportunityStageChanged @event) =>
         this with

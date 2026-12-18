@@ -7,11 +7,12 @@ using SoftHouse.SharedKernel.Security;
 namespace SoftHouse.IntegrationTests.Sales.Clients;
 
 /// <summary>
-/// The contact people of a client over HTTP. Documents and streams, so nothing here waits.
+/// The contact people of a client, and whom an opportunity points at. Documents and streams, so nothing here waits.
 /// </summary>
 public sealed class ContactsTests(SalesHostFixture fixture) : IClassFixture<SalesHostFixture>
 {
     private const string Clients = "/api/sales/clients";
+    private const string Opportunities = "/api/sales/opportunities";
 
     [Fact]
     public async Task People_are_added_corrected_and_removed()
@@ -47,6 +48,37 @@ public sealed class ContactsTests(SalesHostFixture fixture) : IClassFixture<Sale
         Assert.Equal(HttpStatusCode.NotFound, again.StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, tooLate.StatusCode);
         Assert.Equal([zoe], await ContactIdsAsync(client, clientId));
+    }
+
+    [Fact]
+    public async Task An_opportunity_is_opened_with_a_contact_who_can_be_replaced()
+    {
+        using var client = fixture.Host.CreateClientFor(TestUser.With(Roles.Sales));
+        var clientId = await RegisterAsync(client, "Acme");
+        var jo = await AddAsync(client, clientId, "Jo Example");
+        var al = await AddAsync(client, clientId, "Al Example");
+        var stranger = await AddAsync(client, await RegisterAsync(client, "Birch"), "Sam Example");
+
+        var opened = await OpenAsync(client, clientId, jo);
+        Assert.Equal(HttpStatusCode.Created, opened.StatusCode);
+        var path = opened.Headers.Location!.ToString();
+        Assert.Equal(jo, await ContactOfAsync(client, path));
+
+        Assert.Equal(HttpStatusCode.OK, (await ChooseAsync(client, path, al)).StatusCode);
+        Assert.Equal(al, await ContactOfAsync(client, path));
+
+        Assert.Equal(
+            HttpStatusCode.NotFound,
+            (await ChooseAsync(client, path, stranger)).StatusCode
+        );
+        Assert.Equal(
+            HttpStatusCode.NotFound,
+            (await OpenAsync(client, clientId, stranger)).StatusCode
+        );
+        Assert.Equal(al, await ContactOfAsync(client, path));
+
+        Assert.Equal(HttpStatusCode.OK, (await ChooseAsync(client, path, null)).StatusCode);
+        Assert.Null(await ContactOfAsync(client, path));
     }
 
     [Fact]
@@ -86,6 +118,7 @@ public sealed class ContactsTests(SalesHostFixture fixture) : IClassFixture<Sale
             (await client.PostAsJsonAsync($"{path}/contacts", new { name = "Jo" })).StatusCode,
             (await client.PutAsJsonAsync(person, new { name = "Jo" })).StatusCode,
             (await client.DeleteAsync(person)).StatusCode,
+            (await ChooseAsync(client, $"{Opportunities}/{Guid.NewGuid()}", null)).StatusCode,
         ];
 
         Assert.All(answers, answer => Assert.Equal(HttpStatusCode.Forbidden, answer));
@@ -107,6 +140,38 @@ public sealed class ContactsTests(SalesHostFixture fixture) : IClassFixture<Sale
         )
             .GetProperty("id")
             .GetGuid();
+
+    private static Task<HttpResponseMessage> OpenAsync(
+        HttpClient client,
+        Guid clientId,
+        Guid contactId
+    ) =>
+        client.PostAsJsonAsync(
+            Opportunities,
+            new
+            {
+                title = "Online shop",
+                clientId,
+                serviceKind = "Consulting",
+                estimatedValue = 100,
+                currency = "EUR",
+                contactId,
+            }
+        );
+
+    private static Task<HttpResponseMessage> ChooseAsync(
+        HttpClient client,
+        string opportunity,
+        Guid? contactId
+    ) => client.PostAsJsonAsync($"{opportunity}/contact", new { contactId });
+
+    private static async Task<Guid?> ContactOfAsync(HttpClient client, string opportunity)
+    {
+        var contact = (await client.GetFromJsonAsync<JsonElement>(opportunity)).GetProperty(
+            "contactId"
+        );
+        return contact.ValueKind == JsonValueKind.Null ? null : contact.GetGuid();
+    }
 
     private static async Task<IEnumerable<Guid>> ContactIdsAsync(
         HttpClient client,
