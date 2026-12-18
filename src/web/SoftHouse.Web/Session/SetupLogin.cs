@@ -84,6 +84,8 @@ public static class SetupLogin
         oidc.RequireHttpsMetadata = login.RequireHttps;
         oidc.ClientId = login.ClientId;
         oidc.ClientSecret = login.ClientSecret;
+        oidc.CallbackPath = SignInEndpoints.CallbackPath;
+        oidc.SignedOutCallbackPath = SignInEndpoints.SignedOutCallbackPath;
         oidc.ResponseType = OpenIdConnectResponseType.Code;
         // The answer comes back as a link, not as a form of another site, so the cookies can stay Lax.
         oidc.ResponseMode = OpenIdConnectResponseMode.Query;

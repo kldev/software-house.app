@@ -6,9 +6,12 @@ keeps their session in Redis, and each API checks every token by itself. The res
 - [The demo accounts](#the-demo-accounts)
 - [The addresses](#the-addresses)
 - [How signing in works](#how-signing-in-works)
+- [The way back from Keycloak](#the-way-back-from-keycloak)
 - [Three tokens and a cookie](#three-tokens-and-a-cookie)
 - [Renewing the access token](#renewing-the-access-token)
 - [The end of a session](#the-end-of-a-session)
+- [The connection to Redis](#the-connection-to-redis)
+- [Where the code is](#where-the-code-is)
 - [The look of the sign-in page](#the-look-of-the-sign-in-page)
 - [Recipes](#recipes)
 - [Before production](#before-production)
@@ -80,6 +83,25 @@ An API needs three things in a token besides the signature: the person (`sub`), 
 [`demo-users.json`](../src/platform/SoftHouse.Hosting/demo-users.json), from which the APIs know their names. A test
 signs in as everybody and compares the two files.
 
+## The way back from Keycloak
+
+Step 5 above, `/signin-oidc`, is neither a page nor an endpoint of ours. ASP.NET Core answers it, because
+[`SetupLogin`](../src/web/SoftHouse.Web/Session/SetupLogin.cs) calls `AddOpenIdConnect()` and gives it the path, which
+is the constant `CallbackPath` in [`SignInEndpoints`](../src/web/SoftHouse.Web/Features/SignIn/SignInEndpoints.cs).
+
+1. `UseAuthentication()` in [`Program.cs`](../src/web/SoftHouse.Web/Program.cs) takes the request before any page does.
+2. It checks `state`: the answer must belong to a sign-in that this browser started.
+3. It exchanges the code for the tokens, straight with Keycloak, and checks the ID token.
+4. `SaveTokens` puts the tokens into the session, and `StoreAsync` of
+   [`SessionStore`](../src/web/SoftHouse.Web/Session/SessionStore.cs) writes it to Redis.
+5. The browser gets the cookie and goes back to the page it started from.
+
+When any of this fails, `OnRemoteFailure` in `SetupLogin` writes the reason to the log and shows `/sign-in-failed`.
+
+After signing out Keycloak sends people to `/signout-callback-oidc`, the constant `SignedOutCallbackPath`, answered in the
+same way. Keycloak accepts only these two addresses, from `redirectUris` and `post.logout.redirect.uris` in the
+[realm file](../infrastructure/keycloak/softhouse-realm.json), so change a path in both places.
+
 ## Three tokens and a cookie
 
 | | What it is for | Where it is | How long |
@@ -123,6 +145,57 @@ only one of them do it, and the others wait for the result.
 - **An access token that was already given out is valid until its 10 minutes are up.** The APIs keep no list of
   cancelled tokens: both would have to ask a common store with every request. A stolen token would work that long, but
   it never leaves the servers.
+
+## The connection to Redis
+
+Only the web uses Redis. The address and the password are one setting, `ConnectionStrings:Redis`:
+
+| How it runs | Where the value comes from |
+|---|---|
+| `aspire run` | Aspire picks the port and passes the whole value; the password is the parameter `redis-password` |
+| `infrastructure/start.sh` and `dotnet run` | [`appsettings.Development.json`](../src/web/SoftHouse.Web/appsettings.Development.json) of the web, `localhost:6389` |
+| the production compose file | `redis:6379` inside Docker's network, with `REDIS_PASSWORD` from its `.env` |
+
+`RedisPort` and `RedisPassword` in `infrastructure/.env` change only the container. The web does not read that file, so
+give it the same values in the variable `ConnectionStrings__Redis`.
+
+- One connection serves the whole web. It starts without Redis too, and connects when Redis is there.
+- Without Redis nobody can sign in, and a new page treats everybody as signed out. An open page stays, but its calls
+  fail.
+- The connection has no TLS. For a Redis on another machine add `,ssl=true` to the value.
+
+| Key | What is in it | How long |
+|---|---|---|
+| `softhouse:session:{id}` | the session with its tokens, encrypted | an hour after the last renewal or sign-in, at most 10 hours in all |
+| `softhouse:session-lock:{id}` | who is renewing the access token now | 30 seconds at most |
+| `softhouse:user-sessions:{userId}` | the ids of a person's sessions, for "Sign out everywhere" | 10 hours after the last sign-in |
+
+## Where the code is
+
+In the web, [`src/web/SoftHouse.Web`](../src/web/SoftHouse.Web):
+
+| File | What it does |
+|---|---|
+| `Session/SetupLogin.cs` | connects everything: the cookie, OpenID Connect, Redis |
+| `Session/LoginSettings.cs` | the address of Keycloak, the secret, the times, whether HTTPS is required |
+| `Session/SessionStore.cs` | the sessions in Redis: writing, reading, encrypting, the lock |
+| `Session/SessionTokens.cs` | renews the access token, ends all sessions of a person |
+| `Session/CircuitToken.cs` | gives the token to the API client, for every call |
+| `Session/SessionWatch.cs` | checks whether the session of an open page still exists |
+| `Features/SignIn/SignInEndpoints.cs` | `/auth/sign-in`, `/auth/sign-out`, `/auth/sign-out-everywhere`, and the two paths back from Keycloak |
+| `Components/ToSignIn.razor` | sends a page whose session has ended to sign in |
+| `Components/Ui/ApiComponent.cs` | notices the end of a session when a page calls the API |
+
+In the APIs, [`src/platform/SoftHouse.Hosting/Auth`](../src/platform/SoftHouse.Hosting/Auth):
+
+| File | What it does |
+|---|---|
+| `AuthSetup.cs` | checks every token; an endpoint without a policy of its own still needs a signed-in person |
+| `JwtSettings.cs` | who has to have made the token, and for whom |
+| `AppUserAuthenticated.cs` | the signed-in person and their organization, for the endpoints |
+
+The tests with a real Keycloak and Redis are in
+[`SoftHouse.IntegrationTests.Login`](../src/tests/SoftHouse.IntegrationTests.Login).
 
 ## The look of the sign-in page
 

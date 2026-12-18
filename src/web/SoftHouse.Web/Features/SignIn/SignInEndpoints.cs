@@ -19,6 +19,15 @@ public static class SignInEndpoints
     public const string SignOutEverywherePath = "/auth/sign-out-everywhere";
     public const string FailedPath = "/sign-in-failed";
 
+    /// <summary>
+    /// Where the provider sends the browser back after signing in. ASP.NET Core answers it, not an endpoint of ours. The
+    /// provider accepts only addresses it knows, so a change belongs in its settings too (the realm file).
+    /// </summary>
+    public const string CallbackPath = "/signin-oidc";
+
+    /// <summary>The same after signing out.</summary>
+    public const string SignedOutCallbackPath = "/signout-callback-oidc";
+
     /// <summary>In the properties of a sign-in: the provider asks for the password even if it knows the person.</summary>
     public const string AskAgain = "ask_again";
 
