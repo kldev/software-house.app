@@ -6,8 +6,9 @@ namespace SoftHouse.Hosting.Database;
 
 /// <summary>
 /// Everything a Weasel database is configured with - a Marten store with its documents, event store, projections and
-/// their EF Core tables - brought in line in one patch. Only CreateOrUpdate: new objects and compatible changes,
-/// never a drop; a change that needs one fails here, not in production traffic.
+/// their EF Core tables - brought in line in one patch. CreateOrUpdate never drops a table, and a change that would need
+/// it fails here, not in production traffic. It does drop a column or an index that a document table has and the code does
+/// not know, so read the dry run before a release.
 /// </summary>
 public sealed class WeaselDatabaseMigration(string name, IDatabase database) : IDatabaseMigration
 {

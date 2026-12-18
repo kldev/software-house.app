@@ -333,6 +333,8 @@ dotnet test src/tests/SoftHouse.IntegrationTests.Flow
 | [`src/shared-kernel/`](src/shared-kernel) | what every module may use |
 | [`src/platform/`](src/platform) | host setup, observability, the migrator and the Aspire AppHost |
 | [`src/tests/`](src/tests) | tests of several services together |
+| [`docs/guide.md`](docs/guide.md) | how it works inside: events, projections, report tables and the migrator |
+| [`docs/web.md`](docs/web.md) | how the web works: Blazor, the session and the API clients |
 | [`docs/screens/`](docs/screens) | the screenshots |
 | [`CLAUDE.md`](CLAUDE.md) | working rules of the repository, also for AI agents |
 | [`wolverine-handlers.md`](.claude/rules/wolverine-handlers.md) | how a handler is written, and the traps of Wolverine and Marten |
