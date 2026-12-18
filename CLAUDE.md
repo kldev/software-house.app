@@ -74,6 +74,7 @@ A new service is a new `<name>-service/` folder in `src/`.
   handles an ended session. Roles only decide what is shown; the API decides what is allowed.
 - Every table is a `Table`, or a `SliceTable` when it reads page by page; no `<table>` of a page's own. The class `num`
   is for numbers, `day` for dates, and `row-open` for the link or button that opens the row from anywhere in it.
+- One of many (a client) is picked with `SuggestField`, which searches on the server; never a select filled with one page.
 - Times go through `AppClock`, both ways. Days and times are picked with `DateField` and `DateTimeField`.
 - After using a new CSS class: `npm run css` in `src/web/SoftHouse.Web`; after a new icon (`scripts/assets.mjs`):
   `npm run assets`. The results in `wwwroot/` are committed, so running and building need no Node.

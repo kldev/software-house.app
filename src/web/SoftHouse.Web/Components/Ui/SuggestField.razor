@@ -1,0 +1,150 @@
+@typeparam TItem where TItem : class
+@inherits ApiComponent
+@inject IJSRuntime Js
+@* One of very many, found by typing (the combobox pattern of WAI-ARIA):
+   <label for="client">…</label> <SuggestField id="client" TItem="…" Load="…" Text="client => client.Name" @bind-Value="_form.Client" />
+   The browser opens and closes the list and moves in it (SuggestField.razor.js); the server finds the rows. Not an
+   InputBase: it calls the API, and its errors are its own, so typing does not wipe those of the form. *@
+<div @ref="_element" class="suggest" style="anchor-name:--@_listId" @onfocusin="EnterAsync" @onfocusout="() => _left = true">
+    <input type="text" @attributes="AdditionalAttributes" class="input" role="combobox" autocomplete="off" spellcheck="false" maxlength="200"
+           placeholder="@Placeholder" aria-autocomplete="list" aria-expanded="false" aria-controls="@_listId" aria-describedby="@_hintId"
+           @bind:event="oninput" @bind:get="_suggestions.Text" @bind:set="TypeAsync" />
+    @if (_suggestions.Text.Length > 0)
+    {
+        <button type="button" class="suggest__clear" aria-label="Clear" data-clear @onclick="ClearAsync"><Icon Name="x" /></button>
+    }
+    <div popover="manual" class="anchored picker suggest__popover" style="position-anchor:--@_listId">
+        <ul id="@_listId" role="listbox" aria-label="Suggestions" data-found-with="@_suggestions.FoundWith">
+            @foreach (var item in _suggestions.Rows)
+            {
+                <li @key="item" id="@($"{_listId}-{Position(item)}")" role="option" class="suggest__option" @onclick="() => PickAsync(item)">
+                    <span class="min-w-0 flex-1 break-words">@Text(item)</span>
+                    @if (Detail?.Invoke(item) is { } detail)
+                    {
+                        <span class="shrink-0 font-mono text-xs text-muted">@detail</span>
+                    }
+                </li>
+            }
+        </ul>
+        <p class="suggest__status" role="status">@Status</p>
+    </div>
+</div>
+<p id="@_hintId" class="text-xs text-danger">
+    @if (_left && _suggestions.Picked is null && !string.IsNullOrWhiteSpace(_suggestions.Text))
+    {
+        @:Nothing is chosen yet: pick one from the list.
+    }
+</p>
+
+@code {
+    /// <summary>Milliseconds without a new letter before the text is looked for.</summary>
+    private const int Pause = 250;
+
+    private readonly Suggestions<TItem> _suggestions = new();
+    private readonly string _listId = $"suggest-{Guid.NewGuid():N}";
+    private readonly string _hintId = $"suggest-hint-{Guid.NewGuid():N}";
+    private ElementReference _element;
+    private bool _left;
+
+    /// <summary>Finds items by what was typed; nothing typed means the ones to show first.</summary>
+    [Parameter, EditorRequired]
+    public Func<string, CancellationToken, Task<Slice<TItem>>> Load { get; set; } = null!;
+
+    /// <summary>What an item is called, in the list and in the field once picked.</summary>
+    [Parameter, EditorRequired]
+    public Func<TItem, string?> Text { get; set; } = null!;
+
+    /// <summary>What tells apart items that are called alike.</summary>
+    [Parameter]
+    public Func<TItem, string?>? Detail { get; set; }
+
+    [Parameter]
+    public TItem? Value { get; set; }
+
+    [Parameter]
+    public EventCallback<TItem?> ValueChanged { get; set; }
+
+    [Parameter]
+    public string Placeholder { get; set; } = "Type to search";
+
+    [Parameter(CaptureUnmatchedValues = true)]
+    public IReadOnlyDictionary<string, object>? AdditionalAttributes { get; set; }
+
+    private string Status =>
+        Errors.Count > 0 ? Errors[0]
+        : _suggestions.Searching || _suggestions.FoundWith is null ? "Searching…"
+        : _suggestions.Rows.Count == 0 ? "Nothing matches."
+        : !_suggestions.HasMore ? ""
+        : string.IsNullOrWhiteSpace(_suggestions.FoundWith) ? $"The {_suggestions.Rows.Count} newest. Type to find the others."
+        : $"The first {_suggestions.Rows.Count}. Type more to narrow them down.";
+
+    protected override void OnParametersSet()
+    {
+        // Set from outside: the form starts with an item, or lets go of it.
+        if (!Equals(Value, _suggestions.Picked))
+            _suggestions.Pick(Value, Value is null ? "" : Text(Value) ?? "");
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+            return;
+        try
+        {
+            await using var module = await Js.InvokeAsync<IJSObjectReference>("import", $"./{Assets["Components/Ui/SuggestField.razor.js"]}");
+            await module.InvokeVoidAsync("init", _element);
+        }
+        catch (JSDisconnectedException)
+        {
+            // The browser is gone, and the field with it.
+        }
+    }
+
+    private Task EnterAsync()
+    {
+        _left = false;
+        // Also after a failed call: coming back to the field tries again.
+        return _suggestions.FoundWith is null && !_suggestions.Searching
+            ? FindAsync(_suggestions.Picked is null ? _suggestions.Text : "", 0)
+            : Task.CompletedTask;
+    }
+
+    private async Task TypeAsync(string? text)
+    {
+        _suggestions.Type(text);
+        // Asked before anything is awaited: an answer to the previous text is late from now on.
+        var finding = FindAsync(_suggestions.Text, Pause);
+        await TellAsync();
+        await finding;
+    }
+
+    private async Task PickAsync(TItem item)
+    {
+        _suggestions.Pick(item, Text(item) ?? "");
+        await TellAsync();
+    }
+
+    private async Task ClearAsync()
+    {
+        _suggestions.Pick(null, "");
+        var finding = FindAsync("", 0);
+        await TellAsync();
+        await finding;
+    }
+
+    private Task TellAsync() => Equals(Value, _suggestions.Picked) ? Task.CompletedTask : ValueChanged.InvokeAsync(_suggestions.Picked);
+
+    private async Task FindAsync(string text, int pause)
+    {
+        var run = _suggestions.Ask();
+        if (pause > 0)
+            await Task.Delay(pause);
+        if (!_suggestions.IsCurrent(run))
+            return;
+        Slice<TItem>? slice = null;
+        await CallAsync(async ct => slice = await Load(text, ct));
+        _suggestions.Answer(run, text, slice);
+    }
+
+    private int Position(TItem item) => _suggestions.Rows.TakeWhile(row => !ReferenceEquals(row, item)).Count();
+}
