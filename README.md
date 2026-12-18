@@ -17,9 +17,9 @@ salesperson is told to call the client. Two event-sourced services, one message 
 
 <br />
 
-<img src="docs/screens/06-project.png" width="90%" alt="The page of a project: its status, team and budget by kind of work" />
+<img src="docs/screens/06-project.png" width="90%" alt="The page of a project: its status, team, budget by kind of work and milestones" />
 
-<sub>A running project with its team and budget - real screens with the demo data, all of them in <a href="docs/screens/"><code>docs/screens/</code></a>.</sub>
+<sub>A running project with its team, budget and milestones - real screens with the demo data, all of them in <a href="docs/screens/"><code>docs/screens/</code></a>.</sub>
 
 </div>
 
@@ -47,7 +47,7 @@ salesperson is told to call the client. Two event-sourced services, one message 
   `aspire publish` turns the same code into a Docker Compose file with health checks and a starting order.
 - **Personal data is not an event.** The name, address and number of a contact person are a plain document, so they can
   be corrected and deleted for good. The history of an opportunity holds only an id.
-- **425 tests**, 173 of them against real PostgreSQL and RabbitMQ containers or a running host.
+- **433 tests**, 176 of them against real PostgreSQL and RabbitMQ containers or a running host.
 
 ## Screenshots
 
@@ -272,8 +272,8 @@ sign-in is off there, and the web has no other yet.
 
 | Tests | Number | Need Docker |
 |---|---|---|
-| Rules of Sales, Delivery and Timesheets (`*.Domain.Tests`) | 182 | no |
-| Each host over HTTP, the gateway, the store and the migrator (`IntegrationTests.*`) | 163 | yes |
+| Rules of Sales, Delivery and Timesheets (`*.Domain.Tests`) | 187 | no |
+| Each host over HTTP, the gateway, the store and the migrator (`IntegrationTests.*`) | 166 | yes |
 | The web: signing in, dates and times, the calendar, offers, the month of hours (`Web.Tests`) | 70 | no |
 | Both hosts with a broker between them (`IntegrationTests.Flow`) | 10 | yes |
 
@@ -315,8 +315,8 @@ dotnet test src/tests/SoftHouse.IntegrationTests.Flow
 ## Status
 
 A portfolio project: the flow above works from end to end. The web covers opportunities from the first lead to won or
-lost, with offers, follow-ups and the contact people of the clients, projects with their team and budget, hours and
-their approval. The only login is the demo token, which is off in production. Not built yet: milestones.
+lost, with offers, follow-ups and the contact people of the clients, projects with their team, budget and milestones,
+hours and their approval. The only login is the demo token, which is off in production.
 
 ## License
 
