@@ -12,7 +12,7 @@ public static class MigrationConnection
 {
     public const string CommandTimeoutKey = "Database:MigrationCommandTimeoutSeconds";
 
-    public const int DefaultCommandTimeoutSeconds = 900;
+    private const int DefaultCommandTimeoutSeconds = 900;
 
     public static string WithCommandTimeout(string connectionString, IConfiguration configuration)
     {

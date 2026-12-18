@@ -1,3 +1,4 @@
+// ReSharper disable RedundantUsingDirective - implicit in the gateway, which compiles this file too, not in Hosting.
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Configuration.Json;
 using Microsoft.Extensions.DependencyInjection;
@@ -9,6 +10,7 @@ namespace SoftHouse.Hosting.Users;
 // Internal, so the two copies never meet; and nothing here may use a SharedKernel type.
 
 /// <summary>A fictional company whose people the demo users are.</summary>
+// ReSharper disable once ClassNeverInstantiated.Global - created by the configuration binder
 internal sealed class DemoOrganization
 {
     public Guid Id { get; set; }
@@ -17,6 +19,7 @@ internal sealed class DemoOrganization
 }
 
 /// <summary>A fictional person the demo token can be issued for. No passwords: this is a demo login.</summary>
+// ReSharper disable once ClassNeverInstantiated.Global - created by the configuration binder
 internal sealed class DemoUser
 {
     public Guid Id { get; set; }

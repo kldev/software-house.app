@@ -15,7 +15,7 @@ public class HostFactory<TEntryPoint>(
 ) : WebApplicationFactory<TEntryPoint>
     where TEntryPoint : class
 {
-    public const string SigningKey = "test-only-signing-key-0123456789-abcdef";
+    private const string SigningKey = "test-only-signing-key-0123456789-abcdef";
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {

@@ -1,5 +1,4 @@
 using Marten;
-using SoftHouse.Sales;
 
 namespace SoftHouse.Sales.Api.Infrastructure;
 

@@ -10,7 +10,7 @@ namespace SoftHouse.SharedKernel.Paging;
 /// </summary>
 public sealed record PageRequest
 {
-    public const int DefaultSize = 20;
+    private const int DefaultSize = 20;
     public const int MaxSize = 200;
 
     /// <summary>The last page whose <see cref="Skip"/> still fits an int.</summary>

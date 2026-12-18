@@ -1,4 +1,3 @@
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.AspNetCore.Routing;
@@ -9,7 +8,7 @@ namespace SoftHouse.Hosting.Health;
 public static class HealthEndpoints
 {
     /// <summary>Checks with this tag decide readiness; liveness runs none of them.</summary>
-    public const string ReadyTag = "ready";
+    private const string ReadyTag = "ready";
 
     public static void AddApiHealthChecks(this IServiceCollection services) =>
         services
@@ -21,7 +20,7 @@ public static class HealthEndpoints
     /// <c>/health/live</c>: the process answers. <c>/health/ready</c>: the database and the broker answer.
     /// Projections are not part of readiness - a lagging projection must not take the host out of the proxy.
     /// </summary>
-    public static IEndpointRouteBuilder MapHealthEndpoints(this IEndpointRouteBuilder endpoints)
+    public static void MapHealthEndpoints(this IEndpointRouteBuilder endpoints)
     {
         // Probes (compose, the gateway) carry no token.
         endpoints
@@ -33,6 +32,5 @@ public static class HealthEndpoints
                 new HealthCheckOptions { Predicate = check => check.Tags.Contains(ReadyTag) }
             )
             .AllowAnonymous();
-        return endpoints;
     }
 }

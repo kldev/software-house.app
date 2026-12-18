@@ -21,14 +21,11 @@ public sealed class FakeHost : IAsyncDisposable
 {
     private readonly WebApplication _app;
 
-    private FakeHost(WebApplication app, string name, string address)
+    private FakeHost(WebApplication app, string address)
     {
         _app = app;
-        Name = name;
         Address = address;
     }
-
-    public string Name { get; }
 
     public string Address { get; }
 
@@ -83,7 +80,7 @@ public sealed class FakeHost : IAsyncDisposable
             .Services.GetRequiredService<IServer>()
             .Features.Get<IServerAddressesFeature>()!
             .Addresses.Single();
-        return new FakeHost(app, name, address);
+        return new FakeHost(app, address);
     }
 
     /// <summary>An address nothing listens on: a host that is down.</summary>

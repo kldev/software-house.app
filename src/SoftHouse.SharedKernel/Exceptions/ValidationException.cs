@@ -4,11 +4,9 @@ namespace SoftHouse.SharedKernel.Exceptions;
 /// The request breaks one or more rules of its own fields - a 400 with every message at once, so the caller can
 /// fix them all in one go.
 /// </summary>
-public class ValidationException : Exception
+public class ValidationException(IReadOnlyCollection<string> errors)
+    : Exception(string.Join(Environment.NewLine, errors))
 {
-    public ValidationException(IReadOnlyCollection<string> errors)
-        : base(string.Join(Environment.NewLine, errors)) => Errors = errors;
-
     public ValidationException(string error)
         : this([error]) { }
 
@@ -17,7 +15,7 @@ public class ValidationException : Exception
         : this([.. fieldErrors.Values.SelectMany(messages => messages)]) =>
         FieldErrors = fieldErrors;
 
-    public IReadOnlyCollection<string> Errors { get; }
+    public IReadOnlyCollection<string> Errors { get; } = errors;
 
     public IReadOnlyDictionary<string, IReadOnlyList<string>>? FieldErrors { get; }
 }

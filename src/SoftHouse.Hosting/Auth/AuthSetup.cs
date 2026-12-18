@@ -14,7 +14,7 @@ public static class AuthSetup
     /// through the gateway. Every endpoint needs a signed-in user unless it says otherwise (<c>AllowAnonymous</c>):
     /// a new endpoint that forgets its policy is closed, not open.
     /// </summary>
-    public static IServiceCollection AddJwtAuthentication(this IServiceCollection services)
+    public static void AddJwtAuthentication(this IServiceCollection services)
     {
         services
             .AddOptions<JwtSettings>()
@@ -52,11 +52,6 @@ public static class AuthSetup
         services
             .AddAuthorizationBuilder()
             .SetFallbackPolicy(new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build());
-        services.AddSingleton<
-            Microsoft.AspNetCore.Authorization.IAuthorizationMiddlewareResultHandler,
-            ForbiddenAsProblemDetails
-        >();
-
-        return services;
+        services.AddSingleton<IAuthorizationMiddlewareResultHandler, ForbiddenAsProblemDetails>();
     }
 }

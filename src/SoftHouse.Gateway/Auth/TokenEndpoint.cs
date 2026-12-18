@@ -6,6 +6,7 @@ using SoftHouse.Hosting.Users;
 
 namespace SoftHouse.Gateway.Auth;
 
+// ReSharper disable once ClassNeverInstantiated.Global - created from the request body
 public sealed record TokenRequest(string UserName);
 
 public sealed record TokenUser(
@@ -74,15 +75,15 @@ public static class TokenEndpoint
 
         var settings = token.Value;
         var now = time.GetUtcNow().UtcDateTime;
-        var claims = new List<Claim>
-        {
+        List<Claim> claims =
+        [
             // The names the hosts read (SharedKernel.Security.TokenClaims): sub, name, email, org, role.
             new("sub", user.Id.ToString()),
             new("name", user.DisplayName),
             new("email", user.Email),
             new("org", user.OrganizationId.ToString()),
-        };
-        claims.AddRange(user.Roles.Select(role => new Claim("role", role)));
+            .. user.Roles.Select(role => new Claim("role", role)),
+        ];
 
         var accessToken = new JsonWebTokenHandler().CreateToken(
             new SecurityTokenDescriptor

@@ -4,7 +4,7 @@ namespace SoftHouse.IntegrationTests.Shared.Hosts;
 public abstract class HostFixture<THost> : IAsyncLifetime
     where THost : IDisposable, IAsyncDisposable
 {
-    public TestInfrastructure Infrastructure { get; } = new();
+    private readonly TestInfrastructure _infrastructure = new();
 
     public THost Host { get; private set; } = default!;
 
@@ -21,10 +21,10 @@ public abstract class HostFixture<THost> : IAsyncLifetime
 
     public async Task InitializeAsync()
     {
-        await Infrastructure.InitializeAsync();
+        await _infrastructure.InitializeAsync();
         Host = CreateHost(
-            await Infrastructure.CreateDatabaseAsync(Database),
-            Infrastructure,
+            await _infrastructure.CreateDatabaseAsync(Database),
+            _infrastructure,
             Environment
         );
     }
@@ -32,7 +32,7 @@ public abstract class HostFixture<THost> : IAsyncLifetime
     public async Task DisposeAsync()
     {
         await Host.DisposeAsync();
-        await Infrastructure.DisposeAsync();
+        await _infrastructure.DisposeAsync();
     }
 }
 
@@ -47,6 +47,7 @@ public class SalesHostFixture : HostFixture<SalesHost>
     ) => new(connectionString, infrastructure, environment);
 }
 
+// ReSharper disable once ClassNeverInstantiated.Global - created by xUnit
 public sealed class ProductionSalesHostFixture : SalesHostFixture
 {
     protected override string Environment => "Production";
@@ -63,6 +64,7 @@ public class OperationsHostFixture : HostFixture<OperationsHost>
     ) => new(connectionString, infrastructure, environment);
 }
 
+// ReSharper disable once ClassNeverInstantiated.Global - created by xUnit
 public sealed class ProductionOperationsHostFixture : OperationsHostFixture
 {
     protected override string Environment => "Production";

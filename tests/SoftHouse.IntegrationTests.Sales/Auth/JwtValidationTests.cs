@@ -1,12 +1,9 @@
 using System.Net;
 using System.Net.Http.Headers;
-using System.Net.Http.Json;
 using System.Security.Claims;
 using System.Text;
 using System.Text.Json;
 using Microsoft.AspNetCore.Builder;
-using Microsoft.AspNetCore.Hosting;
-using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Options;
@@ -220,7 +217,7 @@ public sealed class JwtValidationTests
                 roles = user.FindAll(TokenClaims.Role).Select(c => c.Value),
             }
         );
-        app.MapGet("/caller", (ClaimsPrincipal user) => AppUserAuthenticated.From(user));
+        app.MapGet("/caller", AppUserAuthenticated.From);
         app.MapGet("/managers-only", () => "ok")
             .RequireAuthorization(p => p.RequireRole(Roles.SalesManager));
         app.MapGet("/open", () => "ok").AllowAnonymous();

@@ -11,7 +11,7 @@ namespace SoftHouse.Hosting.Database;
 /// </summary>
 public static class HostStore
 {
-    public const string EventsSchema = "events";
+    private const string EventsSchema = "events";
 
     /// <summary>Wolverine's inbox, outbox and node tables, next to the store they commit with.</summary>
     public const string MessageStorageSchema = "messages";

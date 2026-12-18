@@ -14,15 +14,15 @@ public sealed record MigrationTarget(
     Action<StoreOptions> ConfigureStore
 )
 {
-    public static readonly MigrationTarget Sales = new("sales", "Sales", SalesStore.Configure);
+    private static readonly MigrationTarget Sales = new("sales", "Sales", SalesStore.Configure);
 
-    public static readonly MigrationTarget Operations = new(
+    private static readonly MigrationTarget Operations = new(
         "operations",
         "Operations",
         OperationsStore.Configure
     );
 
-    public static readonly IReadOnlyList<MigrationTarget> All = [Sales, Operations];
+    private static readonly IReadOnlyList<MigrationTarget> All = [Sales, Operations];
 
     public const string Usage =
         "Usage: SoftHouse.DbMigrator --target sales|operations|all [--dry-run]";

@@ -387,3 +387,24 @@ dotnet_naming_style.s_camelcase.required_suffix =
 dotnet_naming_style.s_camelcase.word_separator = 
 dotnet_naming_style.s_camelcase.capitalization = camel_case
 
+
+#### JetBrains inspection (scripts/inspect-code.sh): what it cannot see ####
+
+# Written by the configuration binder, and DemoUsersSettings is read by the gateway's own copy.
+[*Settings.cs]
+resharper_auto_property_can_be_made_get_only_global_highlighting = none
+resharper_property_can_be_made_init_only_global_highlighting = none
+resharper_unused_auto_property_accessor_global_highlighting = none
+resharper_collection_never_updated_global_highlighting = none
+resharper_unused_member_global_highlighting = none
+
+# Read by the JSON serializer.
+[src/SoftHouse.Gateway/Auth/TokenEndpoint.cs]
+resharper_not_accessed_positional_property_global_highlighting = none
+
+[src/SoftHouse.Hosting/Errors/BadRequestDetails.cs]
+resharper_unused_auto_property_accessor_global_highlighting = none
+
+[tests/SoftHouse.IntegrationTests.Sales/OpenApi/ApiDocsSetupTests.cs]
+resharper_unused_member_local_highlighting = none
+resharper_not_accessed_positional_property_local_highlighting = none

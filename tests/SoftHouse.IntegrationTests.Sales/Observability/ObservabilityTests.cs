@@ -122,13 +122,17 @@ public sealed class ObservabilityTests
         await using var app = await StartAsync(new CollectingSink());
 
         Activity.Current = null;
-        using var polling = Database.StartActivity("postgresql", ActivityKind.Client);
+        using var polling = StartQuery();
         var insideRequest = await app.GetTestClient().GetStringAsync("/query");
 
         // A dropped root still exists, to carry a trace id; it is not recorded, so it is never exported.
         Assert.False(polling is { Recorded: true });
         Assert.Equal("recorded", insideRequest);
     }
+
+    private static Activity? StartQuery() =>
+        // ReSharper disable once ExplicitCallerInfoArgument - named as Npgsql names it, not after this method.
+        Database.StartActivity("postgresql", ActivityKind.Client);
 
     private static string? Text(LogEvent e, string property) =>
         (e.Properties.GetValueOrDefault(property) as ScalarValue)?.Value as string;
@@ -162,7 +166,7 @@ public sealed class ObservabilityTests
         });
         app.MapGet("/query", () =>
         {
-            using var query = Database.StartActivity("postgresql", ActivityKind.Client);
+            using var query = StartQuery();
             return query is { Recorded: true } ? "recorded" : "dropped";
         });
         app.MapGet("/health/live", () => "ok");

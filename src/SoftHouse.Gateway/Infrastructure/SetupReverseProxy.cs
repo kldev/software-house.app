@@ -2,7 +2,7 @@ namespace SoftHouse.Gateway.Infrastructure;
 
 public static class SetupReverseProxy
 {
-    public const string SectionName = "ReverseProxy";
+    private const string SectionName = "ReverseProxy";
 
     /// <summary>
     /// Routes and clusters only from configuration: the gateway knows no domain, and each host checks the forwarded

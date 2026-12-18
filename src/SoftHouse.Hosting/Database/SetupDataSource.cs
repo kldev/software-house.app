@@ -6,7 +6,7 @@ namespace SoftHouse.Hosting.Database;
 
 public static class SetupDataSource
 {
-    public const string ConnectionStringName = "Postgres";
+    private const string ConnectionStringName = "Postgres";
 
     /// <summary>
     /// One pool per host: Marten, Wolverine's message store (built from Marten's) and the host's own SQL all use

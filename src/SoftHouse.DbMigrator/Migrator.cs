@@ -1,9 +1,5 @@
 using JasperFx;
 using Marten;
-using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Hosting;
-using Microsoft.Extensions.Logging;
 using Npgsql;
 using SoftHouse.Hosting.Database;
 using Wolverine;
@@ -26,7 +22,7 @@ public static class Migrator
         var targets = MigrationTarget.From(args);
         if (targets is null)
         {
-            Console.Error.WriteLine(MigrationTarget.Usage);
+            await Console.Error.WriteLineAsync(MigrationTarget.Usage);
             return 1;
         }
 
@@ -48,7 +44,7 @@ public static class Migrator
         if (string.IsNullOrWhiteSpace(configured))
         {
             // On purpose no default: a migrator that quietly picks localhost changes the wrong database.
-            Console.Error.WriteLine(
+            await Console.Error.WriteLineAsync(
                 $"ConnectionStrings:{target.ConnectionStringName} is required "
                     + $"(ConnectionStrings__{target.ConnectionStringName}) for --target {target.Name}."
             );

@@ -63,7 +63,7 @@ public sealed class DbMigratorTests(TestInfrastructure infrastructure)
         var sales = await infrastructure.CreateDatabaseAsync(NewName("sales"));
         await using var host = new SalesHost(sales, infrastructure, "Production", MigratorOnly);
 
-        var refused = Assert.Throws<InvalidOperationException>(() => host.CreateClient());
+        var refused = Assert.Throws<InvalidOperationException>(host.CreateClient);
 
         Assert.Contains("run the DbMigrator first", refused.Message);
         Assert.Empty(await TablesAsync(sales, HostStore.MessageStorageSchema));

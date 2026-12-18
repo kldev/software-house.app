@@ -65,4 +65,5 @@ var app = builder.Build();
 }
 
 /// <summary>The entry point type for tests (<c>WebApplicationFactory&lt;SalesApiEntryPoint&gt;</c>).</summary>
+// ReSharper disable once ClassNeverInstantiated.Global - only names the assembly
 public sealed class SalesApiEntryPoint;

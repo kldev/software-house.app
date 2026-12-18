@@ -11,7 +11,7 @@ public sealed class ErrorsTests
         var errors = new Errors();
 
         errors.Take<string>((null, "Title is required."));
-        errors.Take<string>(("fine", null));
+        errors.Take(("fine", null));
         errors.Require(false, "End cannot be before start.");
 
         var thrown = Assert.Throws<ValidationException>(errors.ThrowIfAny);
@@ -23,7 +23,7 @@ public sealed class ErrorsTests
     {
         var errors = new Errors();
 
-        var value = errors.Take<string>(("fine", null));
+        var value = errors.Take(("fine", null));
         errors.Require(true, "never");
         errors.ThrowIfAny();
 

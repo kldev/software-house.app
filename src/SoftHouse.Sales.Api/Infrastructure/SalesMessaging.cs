@@ -1,4 +1,3 @@
-using SoftHouse.Sales;
 using Wolverine;
 
 namespace SoftHouse.Sales.Api.Infrastructure;

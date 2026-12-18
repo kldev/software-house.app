@@ -1,0 +1,46 @@
+# softhouse
+
+Backend of a fictional software house: two modular monoliths (`Sales.Api`, `Operations.Api`) behind a YARP gateway,
+on .NET 11, Marten, Wolverine, PostgreSQL and RabbitMQ.
+
+## How we work
+
+1. One request is one step: the change, its tests, one commit on `main`. Then a short report and a question about the
+   next step.
+2. Code, comments, commit messages and documents are in English. Commits follow Conventional Commits.
+3. The repository is public: no client names, personal data, secrets or private infrastructure, not even as examples.
+4. Never push, open a pull request or create a remote without the owner's explicit consent, given for that push.
+
+### Before every commit, in this order
+
+1. `dotnet csharpier format src tests`
+2. `dotnet build SoftHouse.slnx` - no warnings.
+3. `scripts/inspect-code.sh --no-build` - the JetBrains inspection (`jb`). **No commit without it.** Fix everything
+   under "To fix" and look through "Not used yet" for code that really is dead. If `jb` is missing or fails, say so;
+   never report the inspection as done.
+4. Tests of the projects the change touches (`dotnet test <project> --filter ...`), not the whole solution. After a
+   fix from step 3, run them again.
+5. Commit. Fixes from the inspection belong in the same commit as the change.
+
+A false alarm is silenced where it occurs, with the reason: `// ReSharper disable once <Rule> - <why>`, or a section at
+the end of `.editorconfig` when it concerns a whole kind of file.
+
+### Also check, when it applies
+
+- New project or `ProjectReference`: a `COPY` line in every Dockerfile whose project depends on it, and
+  `docker build -f Dockerfile.db-migrator .`
+- Change in a host's `Program.cs`, the gateway or the AppHost: start it for real with `aspire run` and call it through
+  the gateway. Stop what you started.
+
+## Run
+
+- `aspire run` - everything in one dashboard; or `infrastructure/start.sh` - databases and broker in docker compose,
+  hosts with `dotnet run`.
+- `*.Domain.Tests` need no Docker; `IntegrationTests.*` start their own containers.
+
+## Rules of the structure
+
+- A module references only `SharedKernel` and `*.Contracts`; never another module, a host or `Hosting`.
+- The gateway references only `SoftHouse.Observability`.
+- The hosts never call each other over HTTP: between them there are only events on RabbitMQ.
+- Only `SoftHouse.DbMigrator` changes the schema outside a developer's machine.
