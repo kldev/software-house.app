@@ -83,6 +83,7 @@ public sealed class ProjectSnapshots(IDocumentSession session) : IProjectSnapsho
             ProjectStatus.Active => ProjectSnapshotStatus.Active,
             ProjectStatus.OnHold => ProjectSnapshotStatus.OnHold,
             ProjectStatus.Closed => ProjectSnapshotStatus.Closed,
+            ProjectStatus.Cancelled => ProjectSnapshotStatus.Cancelled,
             _ => ProjectSnapshotStatus.Unknown,
         };
 }

@@ -39,6 +39,9 @@ public sealed class ProjectBudgetProjection
                 row.Status = nameof(ProjectStatus.Closed);
                 row.ClosedAt = closed.OccurredAt.ToUniversalTime();
                 break;
+            case ProjectCancelled:
+                row.Status = nameof(ProjectStatus.Cancelled);
+                break;
             case HoursBooked booked:
                 Book(row, booked);
                 break;

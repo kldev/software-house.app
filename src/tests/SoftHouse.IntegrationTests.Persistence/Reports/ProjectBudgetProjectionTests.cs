@@ -38,6 +38,7 @@ public sealed class ProjectBudgetProjectionTests(TestInfrastructure infrastructu
         await daemon.StartAllAsync();
         var hourly = Guid.NewGuid();
         var fixedPrice = Guid.NewGuid();
+        var cancelled = Guid.NewGuid();
 
         await AppendAsync(
             store,
@@ -51,6 +52,12 @@ public sealed class ProjectBudgetProjectionTests(TestInfrastructure infrastructu
             fixedPrice,
             Planned(fixedPrice, PricingModel.FixedPrice, 60_000, null, null),
             Hours(fixedPrice, new BookedHours(WorkType.Testing, 26))
+        );
+        await AppendAsync(
+            store,
+            cancelled,
+            Planned(cancelled, PricingModel.FixedPrice, 10_000, null, null),
+            new ProjectCancelled(cancelled, Organization, "No money", Pat, Sold.AddDays(2))
         );
         await store.WaitForNonStaleProjectionDataAsync(TimeSpan.FromSeconds(30));
         // In a later batch: the row and its lines come back from the tables. Design was never sold.
@@ -66,13 +73,18 @@ public sealed class ProjectBudgetProjectionTests(TestInfrastructure infrastructu
         );
         await store.WaitForNonStaleProjectionDataAsync(TimeSpan.FromSeconds(30));
 
-        await AssertRowsAsync(connectionString, hourly, fixedPrice);
+        await AssertRowsAsync(connectionString, hourly, fixedPrice, cancelled);
         await daemon.StopAllAsync();
         await daemon.RebuildProjectionAsync<ProjectBudgetProjection>(CancellationToken.None);
-        await AssertRowsAsync(connectionString, hourly, fixedPrice);
+        await AssertRowsAsync(connectionString, hourly, fixedPrice, cancelled);
     }
 
-    private static async Task AssertRowsAsync(string connectionString, Guid hourly, Guid fixedPrice)
+    private static async Task AssertRowsAsync(
+        string connectionString,
+        Guid hourly,
+        Guid fixedPrice,
+        Guid cancelled
+    )
     {
         await using var reports = new ProjectBudgetDbContext(
             new DbContextOptionsBuilder<ProjectBudgetDbContext>()
@@ -80,7 +92,11 @@ public sealed class ProjectBudgetProjectionTests(TestInfrastructure infrastructu
                 .Options
         );
         var rows = await reports.Projects.AsNoTracking().ToDictionaryAsync(row => row.Id);
-        Assert.Equal(2, rows.Count);
+        Assert.Equal(3, rows.Count);
+        Assert.Equal(
+            ("Cancelled", (DateTimeOffset?)null),
+            (rows[cancelled].Status, rows[cancelled].ClosedAt)
+        );
 
         var first = rows[hourly];
         Assert.Equal(Organization, first.OrganizationId);

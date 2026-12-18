@@ -1,6 +1,7 @@
 using NSubstitute;
 using SoftHouse.Delivery.Application;
 using SoftHouse.Delivery.Application.AssignProjectManager;
+using SoftHouse.Delivery.Application.CancelProject;
 using SoftHouse.Delivery.Application.CloseProject;
 using SoftHouse.Delivery.Application.HoldProject;
 using SoftHouse.Delivery.Application.ResumeProject;
@@ -131,6 +132,49 @@ public sealed class ProjectLifecycleHandlersTests
     }
 
     [Fact]
+    public async Task A_planned_project_is_cancelled_for_good()
+    {
+        Managed();
+
+        Assert.Equal(
+            new ProjectCancelled(Id, Organization, "No money", Manager, Clock.UtcNow),
+            Cancel(Manager, " No money ")
+        );
+
+        Assert.Equal(ProjectStatus.Cancelled, _project.Status);
+        AssertRule(DeliveryAccess.CancelledMessage, () => Start(Manager));
+        AssertRule(DeliveryAccess.CancelledMessage, () => Close(Manager));
+        AssertRule(DeliveryAccess.CancelledMessage, () => Cancel(Manager));
+        var assign = await Assert.ThrowsAsync<BusinessRuleException>(() =>
+            AssignAsync(Other.Id, Other)
+        );
+        Assert.Equal(DeliveryAccess.CancelledMessage, assign.Message);
+    }
+
+    [Fact]
+    public void A_started_project_is_closed_instead_of_cancelled()
+    {
+        Managed();
+        Start(Manager);
+        AssertRule(CancelProjectHandler.NotPlannedMessage, () => Cancel(Manager));
+
+        Hold(Manager);
+        AssertRule(CancelProjectHandler.NotPlannedMessage, () => Cancel(Manager));
+    }
+
+    [Fact]
+    public void Only_the_manager_cancels_and_says_why()
+    {
+        Assert.Throws<ForbiddenException>(() => Cancel(Manager));
+        Managed();
+
+        Assert.Throws<ForbiddenException>(() => Cancel(Other));
+        var empty = Assert.Throws<ValidationException>(() => Cancel(Manager, " "));
+        Assert.Equal([StatusReason.RequiredMessage], empty.Errors);
+        Assert.Equal(ProjectStatus.Planned, _project.Status);
+    }
+
+    [Fact]
     public void A_hold_needs_a_reason()
     {
         Managed();
@@ -138,11 +182,11 @@ public sealed class ProjectLifecycleHandlersTests
 
         var empty = Assert.Throws<ValidationException>(() => Hold(Manager, " "));
         var tooLong = Assert.Throws<ValidationException>(() =>
-            Hold(Manager, new string('a', HoldReason.MaxLength + 1))
+            Hold(Manager, new string('a', StatusReason.MaxLength + 1))
         );
 
-        Assert.Equal([HoldReason.RequiredMessage], empty.Errors);
-        Assert.Equal([HoldReason.TooLongMessage], tooLong.Errors);
+        Assert.Equal([StatusReason.RequiredMessage], empty.Errors);
+        Assert.Equal([StatusReason.TooLongMessage], tooLong.Errors);
     }
 
     [Fact]
@@ -206,6 +250,18 @@ public sealed class ProjectLifecycleHandlersTests
     {
         var (reply, stored) = HoldProjectHandler.Handle(
             new HoldProject(Id, Organization, reason, by),
+            _project,
+            Clock
+        );
+        Assert.Same(reply, Assert.Single(stored));
+        _project.Apply(reply);
+        return reply;
+    }
+
+    private ProjectCancelled Cancel(UserRef by, string reason = "The client gave up")
+    {
+        var (reply, stored) = CancelProjectHandler.Handle(
+            new CancelProject(Id, Organization, reason, by),
             _project,
             Clock
         );

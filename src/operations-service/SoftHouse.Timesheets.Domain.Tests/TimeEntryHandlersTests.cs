@@ -190,6 +190,7 @@ public sealed class TimeEntryHandlersTests
     [InlineData(ProjectSnapshotStatus.Active, true)]
     [InlineData(ProjectSnapshotStatus.OnHold, true)]
     [InlineData(ProjectSnapshotStatus.Closed, false)]
+    [InlineData(ProjectSnapshotStatus.Cancelled, false)]
     public async Task Only_on_a_started_project_that_is_not_closed(
         ProjectSnapshotStatus status,
         bool allowed

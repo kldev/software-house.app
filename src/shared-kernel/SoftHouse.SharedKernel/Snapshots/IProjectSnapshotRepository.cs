@@ -65,6 +65,7 @@ public enum ProjectSnapshotStatus
     Active = 2,
     OnHold = 3,
     Closed = 4,
+    Cancelled = 5,
 }
 
 /// <param name="WorkTypes">What the person may book on this project.</param>

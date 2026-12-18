@@ -81,6 +81,8 @@ public sealed class Project : IOrganizationDomain
 
     public void Apply(ProjectClosed _) => Status = ProjectStatus.Closed;
 
+    public void Apply(ProjectCancelled _) => Status = ProjectStatus.Cancelled;
+
     public void Apply(TeamMemberAdded @event) =>
         Team = [.. Team, new TeamMember(@event.Person, @event.WorkTypes, @event.From, @event.To)];
 

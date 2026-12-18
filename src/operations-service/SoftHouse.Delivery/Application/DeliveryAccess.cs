@@ -13,9 +13,12 @@ public static class DeliveryAccess
     public const string ClosedMessage =
         "The project is closed; nothing about it can change any more.";
 
-    /// <summary>The first line of a handler that changes a project: this organization's, and not closed.</summary>
+    public const string CancelledMessage =
+        "The project is cancelled; nothing about it can change any more.";
+
+    /// <summary>The first line of a handler that changes a project: this organization's, and not ended.</summary>
     /// <exception cref="NotFoundException">It does not exist or is another organization's.</exception>
-    /// <exception cref="BusinessRuleException">It is already closed.</exception>
+    /// <exception cref="BusinessRuleException">It is already closed or cancelled.</exception>
     public static Project ProjectToChange(Project? project, Guid projectId, Guid organizationId)
     {
         var found = OrganizationAccess.Found(
@@ -24,9 +27,12 @@ public static class DeliveryAccess
             "Project",
             projectId
         );
-        return found.Status == ProjectStatus.Closed
-            ? throw new BusinessRuleException(ClosedMessage)
-            : found;
+        return found.Status switch
+        {
+            ProjectStatus.Closed => throw new BusinessRuleException(ClosedMessage),
+            ProjectStatus.Cancelled => throw new BusinessRuleException(CancelledMessage),
+            _ => found,
+        };
     }
 
     /// <summary>The same for what only the assigned manager may do.</summary>

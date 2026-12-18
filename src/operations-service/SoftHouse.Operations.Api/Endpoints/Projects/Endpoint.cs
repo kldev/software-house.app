@@ -12,6 +12,7 @@ internal static class Endpoint
         MapGet.Map(group);
         MapAssignManager.Map(group);
         MapStart.Map(group);
+        MapCancel.Map(group);
         MapHold.Map(group);
         MapResume.Map(group);
         MapClose.Map(group);

@@ -1,24 +1,24 @@
 namespace SoftHouse.Delivery.Domain.ValueObjects;
 
-/// <summary>Why the work stopped for a while, in the manager's words.</summary>
-public sealed record HoldReason
+/// <summary>Why the work stopped for a while or never started, in the manager's words.</summary>
+public sealed record StatusReason
 {
     public const int MaxLength = 500;
     public const string RequiredMessage = "Reason is required.";
     public const string TooLongMessage = "Reason cannot exceed 500 characters.";
 
-    private HoldReason(string value) => Value = value;
+    private StatusReason(string value) => Value = value;
 
     public string Value { get; }
 
-    public static (HoldReason? Value, string? Error) TryCreate(string? value)
+    public static (StatusReason? Value, string? Error) TryCreate(string? value)
     {
         var trimmed = (value ?? "").Trim();
         return trimmed.Length switch
         {
             0 => (null, RequiredMessage),
             > MaxLength => (null, TooLongMessage),
-            _ => (new HoldReason(trimmed), null),
+            _ => (new StatusReason(trimmed), null),
         };
     }
 

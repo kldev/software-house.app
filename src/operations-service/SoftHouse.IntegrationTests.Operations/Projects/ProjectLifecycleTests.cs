@@ -63,6 +63,28 @@ public sealed class ProjectLifecycleTests(OperationsHostFixture fixture)
     }
 
     [Fact]
+    public async Task A_planned_one_is_cancelled_and_stays_so()
+    {
+        using var client = fixture.Host.CreateClientFor(Pat);
+        var id = await PlanAsync(client);
+        await DoAsync(client, id, "manager", new { managerId = Pat.Id });
+
+        await DoAsync(client, id, "cancel", new { reason = "The client gave up" });
+
+        var cancelled = await DetailsAsync(client, id);
+        Assert.Equal("Cancelled", cancelled.GetProperty("status").GetString());
+        Assert.Equal("The client gave up", cancelled.GetProperty("cancelReason").GetString());
+        Assert.Equal(JsonValueKind.String, cancelled.GetProperty("cancelledAt").ValueKind);
+        Assert.Equal(JsonValueKind.Null, cancelled.GetProperty("startedAt").ValueKind);
+        await AssertListedAsync(client, id, "Cancelled");
+        await AssertRefusedAsync(
+            HttpStatusCode.BadRequest,
+            await PostAsync(client, id, "start"),
+            DeliveryAccess.CancelledMessage
+        );
+    }
+
+    [Fact]
     public async Task Only_a_project_manager_of_the_organization_can_be_assigned()
     {
         using var client = fixture.Host.CreateClientFor(Pat);
@@ -128,6 +150,7 @@ public sealed class ProjectLifecycleTests(OperationsHostFixture fixture)
     [Theory]
     [InlineData("manager")]
     [InlineData("start")]
+    [InlineData("cancel")]
     [InlineData("hold")]
     [InlineData("resume")]
     [InlineData("close")]

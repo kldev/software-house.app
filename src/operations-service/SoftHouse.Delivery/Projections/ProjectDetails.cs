@@ -9,6 +9,7 @@ namespace SoftHouse.Delivery.Projections;
 /// <param name="BudgetHours">All the hours sold, of every kind of work.</param>
 /// <param name="Manager">Null until somebody is assigned.</param>
 /// <param name="HoldReason">Only while the project is on hold.</param>
+/// <param name="CancelReason">Only when the project was cancelled.</param>
 /// <param name="Value">What the client pays by the accepted offer.</param>
 public sealed record ProjectDetails(
     Guid Id,
@@ -29,6 +30,8 @@ public sealed record ProjectDetails(
     DateTimeOffset? StartedAt,
     string? HoldReason,
     DateTimeOffset? ClosedAt,
+    string? CancelReason,
+    DateTimeOffset? CancelledAt,
     IReadOnlyList<TeamMember> Team
 )
 {
@@ -70,6 +73,8 @@ public sealed record ProjectDetails(
             null,
             null,
             null,
+            null,
+            null,
             []
         );
 
@@ -106,6 +111,14 @@ public sealed record ProjectDetails(
             Status = ProjectStatus.Closed,
             HoldReason = null,
             ClosedAt = @event.OccurredAt,
+        };
+
+    public ProjectDetails Apply(ProjectCancelled @event) =>
+        this with
+        {
+            Status = ProjectStatus.Cancelled,
+            CancelReason = @event.Reason,
+            CancelledAt = @event.OccurredAt,
         };
 
     public ProjectDetails Apply(TeamMemberAdded @event) =>

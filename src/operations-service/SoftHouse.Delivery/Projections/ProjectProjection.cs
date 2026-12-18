@@ -57,6 +57,12 @@ public sealed record ProjectProjection(
 
     public ProjectProjection Apply(ProjectClosed _) => this with { Status = ProjectStatus.Closed };
 
+    public ProjectProjection Apply(ProjectCancelled _) =>
+        this with
+        {
+            Status = ProjectStatus.Cancelled,
+        };
+
     public ProjectProjection Apply(HoursBooked @event) =>
         this with
         {
