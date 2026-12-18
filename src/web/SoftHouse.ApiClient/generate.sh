@@ -11,7 +11,7 @@ if [[ "${1:-}" == "--fetch" ]]; then
     gateway="${2:-http://localhost:5113}"
     for name in sales operations gateway; do
         # Through a variable: a failed download must not leave an empty document behind.
-        document="$(curl -fsS "$gateway/openapi/$name.json" | jq -f normalize.jq)"
+        document="$(curl -fsS --max-time 30 "$gateway/openapi/$name.json" | jq -f normalize.jq)"
         printf '%s\n' "$document" > "openapi/$name.json"
     done
     echo "Documents refreshed from $gateway"
