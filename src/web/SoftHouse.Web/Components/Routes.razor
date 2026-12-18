@@ -1,0 +1,10 @@
+<Router AppAssembly="typeof(App).Assembly" NotFoundPage="typeof(NotFound)">
+    <Found Context="route">
+        <AuthorizeRouteView RouteData="route" DefaultLayout="typeof(MainLayout)">
+            <NotAuthorized>
+                <PageHeader Section="Access" Title="This page is not for your role" Description="Choose another one from the menu." />
+            </NotAuthorized>
+        </AuthorizeRouteView>
+        <FocusOnNavigate RouteData="route" Selector="h1" />
+    </Found>
+</Router>

@@ -1,0 +1,6 @@
+<span class="grid size-8 shrink-0 place-items-center rounded-full bg-ink text-xs font-medium text-white" aria-hidden="true">@Format.Initials(Name)</span>
+
+@code {
+    [Parameter, EditorRequired]
+    public string? Name { get; set; }
+}

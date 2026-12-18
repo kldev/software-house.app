@@ -1,0 +1,12 @@
+@* A Lucide icon from the sprite. A new one: add its name in scripts/assets.mjs and run `npm run assets`. *@
+<svg class="shrink-0 @Class" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <use href="@($"{Assets["icons.svg"]}#{Name}")" />
+</svg>
+
+@code {
+    [Parameter, EditorRequired]
+    public string Name { get; set; } = "";
+
+    [Parameter]
+    public string Class { get; set; } = "size-4";
+}

@@ -1,0 +1,19 @@
+<nav aria-label="Main" class="space-y-6 px-2">
+    @foreach (var section in Menu.For(Person).GroupBy(item => item.Section))
+    {
+        <div>
+            <p class="eyebrow mb-2 px-2 text-ink-foreground/50">@section.Key</p>
+            @foreach (var item in section)
+            {
+                <NavLink class="menu-link" ActiveClass="menu-link--active" href="@item.Href" Match="@(item.Href == "" ? NavLinkMatch.All : NavLinkMatch.Prefix)">
+                    <Icon Name="@item.Icon" />@item.Label
+                </NavLink>
+            }
+        </div>
+    }
+</nav>
+
+@code {
+    [Parameter, EditorRequired]
+    public Person Person { get; set; } = null!;
+}

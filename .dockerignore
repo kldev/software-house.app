@@ -15,6 +15,7 @@
 **/TestResults/
 **/publish/
 **/Internal/Generated/
+**/node_modules/
 
 # IDE
 .vs/

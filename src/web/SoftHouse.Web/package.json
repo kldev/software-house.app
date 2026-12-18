@@ -1,0 +1,19 @@
+{
+  "name": "softhouse-web",
+  "private": true,
+  "scripts": {
+    "build": "node scripts/assets.mjs && npm run css",
+    "assets": "node scripts/assets.mjs",
+    "css": "tailwindcss -i Styles/app.css -o wwwroot/app.css --minify",
+    "css:watch": "tailwindcss -i Styles/app.css -o wwwroot/app.css --watch"
+  },
+  "devDependencies": {
+    "@fontsource-variable/bricolage-grotesque": "5.3.2",
+    "@fontsource-variable/geist": "5.3.1",
+    "@fontsource-variable/geist-mono": "5.3.1",
+    "@heroui/styles": "3.2.9",
+    "@tailwindcss/cli": "4.3.5",
+    "lucide-static": "1.89.0",
+    "tailwindcss": "4.3.5"
+  }
+}

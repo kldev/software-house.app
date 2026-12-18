@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <BlazorDisableThrowNavigationException>true</BlazorDisableThrowNavigationException>
+    <!-- The restore in the image sees no .razor file yet; without this the publish leaves out blazor.web.js. -->
+    <RequiresAspNetWebAssets>true</RequiresAspNetWebAssets>
+  </PropertyGroup>
+
+  <!-- The front tooling is not part of the app; what it builds into wwwroot is, and is kept in git. -->
+  <ItemGroup>
+    <Content Remove="package.json;package-lock.json;node_modules/**" />
+    <None Include="package.json" />
+  </ItemGroup>
+
+  <!-- Like the gateway it knows no domain: everything comes through the generated clients. -->
+  <ItemGroup>
+    <ProjectReference Include="..\..\platform\SoftHouse.Observability\SoftHouse.Observability.csproj" />
+    <ProjectReference Include="..\SoftHouse.ApiClient\SoftHouse.ApiClient.csproj" />
+  </ItemGroup>
+</Project>

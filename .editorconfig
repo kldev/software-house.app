@@ -435,3 +435,7 @@ resharper_class_never_instantiated_local_highlighting = none
 # Written by Kiota (src/web/SoftHouse.ApiClient/generate.sh), never by hand.
 [src/web/SoftHouse.ApiClient/Generated/**.cs]
 generated_code = true
+
+# Links lead to the pages' routes, not to files.
+[src/web/SoftHouse.Web/**.razor]
+resharper_html_path_error_highlighting = none

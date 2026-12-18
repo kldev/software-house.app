@@ -1,0 +1,12 @@
+@* Rows of holes, some of them punched: the background of the sign-in page. *@
+<div aria-hidden="true" class="absolute inset-0 grid grid-cols-[repeat(22,1fr)] content-start gap-x-3 gap-y-12 px-10 pt-32 [mask-image:linear-gradient(to_bottom,black,transparent_58%)]">
+    @for (var i = 0; i < 7 * 22; i++)
+    {
+        <span class="h-6 rounded-[3px] @Tone(i)"></span>
+    }
+</div>
+
+@code {
+    // Looks random and is always the same.
+    private static string Tone(int hole) => hole * 7919 % 13 < 3 ? "bg-signal/70" : "bg-white/5";
+}

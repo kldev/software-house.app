@@ -1,0 +1,296 @@
+/* HeroUI's own CSS (plain classes, no React) in the look of a punched card: paper, navy ink and one amber signal.
+   `npm run css` builds it into wwwroot/app.css, which is kept in git; run it after using a new class. */
+@import "tailwindcss";
+@import "@heroui/styles";
+
+@source "../Components/**/*.razor";
+@source "../Features/**/*.razor";
+
+/* What HeroUI's components read. Not in a layer, so it wins over HeroUI's defaults. */
+:root {
+  --ink: oklch(0.24 0.05 255);
+  --ink-foreground: oklch(0.9 0.015 85);
+  --signal: oklch(0.8 0.15 80);
+
+  --background: oklch(0.945 0.016 82);
+  --foreground: oklch(0.22 0.03 255);
+  --surface: oklch(0.974 0.011 85);
+  --surface-foreground: var(--foreground);
+  --surface-secondary: oklch(0.915 0.018 82);
+  --overlay: var(--surface);
+  --overlay-foreground: var(--foreground);
+  --muted: oklch(0.48 0.025 255);
+  --default: oklch(0.915 0.018 82);
+  --default-foreground: var(--foreground);
+  --accent: oklch(0.3 0.06 255);
+  --accent-foreground: oklch(0.98 0.005 85);
+  --accent-soft-foreground: var(--foreground);
+  --danger: oklch(0.55 0.17 30);
+  --border: oklch(0.875 0.02 82);
+  --separator: var(--border);
+  --focus: var(--signal);
+  --field-background: oklch(0.985 0.008 85);
+  --field-foreground: var(--foreground);
+  --field-border: oklch(0.82 0.022 82);
+  --field-border-width: 1px;
+  --radius: 0.375rem;
+  --field-radius: 0.375rem;
+}
+
+@theme inline {
+  --font-sans: "Geist Variable", sans-serif;
+  --font-heading: "Bricolage Grotesque Variable", "Geist Variable", sans-serif;
+  --font-mono: "Geist Mono Variable", ui-monospace, monospace;
+  --color-ink: var(--ink);
+  --color-ink-foreground: var(--ink-foreground);
+  --color-signal: var(--signal);
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+a:focus-visible,
+button:focus-visible,
+[role="listbox"]:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+@layer components {
+  .eyebrow {
+    font-family: var(--font-mono);
+    font-size: 0.6875rem;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+  }
+
+  .menu-link {
+    @apply flex items-center gap-2.5 rounded-md px-2 py-1.5 text-sm text-ink-foreground hover:bg-white/5;
+  }
+
+  .menu-link--active {
+    @apply bg-white/10 text-white;
+
+    & svg {
+      color: var(--signal);
+    }
+  }
+
+  .menu-drawer {
+    @apply m-0 h-svh max-h-none w-72 bg-ink text-ink-foreground;
+
+    &::backdrop {
+      background: oklch(0.24 0.05 255 / 45%);
+    }
+  }
+
+  .filter-tab {
+    @apply rounded-sm px-2.5 py-1 text-sm text-muted hover:text-foreground;
+
+    &[aria-current="page"] {
+      @apply bg-surface text-foreground shadow-sm;
+    }
+  }
+
+  .person-button {
+    @apply flex w-full cursor-pointer items-center gap-3 rounded-md border border-border bg-surface p-3 text-left hover:border-ink;
+  }
+
+  .status-chip {
+    @apply inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium whitespace-nowrap;
+  }
+  .status-chip--good {
+    background: oklch(0.88 0.07 150);
+    color: oklch(0.36 0.09 150);
+  }
+  .status-chip--cool {
+    background: oklch(0.86 0.045 250);
+    color: oklch(0.3 0.06 255);
+  }
+  .status-chip--warm {
+    background: oklch(0.9 0.09 82);
+    color: oklch(0.36 0.07 70);
+  }
+  .status-chip--bad {
+    background: oklch(0.88 0.06 30);
+    color: oklch(0.45 0.14 30);
+  }
+  .status-chip--quiet {
+    @apply bg-default text-muted;
+  }
+
+  .data-table {
+    @apply w-full text-sm;
+
+    & th {
+      @apply bg-surface-secondary px-3 py-2.5 text-left font-mono text-[0.6875rem] font-normal tracking-widest whitespace-nowrap text-muted uppercase;
+    }
+    & th.text-right {
+      text-align: right;
+    }
+    & td {
+      @apply border-t border-border px-3 py-2.5;
+    }
+    & td.pl-10 {
+      padding-left: 2.5rem;
+    }
+  }
+
+  .facts {
+    @apply grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 text-sm;
+
+    & dt {
+      @apply text-muted;
+    }
+    & dd {
+      @apply text-right;
+    }
+  }
+
+  .field {
+    @apply flex min-w-0 flex-col gap-1.5;
+  }
+}
+
+/* HeroUI's controls with the corners and lines of the card. In its layer, so a utility class still wins. */
+@layer components {
+  .button {
+    border-radius: var(--radius);
+  }
+  .button--secondary {
+    border: 1px solid var(--field-border);
+    background: var(--surface);
+    color: var(--foreground);
+  }
+  .input,
+  .textarea {
+    width: 100%;
+    border: 1px solid var(--field-border);
+  }
+  .alert {
+    border-radius: var(--radius);
+  }
+  .alert--danger {
+    border: 1px solid oklch(0.8 0.09 30);
+    background: oklch(0.94 0.03 30);
+  }
+}
+
+dialog.dialog {
+  width: calc(100% - 2rem);
+  max-width: 36rem;
+  margin: auto;
+  overflow: visible;
+  background: none;
+
+  &::backdrop {
+    background: oklch(0.24 0.05 255 / 45%);
+  }
+  & .modal__dialog {
+    max-width: none;
+    max-height: calc(100svh - 2rem);
+    overflow-y: auto;
+    border: 1px solid var(--border);
+    border-radius: 0.5rem;
+    background: var(--surface);
+    color: var(--foreground);
+    padding: 1.5rem;
+  }
+}
+
+/* A native popover under the button that opens it; above it when there is no room. */
+.anchored {
+  inset: auto;
+  margin: 4px 0;
+  position-area: bottom span-right;
+  position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline;
+}
+.anchored--end {
+  position-area: bottom span-left;
+}
+
+.picker {
+  padding: 0.75rem;
+  border: 1px solid var(--field-border);
+  border-radius: 0.5rem;
+  background: var(--surface);
+  color: var(--foreground);
+  box-shadow: 0 12px 32px oklch(0.24 0.05 255 / 18%);
+}
+.picker-trigger {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  text-align: left;
+  cursor: pointer;
+}
+.picker__footer {
+  display: flex;
+  align-items: center;
+  margin-top: 0.75rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--border);
+}
+.picker .calendar__cell {
+  border-radius: 4px;
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+
+  &[data-today="true"]:not([data-selected="true"]) {
+    background: none;
+    box-shadow: inset 0 0 0 1.5px var(--signal);
+    color: inherit;
+  }
+  &[data-selected="true"] {
+    background: var(--signal);
+    color: var(--ink);
+    font-weight: 600;
+  }
+}
+
+/* Hours and minutes like the columns of a punched card. */
+.time-column {
+  position: relative;
+  height: 17rem;
+  width: 3rem;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+.time-column__option {
+  padding: 0.375rem 0;
+  border-radius: 4px;
+  text-align: center;
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  cursor: pointer;
+
+  &:hover {
+    background: var(--default);
+  }
+  &[aria-selected="true"] {
+    background: var(--signal);
+    color: var(--ink);
+    font-weight: 600;
+  }
+}
+
+#blazor-error-ui {
+  display: none;
+  position: fixed;
+  inset: auto 1rem 1rem;
+  z-index: 50;
+  padding: 0.75rem 1rem;
+  border-radius: var(--radius);
+  background: var(--ink);
+  color: white;
+
+  & a {
+    color: var(--signal);
+    text-decoration: underline;
+  }
+}

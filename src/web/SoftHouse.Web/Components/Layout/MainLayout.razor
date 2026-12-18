@@ -1,0 +1,73 @@
+@using SoftHouse.Web.Features.SignIn
+@inherits LayoutComponentBase
+@inject AppClock Clock
+@inject NavigationManager Navigation
+
+@* The navy menu on the left, a bar with the place and the person on top. Below lg the menu is a native popover. *@
+<AuthorizeView>
+    <Authorized>
+        @{
+            var person = Person.From(context.User);
+            var place = Menu.At(Navigation.ToBaseRelativePath(Navigation.Uri));
+            var week = System.Globalization.ISOWeek.GetWeekOfYear(Clock.Now);
+        }
+        <div class="flex min-h-svh">
+            <aside class="sticky top-0 hidden h-svh w-64 shrink-0 flex-col bg-ink text-ink-foreground lg:flex">
+                <div class="px-3 pt-4 pb-7"><BrandMark /></div>
+                <MenuNav Person="person" />
+                <div class="mt-auto border-t border-white/10 px-3 py-3">
+                    <p class="eyebrow text-ink-foreground/50">Today · week @week</p>
+                    <p class="mt-1 text-sm text-white">@Format.Day(Clock.Today)</p>
+                </div>
+            </aside>
+            <div class="flex min-w-0 flex-1 flex-col">
+                <header class="flex h-14 shrink-0 items-center gap-3 border-b border-border px-4 sm:px-8">
+                    <button type="button" class="button button--ghost button--icon-only lg:hidden" aria-label="Open the menu" popovertarget="main-menu">
+                        <Icon Name="menu" />
+                    </button>
+                    @if (place is not null)
+                    {
+                        <p class="text-sm text-muted">@place.Section / <span class="text-foreground">@place.Label</span></p>
+                    }
+                    <p class="ml-auto hidden items-center gap-2 rounded-full border border-border bg-surface px-3 py-1 text-xs sm:flex">
+                        <span class="size-2 rounded-full bg-signal" aria-hidden="true"></span>
+                        Today <strong class="font-medium">@Format.Day(Clock.Today)</strong> · week @week
+                    </p>
+                    <button type="button" class="ml-auto flex cursor-pointer items-center gap-2.5 rounded-md p-1 text-left sm:ml-0" popovertarget="person-menu" style="anchor-name:--person-menu">
+                        <Initials Name="@person.Name" />
+                        <span class="hidden leading-tight sm:block">
+                            <span class="block text-sm">@person.Name</span>
+                            <span class="block text-xs text-muted">@person.RoleNames</span>
+                        </span>
+                    </button>
+                    <div id="person-menu" popover class="anchored anchored--end picker" style="position-anchor:--person-menu">
+                        <form method="post" action="@SignInEndpoints.SignOutPath">
+                            <AntiforgeryToken />
+                            <button type="submit" class="button button--ghost button--sm"><Icon Name="log-out" />Sign out</button>
+                        </form>
+                    </div>
+                </header>
+                <main class="min-w-0 flex-1 px-4 py-8 sm:px-8">
+                    <ErrorBoundary @ref="_boundary">
+                        <ChildContent>@Body</ChildContent>
+                        <ErrorContent Context="_">
+                            <PageHeader Section="Error" Title="This page could not be shown" Description="Open it again or choose another one from the menu." />
+                        </ErrorContent>
+                    </ErrorBoundary>
+                </main>
+            </div>
+        </div>
+        @* A link in it opens its page inside this one, so the menu has to be closed by hand. *@
+        <div id="main-menu" popover class="menu-drawer" onclick="if (event.target.closest('a')) this.hidePopover()">
+            <div class="px-3 pt-4 pb-7"><BrandMark /></div>
+            <MenuNav Person="person" />
+        </div>
+    </Authorized>
+</AuthorizeView>
+
+@code {
+    private ErrorBoundary? _boundary;
+
+    // Another page after a broken one gets its chance.
+    protected override void OnParametersSet() => _boundary?.Recover();
+}
