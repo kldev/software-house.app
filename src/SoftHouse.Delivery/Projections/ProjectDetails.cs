@@ -5,7 +5,7 @@ using SoftHouse.SharedKernel.Snapshots;
 
 namespace SoftHouse.Delivery.Projections;
 
-/// <summary>One project with its budget. Built from the stream on each read, never stored.</summary>
+/// <summary>One project with its budget and team. Built from the stream on each read, never stored.</summary>
 /// <param name="BudgetHours">All the hours sold, of every kind of work.</param>
 /// <param name="Manager">Null until somebody is assigned.</param>
 /// <param name="HoldReason">Only while the project is on hold.</param>
@@ -28,7 +28,8 @@ public sealed record ProjectDetails(
     DateTimeOffset PlannedAt,
     DateTimeOffset? StartedAt,
     string? HoldReason,
-    DateTimeOffset? ClosedAt
+    DateTimeOffset? ClosedAt,
+    IReadOnlyList<TeamMember> Team
 )
 {
     public static ProjectDetails Create(ProjectPlanned @event) =>
@@ -50,7 +51,8 @@ public sealed record ProjectDetails(
             @event.OccurredAt,
             null,
             null,
-            null
+            null,
+            []
         );
 
     public ProjectDetails Apply(ProjectManagerAssigned @event) =>
@@ -86,5 +88,21 @@ public sealed record ProjectDetails(
             Status = ProjectStatus.Closed,
             HoldReason = null,
             ClosedAt = @event.OccurredAt,
+        };
+
+    public ProjectDetails Apply(TeamMemberAdded @event) =>
+        this with
+        {
+            Team =
+            [
+                .. Team,
+                new TeamMember(@event.Person, @event.WorkTypes, @event.From, @event.To),
+            ],
+        };
+
+    public ProjectDetails Apply(TeamMemberRemoved @event) =>
+        this with
+        {
+            Team = Team.Without(@event.UserId, @event.From),
         };
 }

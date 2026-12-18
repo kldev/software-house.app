@@ -12,7 +12,7 @@ internal static class MapGet
         group
             .MapGet("/{projectId:guid}", Handler)
             .WithName("GetProject")
-            .WithSummary("One project with its budget")
+            .WithSummary("One project with its budget and team")
             .WithDescription(
                 "It has the id of the won opportunity it comes from, and appears a moment after the winning."
             )

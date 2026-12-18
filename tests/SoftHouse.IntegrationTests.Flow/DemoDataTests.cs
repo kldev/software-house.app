@@ -124,6 +124,18 @@ public sealed class DemoDataTests(TestInfrastructure infrastructure)
         Assert.InRange(DateTimeOffset.UtcNow - won, TimeSpan.FromDays(169), TimeSpan.FromDays(171));
         Assert.Equal(won, project.GetProperty("plannedAt").GetDateTimeOffset());
         Assert.Equal(won.AddDays(3), project.GetProperty("startedAt").GetDateTimeOffset());
+        Assert.Equal(
+            [("Dev Builder", "Development"), ("Pat Planner", "ProjectManagement")],
+            project
+                .GetProperty("team")
+                .EnumerateArray()
+                .Select(member =>
+                    (
+                        Text(member.GetProperty("person"), "displayName"),
+                        member.GetProperty("workTypes").EnumerateArray().Single().GetString()
+                    )
+                )
+        );
         Assert.Equal(won.AddDays(120), project.GetProperty("closedAt").GetDateTimeOffset());
     }
 

@@ -83,12 +83,62 @@ public sealed class ProjectLifecycleTests(OperationsHostFixture fixture)
         Assert.Equal(HttpStatusCode.NotFound, outsider.StatusCode);
     }
 
+    [Fact]
+    public async Task Team_is_put_together_and_changed()
+    {
+        using var client = fixture.Host.CreateClientFor(Pat);
+        var id = await PlanAsync(client);
+        await DoAsync(client, id, "manager", new { managerId = Pat.Id });
+
+        var added = await PostAsync(
+            client,
+            id,
+            "team",
+            new
+            {
+                userId = Developer,
+                workTypes = new[] { "Development", "Testing" },
+                from = "2026-03-02",
+            }
+        );
+        Assert.Equal(HttpStatusCode.Created, added.StatusCode);
+        var outsider = await PostAsync(
+            client,
+            id,
+            "team",
+            new
+            {
+                userId = Outsider,
+                workTypes = new[] { "Testing" },
+                from = "2026-03-02",
+            }
+        );
+        Assert.Equal(HttpStatusCode.NotFound, outsider.StatusCode);
+        await DoAsync(client, id, $"team/{Developer}/remove", new { from = "2026-04-01" });
+
+        var member = Assert.Single(
+            (await DetailsAsync(client, id)).GetProperty("team").EnumerateArray()
+        );
+        Assert.Equal(
+            "Dev Builder",
+            member.GetProperty("person").GetProperty("displayName").GetString()
+        );
+        Assert.Equal(
+            ["Development", "Testing"],
+            member.GetProperty("workTypes").EnumerateArray().Select(type => type.GetString())
+        );
+        Assert.Equal("2026-03-02", member.GetProperty("from").GetString());
+        Assert.Equal("2026-03-31", member.GetProperty("to").GetString());
+    }
+
     [Theory]
     [InlineData("manager")]
     [InlineData("start")]
     [InlineData("hold")]
     [InlineData("resume")]
     [InlineData("close")]
+    [InlineData("team")]
+    [InlineData("team/0f8b5a52-6c1e-4d7a-9b3e-2a1c5d7e9f05/remove")]
     public async Task Other_roles_are_refused_and_other_organizations_find_nothing(string operation)
     {
         using var manager = fixture.Host.CreateClientFor(Pat);

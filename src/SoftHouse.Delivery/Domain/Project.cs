@@ -1,4 +1,5 @@
 using SoftHouse.Delivery.Events;
+using SoftHouse.SharedKernel;
 using SoftHouse.SharedKernel.Tenant;
 
 namespace SoftHouse.Delivery.Domain;
@@ -20,12 +21,18 @@ public sealed class Project : IOrganizationDomain
     /// <summary>Who runs the project; null until somebody is assigned.</summary>
     public Guid? ManagerId { get; private set; }
 
+    /// <summary>The kinds of work that were sold.</summary>
+    public IReadOnlyList<WorkType> BudgetedWork { get; private set; } = [];
+
+    public IReadOnlyList<TeamMember> Team { get; private set; } = [];
+
     public static Project Create(ProjectPlanned @event) =>
         new()
         {
             Id = @event.ProjectId,
             OrganizationId = OrganizationId.From(@event.OrganizationId),
             Status = ProjectStatus.Planned,
+            BudgetedWork = [.. @event.Budget.Select(line => line.WorkType)],
         };
 
     public void Apply(ProjectManagerAssigned @event) => ManagerId = @event.Manager.Id;
@@ -37,4 +44,9 @@ public sealed class Project : IOrganizationDomain
     public void Apply(ProjectResumed _) => Status = ProjectStatus.Active;
 
     public void Apply(ProjectClosed _) => Status = ProjectStatus.Closed;
+
+    public void Apply(TeamMemberAdded @event) =>
+        Team = [.. Team, new TeamMember(@event.Person, @event.WorkTypes, @event.From, @event.To)];
+
+    public void Apply(TeamMemberRemoved @event) => Team = Team.Without(@event.UserId, @event.From);
 }

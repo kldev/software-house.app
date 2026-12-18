@@ -1,4 +1,5 @@
 using Marten;
+using SoftHouse.Delivery.Application.AddTeamMember;
 using SoftHouse.Delivery.Application.AssignProjectManager;
 using SoftHouse.Delivery.Application.CloseProject;
 using SoftHouse.Delivery.Application.HoldProject;
@@ -7,6 +8,7 @@ using SoftHouse.Delivery.Domain;
 using SoftHouse.Delivery.Events;
 using SoftHouse.Delivery.Projections;
 using SoftHouse.Seed;
+using SoftHouse.SharedKernel;
 using SoftHouse.SharedKernel.Snapshots;
 using SoftHouse.SharedKernel.Tenant;
 using Wolverine;
@@ -21,6 +23,14 @@ namespace SoftHouse.Operations.Seed;
 /// </summary>
 public static class DemoSaleWonHandler
 {
+    /// <summary>Who does what; on a project they get the part of it that was sold.</summary>
+    private static readonly (Guid Person, WorkType[] Work)[] Crew =
+    [
+        (DemoPeople.Dev, [WorkType.Development, WorkType.DevOps, WorkType.Support]),
+        (DemoPeople.Tess, [WorkType.Analysis, WorkType.Design, WorkType.Testing]),
+        (DemoPeople.Pat, [WorkType.ProjectManagement]),
+    ];
+
     /// <summary>The project comes with another message, from another queue: wait for it a little.</summary>
     public static void Configure(HandlerChain chain) =>
         chain
@@ -61,6 +71,18 @@ public static class DemoSaleWonHandler
                 1,
                 new AssignProjectManager(id, organizationId, manager.Id, manager)
             );
+
+        var firstDay = DateOnly.FromDateTime(message.WonAt.UtcDateTime).AddDays(3);
+        foreach (var (person, work) in Crew)
+        {
+            var sold = work.Intersect(project.Budget.Select(line => line.WorkType)).ToList();
+            if (sold.Count > 0 && project.Team.All(member => member.Person.Id != person))
+                await AfterAsync<TeamMemberAdded>(
+                    2,
+                    new AddTeamMember(id, organizationId, person, sold, firstDay, null, manager)
+                );
+        }
+
         if (project.Status == ProjectStatus.Planned)
             await AfterAsync<ProjectStarted>(3, new StartProject(id, organizationId, manager));
 
