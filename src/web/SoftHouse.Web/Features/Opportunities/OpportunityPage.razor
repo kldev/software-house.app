@@ -22,7 +22,7 @@ else
     {
         <p class="mb-5 text-sm text-muted">Won: the work goes on among the <a class="underline" href="projects">projects</a>.</p>
     }
-    <div class="grid items-start gap-5 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+    <div class="grid grid-cols-1 items-start gap-5 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
         <div class="space-y-5">
             <OffersCard Deal="_deal" CanChange="CanChange && IsOpen" OnChanged="ReloadAsync" />
             <Card Title="Follow-ups" Description="What the salesperson has to do, and by when.">
