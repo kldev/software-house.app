@@ -1,0 +1,5 @@
+{
+  "appHost": {
+    "path": "src/SoftHouse.AppHost/SoftHouse.AppHost.csproj"
+  }
+}

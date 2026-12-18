@@ -2,11 +2,14 @@
 # softhouse - local docker compose stack (bash). Same commands as start.ps1 - keep the two in step.
 #   ./start.sh --init-env   # once: .env from .env-sample
 #   ./start.sh              # up, status, addresses
+#   ./start.sh --aspire     # instead of compose: everything, hosts and gateway included, in the Aspire dashboard
 set -euo pipefail
 
 # ================================ SETTINGS ================================
 TITLE="softhouse - local stack"
 DEFAULT_LOG_SERVICE="postgres"        # --logs without a service name
+ASPIRE_APPHOST="../src/SoftHouse.AppHost/SoftHouse.AppHost.csproj"
+ASPIRE_VOLUME="softhouse-aspire-postgres"   # the name in AppHost.cs
 
 print_endpoints() {
     echo "Endpoints:"
@@ -21,6 +24,20 @@ print_endpoints() {
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "$SCRIPT_DIR"
+
+# Aspire has its own containers and needs neither compose nor .env.
+case "${1:-}" in
+    --aspire)
+        command -v aspire >/dev/null 2>&1 || {
+            echo "Aspire CLI not found: dotnet tool install --global Aspire.Cli" >&2; exit 1
+        }
+        exec aspire run --apphost "$ASPIRE_APPHOST" ;;
+    --aspire-reset)
+        read -r -p "Delete Aspire's databases (volume $ASPIRE_VOLUME)? [y/N] " answer
+        [[ "$answer" == [yY] ]] || { echo "Nothing deleted."; exit 0; }
+        # Fails while the AppHost runs: stop it first (Ctrl+C or aspire stop).
+        docker volume rm -f "$ASPIRE_VOLUME"; exit 0 ;;
+esac
 
 # Compose v2 plugin, otherwise the standalone binary.
 if docker compose version >/dev/null 2>&1; then
@@ -56,6 +73,8 @@ Options:
   --init-env              Create .env from .env-sample
   --stop                  Stop and remove containers (data is kept)
   --clean, -c             Remove containers AND volumes (all data)
+  --aspire                Run everything with Aspire instead: databases, migrators, hosts, gateway, dashboard
+  --aspire-reset          Delete Aspire's databases (asks first)
   --help, -h              Show this help
 USAGE
 }

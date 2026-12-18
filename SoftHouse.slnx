@@ -1,5 +1,6 @@
 <Solution>
   <Folder Name="/src/">
+    <Project Path="src/SoftHouse.AppHost/SoftHouse.AppHost.csproj" />
     <Project Path="src/SoftHouse.DbMigrator/SoftHouse.DbMigrator.csproj" />
     <Project Path="src/SoftHouse.Delivery.Contracts/SoftHouse.Delivery.Contracts.csproj" />
     <Project Path="src/SoftHouse.Delivery/SoftHouse.Delivery.csproj" />

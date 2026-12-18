@@ -4,6 +4,7 @@
 #   ./start.ps1              # up, status, addresses
 #   ./start.ps1 -Logs rabbitmq
 #   ./start.ps1 -Migrate sales -DryRun
+#   ./start.ps1 -Aspire      # instead of compose: everything, hosts and gateway included, in the Aspire dashboard
 [CmdletBinding(DefaultParameterSetName = 'Up')]
 param(
     [Parameter(ParameterSetName = 'Up')][Alias('b')][switch]$Build,
@@ -19,7 +20,9 @@ param(
     [Parameter(ParameterSetName = 'Migrate')][switch]$DryRun,
     [Parameter(ParameterSetName = 'InitEnv')][switch]$InitEnv,
     [Parameter(ParameterSetName = 'Stop')][switch]$Stop,
-    [Parameter(ParameterSetName = 'Clean')][Alias('c')][switch]$Clean
+    [Parameter(ParameterSetName = 'Clean')][Alias('c')][switch]$Clean,
+    [Parameter(ParameterSetName = 'Aspire')][switch]$Aspire,
+    [Parameter(ParameterSetName = 'AspireReset')][switch]$AspireReset
 )
 
 $ErrorActionPreference = 'Stop'
@@ -27,6 +30,8 @@ $ErrorActionPreference = 'Stop'
 # ================================ SETTINGS ================================
 $Title = 'softhouse - local stack'
 $DefaultLogService = 'postgres'
+$AspireAppHost = '../src/SoftHouse.AppHost/SoftHouse.AppHost.csproj'
+$AspireVolume = 'softhouse-aspire-postgres'   # the name in AppHost.cs
 
 function Show-Endpoints {
     $envFile = Read-EnvFile
@@ -44,6 +49,23 @@ function Show-Endpoints {
 # ==========================================================================
 
 Set-Location -Path $PSScriptRoot
+
+# Aspire has its own containers and needs neither compose nor .env.
+if ($Aspire) {
+    if (-not (Get-Command aspire -ErrorAction SilentlyContinue)) {
+        [Console]::Error.WriteLine('Aspire CLI not found: dotnet tool install --global Aspire.Cli')
+        exit 1
+    }
+    & aspire run --apphost $AspireAppHost
+    exit $LASTEXITCODE
+}
+if ($AspireReset) {
+    $answer = Read-Host "Delete Aspire's databases (volume $AspireVolume)? [y/N]"
+    if ($answer -ne 'y') { Write-Host 'Nothing deleted.'; exit 0 }
+    # Fails while the AppHost runs: stop it first (Ctrl+C or aspire stop).
+    & docker volume rm -f $AspireVolume
+    exit $LASTEXITCODE
+}
 
 # Compose v2 plugin, otherwise the standalone binary.
 $composeCmd = @('docker', 'compose')
