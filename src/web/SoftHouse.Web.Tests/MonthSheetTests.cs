@@ -79,6 +79,7 @@ public sealed class MonthSheetTests
     [Theory]
     [InlineData(TimesheetStatus.Open, true)]
     [InlineData(TimesheetStatus.Rejected, true)]
+    [InlineData(TimesheetStatus.Correcting, true)]
     [InlineData(TimesheetStatus.Submitted, false)]
     [InlineData(TimesheetStatus.Approved, false)]
     public void A_month_that_was_sent_is_closed(TimesheetStatus status, bool expected)
@@ -96,6 +97,19 @@ public sealed class MonthSheetTests
 
     [Fact]
     public void An_empty_month_cannot_be_sent() => Assert.False(Sheet([]).CanBeSent);
+
+    [Fact]
+    public void A_correction_may_take_away_all_the_hours()
+    {
+        var details = new TimesheetDetails
+        {
+            Status = TimesheetStatus.Correcting,
+            Entries = [],
+            Correction = new Correction { Reason = "Another month" },
+        };
+
+        Assert.True(new MonthSheet(December, details, [], Today).CanBeSent);
+    }
 
     private static MonthSheet Sheet(List<TimeEntry> entries, params BookableProject[] bookable) =>
         new(

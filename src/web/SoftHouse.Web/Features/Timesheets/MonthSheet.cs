@@ -72,10 +72,16 @@ public sealed class MonthSheet
 
     public IReadOnlyList<SheetRow> Rows { get; }
 
-    /// <summary>Until it is sent, and again after a manager sent it back.</summary>
-    public bool IsEditable => Details.Status is TimesheetStatus.Open or TimesheetStatus.Rejected;
+    /// <summary>Until it is sent, and again after a manager sent it back or the person started a correction.</summary>
+    public bool IsEditable =>
+        Details.Status
+            is TimesheetStatus.Open
+                or TimesheetStatus.Rejected
+                or TimesheetStatus.Correcting;
 
-    public bool CanBeSent => IsEditable && Details.Entries is { Count: > 0 };
+    /// <summary>A correction may take away all the hours; a new month without any has nothing to approve.</summary>
+    public bool CanBeSent =>
+        IsEditable && (Details.Entries is { Count: > 0 } || Details.Correction is not null);
 
     public bool CanBook(SheetRow row, DateOnly day) =>
         IsEditable

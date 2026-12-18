@@ -19,6 +19,10 @@
         {
             <button type="button" class="button button--primary" disabled="@(!_sheet.CanBeSent)" @onclick="() => _sending = true"><Icon Name="send" />Send for approval</button>
         }
+        else if (_sheet is { Details.Status: TimesheetStatus.Approved })
+        {
+            <button type="button" class="button button--secondary" @onclick="() => _correcting = true"><Icon Name="undo-2" />Correct it</button>
+        }
     </Actions>
 </PageHeader>
 <ErrorList Messages="Errors" />
@@ -36,6 +40,15 @@ else
             <span @key="part.Project?.Id" class="text-muted">@part.Project?.Name: @(part.ApprovedBy is { } by ? $"approved by {by.DisplayName}" : "waiting for its manager")</span>
         }
     </div>
+    @if (_sheet.Details.Correction is { } correction)
+    {
+        <div class="alert mb-4" role="status">
+            <div class="text-sm">
+                <p class="font-medium">Correction: @correction.Reason</p>
+                <p>The budgets keep the @Format.Number((correction.Approved ?? []).Sum(part => part.Hours)) hours approved before, until the managers approve it again.</p>
+            </div>
+        </div>
+    }
     @if (_sheet.Details.Rejection is { } rejection)
     {
         <div class="alert alert--warning mb-4" role="status">
@@ -103,6 +116,11 @@ else
     {
         <SendMonthDialog Month="_month" Sheet="_sheet" IsOver="_month < ThisMonth" OnClose="() => _sending = false" OnSent="SavedAsync" />
     }
+    @if (_correcting)
+    {
+        <ReasonDialog Title="@($"Correct {Format.Month(_month)}")" Description="You change the hours and send the month again. The managers of its projects approve it once more." Label="What was wrong" Confirm="Start the correction"
+                      Call="CorrectAsync" OnClose="SavedAsync" />
+    }
 }
 
 @code {
@@ -110,6 +128,7 @@ else
     private MonthSheet? _sheet;
     private Cell? _cell;
     private bool _sending;
+    private bool _correcting;
 
     [Parameter]
     public int? Year { get; set; }
@@ -131,6 +150,7 @@ else
         _sheet = null;
         _cell = null;
         _sending = false;
+        _correcting = false;
         await CallAsync(ReadAsync);
     }
 
@@ -150,8 +170,12 @@ else
     {
         _cell = null;
         _sending = false;
+        _correcting = false;
         await CallAsync(ReadAsync);
     }
+
+    private Task CorrectAsync(string? reason, CancellationToken ct) =>
+        Operations.Api.Timesheets[_month.Year][_month.Month].Correct.PostAsync(new CorrectTimesheetRequest { Reason = reason }, cancellationToken: ct);
 
     private string DayClass(DateOnly day) =>
         day == Clock.Today ? "hours__today"

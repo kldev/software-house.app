@@ -5,7 +5,7 @@
 <PageTitle>Approval · SoftHouse</PageTitle>
 @if (_part is null)
 {
-    <PageHeader Section="Approval" Title="@(Errors.Count > 0 ? "Not waiting" : "Loading…")" Description="@(Errors.Count > 0 ? "The month may have been sent back already." : null)" />
+    <PageHeader Section="Approval" Title="@(Errors.Count > 0 ? "Not waiting" : "Loading…")" Description="@(Errors.Count > 0 ? "The month may have been sent back already, or its hours are being corrected." : null)" />
     <ErrorList Messages="Errors" />
     <a class="button button--secondary" href="approvals">All approvals</a>
 }
@@ -33,7 +33,16 @@ else
     {
         <button type="button" class="button button--secondary mb-4" @onclick="() => CallAsync(ReadAsync)">Read it again</button>
     }
-    <Table>
+    @if (_part.Correction is { } correction)
+    {
+        <div class="alert mb-4" role="status">
+            <div class="text-sm">
+                <p class="font-medium">Correction: @correction.Reason</p>
+                <p>Approved before: @Format.Number(correction.ApprovedHours) hours. Now: @Format.Number(_part.Approval?.Hours) hours.</p>
+            </div>
+        </div>
+    }
+    <Table Empty="@(_part.Entries is { Count: > 0 } ? null : "No hours are left on this project.")">
         <Head>
             <th>Day</th>
             <th>Work</th>

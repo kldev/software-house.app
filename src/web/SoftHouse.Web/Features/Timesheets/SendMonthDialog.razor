@@ -3,7 +3,7 @@
 <Dialog Title="@($"Send {Format.Month(Month)}")" Description="The manager of each project approves its part." OnClose="OnClose">
     <ErrorList Messages="Errors" />
     <div class="space-y-3 text-sm">
-        <p><strong class="font-mono font-medium">@Format.Number(Sheet.Details.TotalHours)</strong> hours. You can change them again only when a manager sends the month back.</p>
+        <p><strong class="font-mono font-medium">@Format.Number(Sheet.Details.TotalHours)</strong> hours. You can change them again when a manager sends the month back or, once it is approved, by starting a correction.</p>
         @if (!IsOver)
         {
             <p class="alert alert--warning">This month is not over yet. Once it is sent, you cannot add its remaining days.</p>
