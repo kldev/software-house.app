@@ -44,6 +44,12 @@ Read `.claude/rules/wolverine-handlers.md` before writing a handler, an aggregat
 - A host test signs in with `fixture.Host.CreateClientFor(TestUser.With(Roles.Sales))` and waits for anything
   asynchronous with `Eventually.AssertAsync`, never with a fixed delay.
 
+## Reading the code
+
+`.mcp.json` starts `CWM.RoslynNavigator` over `SoftHouse.slnx`. Prefer its tools (`find_symbol`, `find_references`,
+`find_callers`, `get_symbol_source`, `analyze_change_impact`) to reading whole C# files. It only reads; edits go through
+the files. It does not see calls from Wolverine's generated code, so "unused" there means as little as in the inspection.
+
 ## Rules of the structure
 
 - A module references only `SharedKernel` and `*.Contracts`; never another module, a host or `Hosting`.
