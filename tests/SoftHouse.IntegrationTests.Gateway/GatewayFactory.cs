@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using SoftHouse.IntegrationTests.Shared.Hosts;
 
 namespace SoftHouse.IntegrationTests.Gateway;
 
@@ -10,7 +11,7 @@ public sealed class GatewayFactory(
     bool tokenEndpointEnabled = true
 ) : WebApplicationFactory<GatewayEntryPoint>
 {
-    public const string SigningKey = "test-only-signing-key-0123456789-abcdef";
+    public const string SigningKey = TestSigningKey.Value;
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {

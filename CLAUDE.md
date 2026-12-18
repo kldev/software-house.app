@@ -41,6 +41,8 @@ Read `.claude/rules/wolverine-handlers.md` before writing a handler, an aggregat
 - `aspire run` - everything in one dashboard; or `infrastructure/start.sh` - databases and broker in docker compose,
   hosts with `dotnet run`.
 - `*.Domain.Tests` need no Docker; `IntegrationTests.*` start their own containers.
+- A host test signs in with `fixture.Host.CreateClientFor(TestUser.With(Roles.Sales))` and waits for anything
+  asynchronous with `Eventually.AssertAsync`, never with a fixed delay.
 
 ## Rules of the structure
 
