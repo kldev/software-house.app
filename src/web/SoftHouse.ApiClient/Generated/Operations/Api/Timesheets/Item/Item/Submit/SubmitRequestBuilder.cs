@@ -34,7 +34,7 @@ namespace SoftHouse.ApiClient.Operations.Api.Timesheets.Item.Item.Submit
         {
         }
         /// <summary>
-        /// The manager of each project approves its part. You can change the hours again only after a rejection.
+        /// The manager of each project approves its part. You can change the hours again after a rejection, or after you start a correction of an approved month.
         /// </summary>
         /// <returns>A <see cref="global::SoftHouse.ApiClient.Operations.Models.TimesheetSubmitted"/></returns>
         /// <param name="cancellationToken">Cancellation token to use when cancelling requests</param>
@@ -65,7 +65,7 @@ namespace SoftHouse.ApiClient.Operations.Api.Timesheets.Item.Item.Submit
             return await RequestAdapter.SendAsync<global::SoftHouse.ApiClient.Operations.Models.TimesheetSubmitted>(requestInfo, global::SoftHouse.ApiClient.Operations.Models.TimesheetSubmitted.CreateFromDiscriminatorValue, errorMapping, cancellationToken).ConfigureAwait(false);
         }
         /// <summary>
-        /// The manager of each project approves its part. You can change the hours again only after a rejection.
+        /// The manager of each project approves its part. You can change the hours again after a rejection, or after you start a correction of an approved month.
         /// </summary>
         /// <returns>A <see cref="RequestInformation"/></returns>
         /// <param name="requestConfiguration">Configuration for the request such as headers, query parameters, and middleware options.</param>

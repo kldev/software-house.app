@@ -23,6 +23,14 @@ namespace SoftHouse.ApiClient.Operations.Models
 #else
         public global::SoftHouse.ApiClient.Operations.Models.ProjectApproval Approval { get; set; }
 #endif
+        /// <summary>The correction property</summary>
+#if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
+#nullable enable
+        public global::SoftHouse.ApiClient.Operations.Models.ProjectCorrection? Correction { get; set; }
+#nullable restore
+#else
+        public global::SoftHouse.ApiClient.Operations.Models.ProjectCorrection Correction { get; set; }
+#endif
         /// <summary>The entries property</summary>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable
@@ -41,7 +49,7 @@ namespace SoftHouse.ApiClient.Operations.Models
 #else
         public global::SoftHouse.ApiClient.Operations.Models.UserRef Person { get; set; }
 #endif
-        /// <summary>Where the month is. Its hours can be changed while Open or Rejected. Approved, by the manager of every project in it, is final.</summary>
+        /// <summary>Where the month is. Its hours can be changed while Open, Rejected or Correcting. Approved means by the manager of every project in it; the person can correct it, and then it is approved again.</summary>
         public global::SoftHouse.ApiClient.Operations.Models.TimesheetStatus? Status { get; set; }
         /// <summary>The submission property</summary>
         public int? Submission { get; set; }
@@ -73,6 +81,7 @@ namespace SoftHouse.ApiClient.Operations.Models
             return new Dictionary<string, Action<IParseNode>>
             {
                 { "approval", n => { Approval = n.GetObjectValue<global::SoftHouse.ApiClient.Operations.Models.ProjectApproval>(global::SoftHouse.ApiClient.Operations.Models.ProjectApproval.CreateFromDiscriminatorValue); } },
+                { "correction", n => { Correction = n.GetObjectValue<global::SoftHouse.ApiClient.Operations.Models.ProjectCorrection>(global::SoftHouse.ApiClient.Operations.Models.ProjectCorrection.CreateFromDiscriminatorValue); } },
                 { "entries", n => { Entries = n.GetCollectionOfObjectValues<global::SoftHouse.ApiClient.Operations.Models.TimeEntry>(global::SoftHouse.ApiClient.Operations.Models.TimeEntry.CreateFromDiscriminatorValue)?.AsList(); } },
                 { "month", n => { Month = n.GetDateValue(); } },
                 { "person", n => { Person = n.GetObjectValue<global::SoftHouse.ApiClient.Operations.Models.UserRef>(global::SoftHouse.ApiClient.Operations.Models.UserRef.CreateFromDiscriminatorValue); } },
@@ -89,6 +98,7 @@ namespace SoftHouse.ApiClient.Operations.Models
         {
             if(ReferenceEquals(writer, null)) throw new ArgumentNullException(nameof(writer));
             writer.WriteObjectValue<global::SoftHouse.ApiClient.Operations.Models.ProjectApproval>("approval", Approval);
+            writer.WriteObjectValue<global::SoftHouse.ApiClient.Operations.Models.ProjectCorrection>("correction", Correction);
             writer.WriteCollectionOfObjectValues<global::SoftHouse.ApiClient.Operations.Models.TimeEntry>("entries", Entries);
             writer.WriteDateValue("month", Month);
             writer.WriteObjectValue<global::SoftHouse.ApiClient.Operations.Models.UserRef>("person", Person);

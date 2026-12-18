@@ -3,7 +3,7 @@ using System.Runtime.Serialization;
 using System;
 namespace SoftHouse.ApiClient.Operations.Models
 {
-    /// <summary>Where the month is. Its hours can be changed while Open or Rejected. Approved, by the manager of every project in it, is final.</summary>
+    /// <summary>Where the month is. Its hours can be changed while Open, Rejected or Correcting. Approved means by the manager of every project in it; the person can correct it, and then it is approved again.</summary>
     [global::System.CodeDom.Compiler.GeneratedCode("Kiota", "1.0.0")]
     public enum TimesheetStatus
     {
@@ -22,6 +22,10 @@ namespace SoftHouse.ApiClient.Operations.Models
         [EnumMember(Value = "Rejected")]
         #pragma warning disable CS1591
         Rejected,
+        #pragma warning restore CS1591
+        [EnumMember(Value = "Correcting")]
+        #pragma warning disable CS1591
+        Correcting,
         #pragma warning restore CS1591
     }
 }

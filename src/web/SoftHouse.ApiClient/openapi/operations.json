@@ -1883,7 +1883,7 @@
           "Timesheets"
         ],
         "summary": "Send your month for approval",
-        "description": "The manager of each project approves its part. You can change the hours again only after a rejection.",
+        "description": "The manager of each project approves its part. You can change the hours again after a rejection, or after you start a correction of an approved month.",
         "operationId": "SubmitTimesheet",
         "parameters": [
           {
@@ -1918,6 +1918,119 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/TimesheetSubmitted"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BadRequestDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
+    },
+    "/api/timesheets/{year}/{month}/correct": {
+      "post": {
+        "tags": [
+          "Timesheets"
+        ],
+        "summary": "Open your approved month again",
+        "description": "Change the hours and send the month again. Until it is approved again, the budgets keep the hours approved before; then only the difference is booked.",
+        "operationId": "CorrectTimesheet",
+        "parameters": [
+          {
+            "name": "year",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "maximum": 2100,
+              "minimum": 2000,
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "month",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "maximum": 12,
+              "minimum": 1,
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CorrectTimesheetRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TimesheetCorrectionStarted"
                 }
               }
             }
@@ -2789,6 +2902,39 @@
           }
         }
       },
+      "Correction": {
+        "required": [
+          "reason",
+          "approved"
+        ],
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string"
+          },
+          "approved": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProjectHours"
+            }
+          }
+        }
+      },
+      "CorrectTimesheetRequest": {
+        "required": [
+          "reason"
+        ],
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "What was wrong, for the managers; up to 500 characters."
+          }
+        }
+      },
       "Currency": {
         "enum": [
           "EUR",
@@ -3223,6 +3369,24 @@
           }
         }
       },
+      "ProjectCorrection": {
+        "required": [
+          "reason",
+          "approvedHours"
+        ],
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string"
+          },
+          "approvedHours": {
+            "type": [
+              "number"
+            ],
+            "format": "decimal"
+          }
+        }
+      },
       "ProjectDetails": {
         "required": [
           "id",
@@ -3555,7 +3719,8 @@
           "status",
           "submission",
           "approval",
-          "entries"
+          "entries",
+          "correction"
         ],
         "type": "object",
         "properties": {
@@ -3587,6 +3752,9 @@
             "items": {
               "$ref": "#/components/schemas/TimeEntry"
             }
+          },
+          "correction": {
+            "$ref": "#/components/schemas/ProjectCorrection"
           }
         }
       },
@@ -4106,6 +4274,36 @@
           }
         }
       },
+      "TimesheetCorrectionStarted": {
+        "required": [
+          "timesheetId",
+          "organizationId",
+          "person",
+          "reason",
+          "occurredAt"
+        ],
+        "type": "object",
+        "properties": {
+          "timesheetId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "organizationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "person": {
+            "$ref": "#/components/schemas/UserRef"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "occurredAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
       "TimesheetDetails": {
         "required": [
           "id",
@@ -4116,7 +4314,8 @@
           "submission",
           "entries",
           "projects",
-          "rejection"
+          "rejection",
+          "correction"
         ],
         "type": "object",
         "properties": {
@@ -4158,6 +4357,9 @@
           },
           "rejection": {
             "$ref": "#/components/schemas/Rejection"
+          },
+          "correction": {
+            "$ref": "#/components/schemas/Correction"
           },
           "totalHours": {
             "type": [
@@ -4217,9 +4419,10 @@
           "Open",
           "Submitted",
           "Approved",
-          "Rejected"
+          "Rejected",
+          "Correcting"
         ],
-        "description": "Where the month is. Its hours can be changed while Open or Rejected. Approved, by the manager of every project in it, is final."
+        "description": "Where the month is. Its hours can be changed while Open, Rejected or Correcting. Approved means by the manager of every project in it; the person can correct it, and then it is approved again."
       },
       "TimesheetSubmitted": {
         "required": [
