@@ -1,0 +1,17 @@
+<span class="status-chip status-chip--@Tone">@Format.Words(Value)</span>
+
+@code {
+    /// <summary>A stage or a status from the API.</summary>
+    [Parameter, EditorRequired]
+    public object? Value { get; set; }
+
+    private string Tone =>
+        Value?.ToString() switch
+        {
+            "Won" or "Active" => "good",
+            "Lost" => "bad",
+            "OnHold" or "Negotiation" => "warm",
+            "Closed" => "quiet",
+            _ => "cool",
+        };
+}

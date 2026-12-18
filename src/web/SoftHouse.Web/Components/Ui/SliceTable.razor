@@ -1,0 +1,83 @@
+@typeparam TRow
+@inherits ApiComponent
+@* A table that reads its rows page by page. Another Filter starts it again. *@
+<ErrorList Messages="Errors" />
+<div class="overflow-x-auto rounded-lg border border-border bg-surface">
+    <table class="data-table">
+        <thead>
+            <tr>@Head</tr>
+        </thead>
+        <tbody aria-busy="@(_loading ? "true" : "false")">
+            @foreach (var row in _rows)
+            {
+                @Row(row)
+            }
+            @if (_rows.Count == 0)
+            {
+                <tr>
+                    <td colspan="20" class="py-10 text-center text-muted">@(_loading ? "Loading…" : Errors.Count > 0 ? "Nothing to show." : Empty)</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
+@if (_hasMore || Errors.Count > 0)
+{
+    <button type="button" class="button button--secondary mt-4" disabled="@_loading" @onclick="NextAsync">@(Errors.Count > 0 ? "Try again" : "Show more")</button>
+}
+
+@code {
+    private readonly List<TRow> _rows = [];
+    private object? _filter;
+    private bool _started;
+    private bool _loading;
+    private bool _hasMore;
+    private int _page;
+    private int _run;
+
+    /// <summary>Reads a page, counted from 1.</summary>
+    [Parameter, EditorRequired]
+    public Func<int, CancellationToken, Task<Slice<TRow>>> Load { get; set; } = null!;
+
+    [Parameter]
+    public object? Filter { get; set; }
+
+    [Parameter, EditorRequired]
+    public RenderFragment Head { get; set; } = null!;
+
+    /// <summary>A whole table row, or more than one.</summary>
+    [Parameter, EditorRequired]
+    public RenderFragment<TRow> Row { get; set; } = null!;
+
+    [Parameter]
+    public string Empty { get; set; } = "Nothing here yet.";
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (_started && Equals(_filter, Filter))
+            return;
+        _started = true;
+        _filter = Filter;
+        _rows.Clear();
+        _page = 0;
+        _hasMore = false;
+        await NextAsync();
+    }
+
+    private async Task NextAsync()
+    {
+        // An answer to the previous filter that comes late is dropped.
+        var run = ++_run;
+        _loading = true;
+        Slice<TRow>? slice = null;
+        await CallAsync(async ct => slice = await Load(_page + 1, ct));
+        if (run != _run)
+            return;
+        _loading = false;
+        if (slice is null)
+            return;
+        _page++;
+        _rows.AddRange(slice.Rows);
+        _hasMore = slice.HasMore;
+    }
+}

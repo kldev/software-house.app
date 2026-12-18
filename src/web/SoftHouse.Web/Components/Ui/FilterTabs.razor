@@ -1,0 +1,25 @@
+@typeparam TValue where TValue : struct, Enum
+@* A filter kept in the address, so it can be copied, bookmarked and undone with Back. *@
+<nav class="mb-4 inline-flex max-w-full flex-wrap gap-1 rounded-md bg-surface-secondary p-1" aria-label="@Label">
+    <a class="filter-tab" href="@Path" aria-current="@(Selected is null ? "page" : null)">All</a>
+    @foreach (var value in Enum.GetValues<TValue>())
+    {
+        <a class="filter-tab" href="@($"{Path}?{Parameter}={value}")" aria-current="@(value.Equals(Selected) ? "page" : null)">@Format.Words(value)</a>
+    }
+</nav>
+
+@code {
+    [Parameter, EditorRequired]
+    public string Label { get; set; } = "";
+
+    /// <summary>The page's own address.</summary>
+    [Parameter, EditorRequired]
+    public string Path { get; set; } = "";
+
+    /// <summary>The name of the query parameter.</summary>
+    [Parameter, EditorRequired]
+    public string Parameter { get; set; } = "";
+
+    [Parameter, EditorRequired]
+    public TValue? Selected { get; set; }
+}

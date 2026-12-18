@@ -1,0 +1,27 @@
+<section class="rounded-lg border border-border bg-surface p-5">
+    <header class="mb-4 flex items-start justify-between gap-3">
+        <div>
+            <h2 class="font-heading text-lg font-semibold tracking-tight">@Title</h2>
+            @if (Description is not null)
+            {
+                <p class="text-sm text-muted">@Description</p>
+            }
+        </div>
+        @Actions
+    </header>
+    @ChildContent
+</section>
+
+@code {
+    [Parameter, EditorRequired]
+    public string Title { get; set; } = "";
+
+    [Parameter]
+    public string? Description { get; set; }
+
+    [Parameter]
+    public RenderFragment? Actions { get; set; }
+
+    [Parameter, EditorRequired]
+    public RenderFragment ChildContent { get; set; } = null!;
+}

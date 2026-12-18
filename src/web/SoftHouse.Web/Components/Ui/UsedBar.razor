@@ -1,0 +1,16 @@
+@* How much of the budget is used: navy, amber from 80%, red from 100%. *@
+<div class="flex items-center gap-3">
+    <div class="h-1.5 w-24 overflow-hidden rounded-full bg-border" aria-hidden="true">
+        <div class="h-full rounded-full @Tone" style="width:@Width%"></div>
+    </div>
+    <span class="w-14 text-right font-mono text-xs">@Format.Number(Percent)%</span>
+</div>
+
+@code {
+    [Parameter, EditorRequired]
+    public decimal Percent { get; set; }
+
+    private string Width => Math.Clamp((int)Percent, 0, 100).ToString(System.Globalization.CultureInfo.InvariantCulture);
+
+    private string Tone => Percent >= 100 ? "bg-danger" : Percent >= 80 ? "bg-signal" : "bg-ink";
+}
