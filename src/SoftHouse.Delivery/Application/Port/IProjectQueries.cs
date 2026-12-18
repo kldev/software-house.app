@@ -29,6 +29,8 @@ public interface IProjectQueries
 public sealed record ProjectFilter(ProjectStatus? Status, Guid? ManagerId);
 
 /// <param name="Manager">Null until somebody is assigned.</param>
+/// <param name="UsedHours">Approved hours.</param>
+/// <param name="UsedPercent">Of the budget; over 100 when more was used than sold.</param>
 public sealed record ProjectListItem(
     Guid Id,
     string Name,
@@ -37,6 +39,8 @@ public sealed record ProjectListItem(
     ProjectStatus Status,
     PricingModel PricingModel,
     decimal BudgetHours,
+    decimal UsedHours,
+    decimal UsedPercent,
     Currency Currency,
     decimal Value,
     DateOnly? PlannedStart,

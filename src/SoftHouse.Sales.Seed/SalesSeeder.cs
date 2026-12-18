@@ -34,6 +34,7 @@ public sealed class SalesSeeder(IMessageBus bus, IUserSnapshotRepository users)
         var mia = await SellerAsync(DemoPeople.Mia);
         var clients = 0;
         var opportunities = 0;
+        var sales = new List<DemoSale>();
 
         Guid bookshop;
         try
@@ -67,7 +68,7 @@ public sealed class SalesSeeder(IMessageBus bus, IUserSnapshotRepository users)
             Work(WorkType.ProjectManagement, 40)
         );
         await booking.MoveAsync(185, OpportunityStage.Proposal);
-        await booking.WinAsync(170, DeliveryCourse.Finished);
+        sales.Add(await booking.WinAsync(170, DeliveryCourse.Finished));
 
         // In progress: 260 hours, 44,400 PLN.
         var shop = await OpenAsync(
@@ -94,7 +95,7 @@ public sealed class SalesSeeder(IMessageBus bus, IUserSnapshotRepository users)
             Work(WorkType.Testing, 60, 140)
         );
         await shop.MoveAsync(110, OpportunityStage.Proposal);
-        await shop.WinAsync(98, DeliveryCourse.Running);
+        sales.Add(await shop.WinAsync(98, DeliveryCourse.Running));
 
         // Stopped for a while, after two versions of the offer.
         var driverApp = await OpenAsync(
@@ -120,7 +121,7 @@ public sealed class SalesSeeder(IMessageBus bus, IUserSnapshotRepository users)
             Work(WorkType.Design, 60, 50),
             Work(WorkType.Development, 320, 55)
         );
-        await driverApp.WinAsync(60, DeliveryCourse.OnHold);
+        sales.Add(await driverApp.WinAsync(60, DeliveryCourse.OnHold));
 
         var refresh = await OpenAsync(
             sky,
@@ -183,7 +184,7 @@ public sealed class SalesSeeder(IMessageBus bus, IUserSnapshotRepository users)
         );
         await support.OfferAsync(9, null, Work(WorkType.Support, 80, 160));
         await support.MoveAsync(9, OpportunityStage.Proposal);
-        await support.WinAsync(2, DeliveryCourse.Waiting);
+        sales.Add(await support.WinAsync(2, DeliveryCourse.Waiting));
 
         var dashboard = await OpenAsync(
             sky,
@@ -232,6 +233,8 @@ public sealed class SalesSeeder(IMessageBus bus, IUserSnapshotRepository users)
             Currency.PLN
         );
 
+        // From here Operations tells the story.
+        await bus.PublishAsync(new DemoSalesWon(organizationId.Value, sales, _now));
         return new SalesSeeded(clients, opportunities);
 
         async Task<SalesActor> SellerAsync(Guid id)

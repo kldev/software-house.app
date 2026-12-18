@@ -1,5 +1,6 @@
 using SoftHouse.SharedKernel.Snapshots;
 using SoftHouse.SharedKernel.Tenant;
+using SoftHouse.Timesheets.Contracts;
 using SoftHouse.Timesheets.Events;
 
 namespace SoftHouse.Timesheets.Domain;
@@ -19,6 +20,9 @@ public sealed class Timesheet : IOrganizationDomain
 
     public UserRef Person { get; private set; } = null!;
 
+    /// <summary>Its first day.</summary>
+    public DateOnly Month { get; private set; }
+
     public TimesheetStatus Status { get; private set; }
 
     /// <summary>How many times it was sent for approval.</summary>
@@ -35,6 +39,7 @@ public sealed class Timesheet : IOrganizationDomain
             Id = @event.TimesheetId,
             OrganizationId = OrganizationId.From(@event.OrganizationId),
             Person = @event.Person,
+            Month = @event.Month,
             Status = TimesheetStatus.Open,
         };
 
@@ -56,6 +61,17 @@ public sealed class Timesheet : IOrganizationDomain
                 .Select(project => new ProjectHours(
                     project.Last().Project,
                     project.Sum(entry => entry.Hours)
+                )),
+        ];
+
+    public IReadOnlyList<ApprovedHours> HoursPerWorkType() =>
+        [
+            .. _entries
+                .Values.GroupBy(entry => (entry.Project.Id, entry.WorkType))
+                .Select(work => new ApprovedHours(
+                    work.Key.Id,
+                    work.Key.WorkType,
+                    work.Sum(entry => entry.Hours)
                 )),
         ];
 

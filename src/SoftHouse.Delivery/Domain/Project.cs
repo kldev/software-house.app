@@ -10,6 +10,8 @@ namespace SoftHouse.Delivery.Domain;
 /// </summary>
 public sealed class Project : IOrganizationDomain
 {
+    private readonly HashSet<Guid> _bookedTimesheets = [];
+
     private Project() { }
 
     public Guid Id { get; private set; }
@@ -35,6 +37,8 @@ public sealed class Project : IOrganizationDomain
             BudgetedWork = [.. @event.Budget.Select(line => line.WorkType)],
         };
 
+    public bool HasBooked(Guid timesheetId) => _bookedTimesheets.Contains(timesheetId);
+
     public void Apply(ProjectManagerAssigned @event) => ManagerId = @event.Manager.Id;
 
     public void Apply(ProjectStarted _) => Status = ProjectStatus.Active;
@@ -49,4 +53,6 @@ public sealed class Project : IOrganizationDomain
         Team = [.. Team, new TeamMember(@event.Person, @event.WorkTypes, @event.From, @event.To)];
 
     public void Apply(TeamMemberRemoved @event) => Team = Team.Without(@event.UserId, @event.From);
+
+    public void Apply(HoursBooked @event) => _bookedTimesheets.Add(@event.TimesheetId);
 }

@@ -11,6 +11,7 @@ using SoftHouse.Timesheets.Application.LogTime;
 using SoftHouse.Timesheets.Application.RejectTimesheet;
 using SoftHouse.Timesheets.Application.RemoveTimeEntry;
 using SoftHouse.Timesheets.Application.SubmitTimesheet;
+using SoftHouse.Timesheets.Contracts;
 using SoftHouse.Timesheets.Domain.ValueObjects;
 using SoftHouse.Timesheets.Events;
 
@@ -32,6 +33,8 @@ public sealed class ApprovalHandlersTests
 
     private readonly IProjectSnapshotRepository _projects =
         Substitute.For<IProjectSnapshotRepository>();
+
+    private readonly List<object> _sent = [];
 
     private readonly Timesheet _timesheet = Timesheet.Create(
         new TimesheetOpened(
@@ -124,6 +127,40 @@ public sealed class ApprovalHandlersTests
             last
         );
         Assert.Equal(TimesheetStatus.Approved, _timesheet.Status);
+    }
+
+    [Fact]
+    public async Task Only_a_complete_month_leaves_the_module_with_its_sums()
+    {
+        Book(Shop, 8);
+        Book(Shop, 1.5m);
+        Book(Shop, 2, WorkType.Testing);
+        Book(Portal, 4);
+        Submit();
+
+        await ApproveAsync(Shop, Pat);
+        Assert.Empty(_sent);
+        await ApproveAsync(Portal, Ola);
+
+        var message = Assert.IsType<TimesheetApproved>(Assert.Single(_sent));
+        Assert.Equal(
+            (_timesheet.Id, Organization, Dev, March, Clock.UtcNow),
+            (
+                message.TimesheetId,
+                message.OrganizationId,
+                message.Person,
+                message.Month,
+                message.OccurredAt
+            )
+        );
+        Assert.Equal(
+            [
+                new ApprovedHours(Shop.Id, WorkType.Development, 9.5m),
+                new ApprovedHours(Shop.Id, WorkType.Testing, 2),
+                new ApprovedHours(Portal.Id, WorkType.Development, 4),
+            ],
+            message.Lines
+        );
     }
 
     [Fact]
@@ -293,16 +330,9 @@ public sealed class ApprovalHandlersTests
                 }
             );
 
-    private Guid Book(ProjectRef project, decimal hours)
+    private Guid Book(ProjectRef project, decimal hours, WorkType workType = WorkType.Development)
     {
-        var entry = new TimeEntry(
-            Guid.NewGuid(),
-            March,
-            project,
-            WorkType.Development,
-            hours,
-            "Work"
-        );
+        var entry = new TimeEntry(Guid.NewGuid(), March, project, workType, hours, "Work");
         _timesheet.Apply(
             new TimeEntryLogged(_timesheet.Id, Organization, Dev, entry, Clock.UtcNow)
         );
@@ -327,7 +357,7 @@ public sealed class ApprovalHandlersTests
         int submission = 1
     )
     {
-        var (reply, stored) = await ApproveProjectHoursHandler.HandleAsync(
+        var (reply, stored, outgoing) = await ApproveProjectHoursHandler.HandleAsync(
             new ApproveProjectHours(
                 new Decision(_timesheet.Id, project.Id, Organization, submission, manager)
             ),
@@ -339,6 +369,7 @@ public sealed class ApprovalHandlersTests
         _timesheet.Apply(reply);
         foreach (var completed in stored.OfType<TimesheetFullyApproved>())
             _timesheet.Apply(completed);
+        _sent.AddRange(outgoing);
         return stored;
     }
 

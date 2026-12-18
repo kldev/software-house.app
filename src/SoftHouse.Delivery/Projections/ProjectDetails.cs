@@ -19,7 +19,7 @@ public sealed record ProjectDetails(
     UserRef? Manager,
     ProjectStatus Status,
     PricingModel PricingModel,
-    IReadOnlyList<BudgetLine> Budget,
+    IReadOnlyList<BudgetUse> Budget,
     decimal BudgetHours,
     decimal? FixedAmount,
     Currency Currency,
@@ -32,6 +32,17 @@ public sealed record ProjectDetails(
     IReadOnlyList<TeamMember> Team
 )
 {
+    /// <summary>Approved hours only: what waits for a manager is not here yet.</summary>
+    public decimal UsedHours => Budget.Sum(line => line.UsedHours);
+
+    public decimal UsedPercent => BudgetUse.Percent(UsedHours, BudgetHours);
+
+    /// <summary>What the used hours are worth at the offer's rates; null in a fixed price.</summary>
+    public decimal? UsedValue =>
+        PricingModel == PricingModel.FixedPrice
+            ? null
+            : Budget.Sum(line => line.UsedHours * line.HourlyRate.GetValueOrDefault());
+
     public static ProjectDetails Create(ProjectPlanned @event) =>
         new(
             @event.ProjectId,
@@ -42,7 +53,14 @@ public sealed record ProjectDetails(
             null,
             ProjectStatus.Planned,
             @event.PricingModel,
-            @event.Budget,
+            [
+                .. @event.Budget.Select(line => new BudgetUse(
+                    line.WorkType,
+                    line.Hours,
+                    line.HourlyRate,
+                    0
+                )),
+            ],
             @event.Budget.Sum(line => line.Hours),
             @event.FixedAmount,
             @event.Currency,
@@ -104,5 +122,23 @@ public sealed record ProjectDetails(
         this with
         {
             Team = Team.Without(@event.UserId, @event.From),
+        };
+
+    public ProjectDetails Apply(HoursBooked @event) =>
+        this with
+        {
+            Budget =
+            [
+                .. Budget.Select(line =>
+                    line with
+                    {
+                        UsedHours =
+                            line.UsedHours
+                            + @event
+                                .Lines.Where(booked => booked.WorkType == line.WorkType)
+                                .Sum(booked => booked.Hours),
+                    }
+                ),
+            ],
         };
 }

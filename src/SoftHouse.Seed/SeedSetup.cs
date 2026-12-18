@@ -6,8 +6,8 @@ using SoftHouse.SharedKernel.Time;
 namespace SoftHouse.Seed;
 
 /// <summary>
-/// Demo data, played as a story: Sales plays the salespeople with its own commands, and after each sale hands the story
-/// over the broker to Operations (<see cref="DemoSaleWon"/>), which plays the project manager with its own.
+/// Demo data, played as a story: Sales plays the salespeople with its own commands, and then hands the story
+/// over the broker to Operations (<see cref="DemoSalesWon"/>), which plays the project manager and the team with its own.
 /// </summary>
 public static class SeedSetup
 {

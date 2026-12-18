@@ -24,8 +24,8 @@ public static class OperationsMessaging
 
         // The handler is always known, because an image has its code generated before any setting is; without the
         // queue nothing ever reaches it.
-        options.Discovery.IncludeAssembly(typeof(DemoSaleWonHandler).Assembly);
+        options.Discovery.IncludeAssembly(typeof(DemoSalesWonHandler).Assembly);
         if (seedEnabled)
-            options.ListenToRabbitQueue(DemoSaleWon.OperationsQueue);
+            options.ListenToRabbitQueue(DemoSalesWon.OperationsQueue);
     }
 }

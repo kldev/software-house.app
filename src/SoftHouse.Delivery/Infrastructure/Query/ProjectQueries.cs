@@ -40,6 +40,8 @@ internal sealed class ProjectQueries(IQuerySession session) : IProjectQueries
                 p.Status,
                 p.PricingModel,
                 p.BudgetHours,
+                p.UsedHours,
+                BudgetUse.Percent(p.UsedHours, p.BudgetHours),
                 p.Currency,
                 p.Value,
                 p.PlannedStart,

@@ -15,6 +15,7 @@ public sealed record ProjectProjection(
     ProjectStatus Status,
     PricingModel PricingModel,
     decimal BudgetHours,
+    decimal UsedHours,
     Currency Currency,
     decimal Value,
     DateOnly? PlannedStart,
@@ -31,6 +32,7 @@ public sealed record ProjectProjection(
             ProjectStatus.Planned,
             @event.PricingModel,
             @event.Budget.Sum(line => line.Hours),
+            0,
             @event.Currency,
             @event.Value,
             @event.PlannedStart,
@@ -54,4 +56,10 @@ public sealed record ProjectProjection(
     public ProjectProjection Apply(ProjectResumed _) => this with { Status = ProjectStatus.Active };
 
     public ProjectProjection Apply(ProjectClosed _) => this with { Status = ProjectStatus.Closed };
+
+    public ProjectProjection Apply(HoursBooked @event) =>
+        this with
+        {
+            UsedHours = UsedHours + @event.Lines.Sum(line => line.Hours),
+        };
 }

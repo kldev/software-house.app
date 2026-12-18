@@ -59,6 +59,7 @@ public sealed class DemoDataTests(TestInfrastructure infrastructure)
         using var manager = operations.CreateClientFor(Mia);
         await AssertProjectsAsync(manager);
         await AssertDatesFollowTheStoryAsync(seller, manager);
+        await AssertHoursAsync(operations);
     }
 
     [Fact]
@@ -137,6 +138,75 @@ public sealed class DemoDataTests(TestInfrastructure infrastructure)
                 )
         );
         Assert.Equal(won.AddDays(120), project.GetProperty("closedAt").GetDateTimeOffset());
+    }
+
+    /// <summary>
+    /// How many hours there are depends on the weekday of the run, so each project is compared with the approved months.
+    /// </summary>
+    private static async Task AssertHoursAsync(OperationsHost operations)
+    {
+        using var pat = operations.CreateClientFor(
+            Mia with
+            {
+                Id = DemoPeople.Pat,
+                Name = "Pat Planner",
+                Roles = [Roles.ProjectManager],
+            }
+        );
+        var thisMonth = new DateOnly(DateTime.UtcNow.Year, DateTime.UtcNow.Month, 1);
+        var approved = new Dictionary<Guid, decimal>();
+        foreach (var person in new[] { DemoPeople.Pat, DemoPeople.Dev, DemoPeople.Tess })
+        {
+            using var client = operations.CreateClientFor(
+                Mia with
+                {
+                    Id = person,
+                    Roles = [Roles.Developer],
+                }
+            );
+            for (var back = 0; back <= 7; back++)
+            {
+                var month = thisMonth.AddMonths(-back);
+                var sheet = await client.GetFromJsonAsync<JsonElement>(
+                    $"/api/timesheets/{month.Year}/{month.Month}"
+                );
+                if (sheet.GetProperty("entries").GetArrayLength() == 0)
+                    continue;
+
+                var waits = person == DemoPeople.Dev && back == 1;
+                Assert.Equal(
+                    back == 0 ? "Open"
+                        : waits ? "Submitted"
+                        : "Approved",
+                    Text(sheet, "status")
+                );
+                if (back == 0 || waits)
+                    continue;
+                foreach (var entry in sheet.GetProperty("entries").EnumerateArray())
+                {
+                    var project = entry.GetProperty("project").GetProperty("id").GetGuid();
+                    approved[project] =
+                        approved.GetValueOrDefault(project)
+                        + entry.GetProperty("hours").GetDecimal();
+                }
+            }
+        }
+
+        await Eventually.AssertAsync(async () =>
+        {
+            foreach (var project in await ListAsync(pat, "/api/delivery/projects"))
+            {
+                var expected = approved.GetValueOrDefault(project.GetProperty("id").GetGuid());
+                Assert.Equal(expected, project.GetProperty("usedHours").GetDecimal());
+                Assert.InRange(project.GetProperty("usedPercent").GetDecimal(), 0, 100);
+            }
+        });
+        Assert.True(
+            approved.Count >= 2,
+            "The finished and the running project have approved hours."
+        );
+        var waiting = Assert.Single(await ListAsync(pat, "/api/timesheets/to-approve"));
+        Assert.Equal(DemoPeople.Dev, waiting.GetProperty("person").GetProperty("id").GetGuid());
     }
 
     private static async Task<IReadOnlyList<JsonElement>> ListAsync(HttpClient client, string path)

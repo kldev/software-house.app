@@ -1,8 +1,10 @@
 using JasperFx;
 using SoftHouse.SharedKernel.Snapshots;
 using SoftHouse.SharedKernel.Time;
+using SoftHouse.Timesheets.Contracts;
 using SoftHouse.Timesheets.Domain;
 using SoftHouse.Timesheets.Events;
+using Wolverine;
 using Wolverine.ErrorHandling;
 using Wolverine.Marten;
 using Wolverine.Runtime.Handlers;
@@ -18,8 +20,13 @@ public static class ApproveProjectHoursHandler
     public static void Configure(HandlerChain chain) =>
         chain.OnException<ConcurrencyException>().RetryOnce();
 
+    /// <summary>With the last approval the hours leave the module, in the same transaction.</summary>
     [AggregateHandler]
-    public static async Task<(ProjectHoursApproved, Wolverine.Marten.Events)> HandleAsync(
+    public static async Task<(
+        ProjectHoursApproved,
+        Wolverine.Marten.Events,
+        OutgoingMessages
+    )> HandleAsync(
         ApproveProjectHours command,
         Timesheet? timesheet,
         IProjectSnapshotRepository projects,
@@ -45,7 +52,7 @@ public static class ApproveProjectHoursHandler
             now
         );
         if (found.WaitingCount > 1)
-            return (approved, [approved]);
+            return (approved, [approved], []);
 
         var completed = new TimesheetFullyApproved(
             found.Id,
@@ -54,6 +61,14 @@ public static class ApproveProjectHoursHandler
             found.Submission,
             now
         );
-        return (approved, [approved, completed]);
+        var message = new TimesheetApproved(
+            found.Id,
+            found.OrganizationId.Value,
+            found.Person,
+            found.Month,
+            found.HoursPerWorkType(),
+            now
+        );
+        return (approved, [approved, completed], [message]);
     }
 }

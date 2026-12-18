@@ -1,8 +1,13 @@
 using System.Net;
 using System.Text.Json;
+using Microsoft.Extensions.DependencyInjection;
 using SoftHouse.IntegrationTests.Shared;
 using SoftHouse.IntegrationTests.Shared.Hosts;
+using SoftHouse.SharedKernel;
+using SoftHouse.SharedKernel.Snapshots;
 using SoftHouse.Timesheets.Application;
+using SoftHouse.Timesheets.Contracts;
+using Wolverine;
 
 namespace SoftHouse.IntegrationTests.Operations.Timesheets;
 
@@ -123,6 +128,75 @@ public sealed class ApprovalTests(OperationsHostFixture fixture) : TimesheetsTes
 
         Assert.All(responses, r => Assert.Equal(HttpStatusCode.OK, r.StatusCode));
         Assert.Equal("Approved", (await MonthAsync(client, 3)).GetProperty("status").GetString());
+        foreach (var project in projects)
+            await UsedAsync(manager, project, 4);
+    }
+
+    [Fact]
+    public async Task Approved_hours_use_up_the_budget_once_even_of_a_closed_project()
+    {
+        using var client = Host.CreateClientFor(DemoUsers.Dev);
+        using var manager = Host.CreateClientFor(DemoUsers.Pat);
+        var project = await StartProjectAsync();
+        await LogAsync(client, project, "2026-04-01", 20);
+        await LogAsync(client, project, "2026-05-04", 8);
+        var april = await SubmitAsync(client, 4);
+        var may = await SubmitAsync(client, 5);
+        Assert.Equal(
+            0,
+            (await ProjectAsync(manager, project)).GetProperty("usedHours").GetDecimal()
+        );
+
+        (await ApproveAsync(manager, april, project, 1)).EnsureSuccessStatusCode();
+        var used = await UsedAsync(manager, project, 20);
+        Assert.Equal(7.7m, used.GetProperty("usedPercent").GetDecimal());
+        Assert.Equal(3_600, used.GetProperty("usedValue").GetDecimal());
+
+        // The same message again; what comes after it shows that it added nothing.
+        await using (var scope = Host.Services.CreateAsyncScope())
+            await scope
+                .ServiceProvider.GetRequiredService<IMessageBus>()
+                .InvokeAsync(
+                    new TimesheetApproved(
+                        april,
+                        DemoUsers.Dev.OrganizationId.Value,
+                        new UserRef(DemoUsers.Dev.Id, "Dev Builder"),
+                        new DateOnly(2026, 4, 1),
+                        [new ApprovedHours(project, WorkType.Development, 20)],
+                        DateTimeOffset.UtcNow
+                    )
+                );
+        var closed = await manager.PostAsync($"/api/delivery/projects/{project}/close", null);
+        Assert.Equal(HttpStatusCode.OK, closed.StatusCode);
+        (await ApproveAsync(manager, may, project, 1)).EnsureSuccessStatusCode();
+
+        await UsedAsync(manager, project, 28);
+        await Eventually.AssertAsync(async () =>
+        {
+            var list = await manager.GetFromJsonAsync<JsonElement>(
+                "/api/delivery/projects?size=200"
+            );
+            var row = list.GetProperty("content")
+                .EnumerateArray()
+                .Single(p => p.GetProperty("id").GetGuid() == project);
+            Assert.Equal(28, row.GetProperty("usedHours").GetDecimal());
+            Assert.Equal(10.8m, row.GetProperty("usedPercent").GetDecimal());
+        });
+    }
+
+    private static Task<JsonElement> ProjectAsync(HttpClient client, Guid project) =>
+        client.GetFromJsonAsync<JsonElement>($"/api/delivery/projects/{project}");
+
+    /// <summary>The project as soon as it has used so many hours.</summary>
+    private static async Task<JsonElement> UsedAsync(HttpClient client, Guid id, decimal hours)
+    {
+        JsonElement project = default;
+        await Eventually.AssertAsync(async () =>
+        {
+            project = await ProjectAsync(client, id);
+            Assert.Equal(hours, project.GetProperty("usedHours").GetDecimal());
+        });
+        return project;
     }
 
     private static async Task<Guid> SubmitAsync(HttpClient client, int month)

@@ -80,8 +80,8 @@ internal sealed class DemoDeal(
             new CompleteFollowUp(_id, _organizationId, followUpId, seller)
         );
 
-    /// <summary>The client accepts the latest offer, the deal is closed, and Operations takes the story over.</summary>
-    public async Task WinAsync(int daysAgo, DeliveryCourse course)
+    /// <summary>The client accepts the latest offer, and the deal is closed.</summary>
+    public async Task<DemoSale> WinAsync(int daysAgo, DeliveryCourse course)
     {
         await AtAsync<OfferAccepted>(
             daysAgo,
@@ -91,7 +91,7 @@ internal sealed class DemoDeal(
             daysAgo,
             new WinOpportunity(_id, _organizationId, seller)
         );
-        await bus.PublishAsync(new DemoSaleWon(_id, _organizationId, course, won.OccurredAt));
+        return new DemoSale(_id, course, won.OccurredAt);
     }
 
     public Task LoseAsync(int daysAgo, string reason) =>

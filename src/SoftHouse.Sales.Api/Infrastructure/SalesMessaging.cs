@@ -23,9 +23,9 @@ public static class SalesMessaging
 
         if (seedEnabled)
             options
-                .PublishMessage<DemoSaleWon>()
-                .ToRabbitExchange(DemoSaleWon.Exchange, exchange =>
-                    exchange.BindQueue(DemoSaleWon.OperationsQueue)
+                .PublishMessage<DemoSalesWon>()
+                .ToRabbitExchange(DemoSalesWon.Exchange, exchange =>
+                    exchange.BindQueue(DemoSalesWon.OperationsQueue)
                 );
     }
 }
