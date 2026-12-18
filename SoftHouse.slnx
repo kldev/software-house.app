@@ -12,6 +12,9 @@
     <Project Path="src/SoftHouse.Sales.Api/SoftHouse.Sales.Api.csproj" />
     <Project Path="src/SoftHouse.Sales.Contracts/SoftHouse.Sales.Contracts.csproj" />
     <Project Path="src/SoftHouse.Sales/SoftHouse.Sales.csproj" />
+    <Project Path="src/SoftHouse.Operations.Seed/SoftHouse.Operations.Seed.csproj" />
+    <Project Path="src/SoftHouse.Sales.Seed/SoftHouse.Sales.Seed.csproj" />
+    <Project Path="src/SoftHouse.Seed/SoftHouse.Seed.csproj" />
     <Project Path="src/SoftHouse.SharedKernel/SoftHouse.SharedKernel.csproj" />
     <Project Path="src/SoftHouse.Timesheets.Contracts/SoftHouse.Timesheets.Contracts.csproj" />
     <Project Path="src/SoftHouse.Timesheets/SoftHouse.Timesheets.csproj" />

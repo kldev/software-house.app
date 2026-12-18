@@ -40,6 +40,8 @@ Read `.claude/rules/wolverine-handlers.md` before writing a handler, an aggregat
 
 - `aspire run` - everything in one dashboard; or `infrastructure/start.sh` - databases and broker in docker compose,
   hosts with `dotnet run`.
+- Demo data for both hosts: `POST /api/sales/demo-data` through the gateway, as `mia` (a sales manager). Once per
+  database, and only where `Seed:Enabled` is true (Development).
 - `*.Domain.Tests` need no Docker; `IntegrationTests.*` start their own containers.
 - A host test signs in with `fixture.Host.CreateClientFor(TestUser.With(Roles.Sales))` and waits for anything
   asynchronous with `Eventually.AssertAsync`, never with a fixed delay.
@@ -55,4 +57,6 @@ the files. It does not see calls from Wolverine's generated code, so "unused" th
 - A module references only `SharedKernel` and `*.Contracts`; never another module, a host or `Hosting`.
 - The gateway references only `SoftHouse.Observability`.
 - The hosts never call each other over HTTP: between them there are only events on RabbitMQ.
+- `SoftHouse.Sales.Seed` and `SoftHouse.Operations.Seed` each know only their host's modules and invoke only their
+  commands, never write to the store. The story passes from one to the other as a message (`SoftHouse.Seed`).
 - Only `SoftHouse.DbMigrator` changes the schema outside a developer's machine.

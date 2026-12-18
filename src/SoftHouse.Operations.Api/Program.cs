@@ -10,9 +10,11 @@ using SoftHouse.Hosting.Users;
 using SoftHouse.Observability;
 using SoftHouse.Operations.Api.Endpoints;
 using SoftHouse.Operations.Api.Infrastructure;
+using SoftHouse.Seed;
 using SoftHouse.SharedKernel.Time;
 
 var builder = WebApplication.CreateBuilder(args);
+var seedEnabled = builder.Configuration.IsSeedEnabled();
 {
     builder.AddObservability(OperationsMessaging.ServiceName);
     builder.Services.AddGlobalExceptionHandler();
@@ -27,9 +29,11 @@ var builder = WebApplication.CreateBuilder(args);
         builder.Configuration,
         builder.Environment,
         OperationsMessaging.ServiceName,
-        OperationsMessaging.Configure
+        options => OperationsMessaging.Configure(options, seedEnabled)
     );
     builder.Services.AddDeliveryModule();
+    if (seedEnabled)
+        builder.Services.AddSeedClock();
     builder.Services.AddJwtAuthentication();
     builder.Services.AddUserCatalogue(builder.Configuration);
     builder.Services.AddAppOpenApi();

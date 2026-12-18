@@ -1,5 +1,7 @@
 using SoftHouse.Delivery;
+using SoftHouse.Operations.Seed;
 using SoftHouse.Sales.Contracts;
+using SoftHouse.Seed;
 using SoftHouse.Timesheets;
 using Wolverine;
 using Wolverine.RabbitMQ;
@@ -12,12 +14,18 @@ public static class OperationsMessaging
     /// <summary>Names the host's queues and nodes on the broker; Sales.Api has its own.</summary>
     public const string ServiceName = "operations-api";
 
-    public static void Configure(WolverineOptions options)
+    public static void Configure(WolverineOptions options, bool seedEnabled)
     {
         DeliveryModule.ConfigureWolverine(options);
         TimesheetsModule.ConfigureWolverine(options);
 
         // Bound to its exchange by Sales, before Sales sends the first message.
         options.ListenToRabbitQueue(OpportunityWon.OperationsQueue);
+
+        // The handler is always known, because an image has its code generated before any setting is; without the
+        // queue nothing ever reaches it.
+        options.Discovery.IncludeAssembly(typeof(DemoSaleWonHandler).Assembly);
+        if (seedEnabled)
+            options.ListenToRabbitQueue(DemoSaleWon.OperationsQueue);
     }
 }

@@ -3,7 +3,6 @@ using Marten;
 using SoftHouse.Delivery.Domain;
 using SoftHouse.Delivery.Events;
 using SoftHouse.Sales.Contracts;
-using SoftHouse.SharedKernel.Time;
 using Wolverine.ErrorHandling;
 using Wolverine.Runtime.Handlers;
 
@@ -23,7 +22,6 @@ public static class OpportunityWonHandler
     public static async Task HandleAsync(
         OpportunityWon message,
         IDocumentSession session,
-        IClock clock,
         CancellationToken ct
     )
     {
@@ -46,7 +44,7 @@ public static class OpportunityWonHandler
                 message.Currency,
                 message.Total,
                 message.PlannedStart,
-                clock.UtcNow
+                message.OccurredAt
             )
         );
     }

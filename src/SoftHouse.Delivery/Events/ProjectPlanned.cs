@@ -9,6 +9,7 @@ namespace SoftHouse.Delivery.Events;
 /// <param name="Salesperson">Who sold it.</param>
 /// <param name="FixedAmount">Only in a fixed price.</param>
 /// <param name="Value">What the client pays by the accepted offer.</param>
+/// <param name="OccurredAt">When it was sold, however late the message came.</param>
 public sealed record ProjectPlanned(
     Guid ProjectId,
     Guid OrganizationId,

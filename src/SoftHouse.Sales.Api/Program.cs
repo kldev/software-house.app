@@ -10,9 +10,12 @@ using SoftHouse.Observability;
 using SoftHouse.Sales;
 using SoftHouse.Sales.Api.Endpoints;
 using SoftHouse.Sales.Api.Infrastructure;
+using SoftHouse.Sales.Seed;
+using SoftHouse.Seed;
 using SoftHouse.SharedKernel.Time;
 
 var builder = WebApplication.CreateBuilder(args);
+var seedEnabled = builder.Configuration.IsSeedEnabled();
 {
     builder.AddObservability(SalesMessaging.ServiceName);
     builder.Services.AddGlobalExceptionHandler();
@@ -27,9 +30,11 @@ var builder = WebApplication.CreateBuilder(args);
         builder.Configuration,
         builder.Environment,
         SalesMessaging.ServiceName,
-        SalesMessaging.Configure
+        options => SalesMessaging.Configure(options, seedEnabled)
     );
     builder.Services.AddSalesModule();
+    if (seedEnabled)
+        builder.Services.AddSalesSeed();
     builder.Services.AddJwtAuthentication();
     builder.Services.AddUserCatalogue(builder.Configuration);
     builder.Services.AddAppOpenApi();
@@ -58,7 +63,7 @@ var app = builder.Build();
     app.UseAuthorization();
     app.MapApiDocs();
     app.MapHealthEndpoints();
-    app.MapSalesEndpoints();
+    app.MapSalesEndpoints(seedEnabled);
 
     app.Logger.LogInformation(
         "Sales API starting in {Environment}",

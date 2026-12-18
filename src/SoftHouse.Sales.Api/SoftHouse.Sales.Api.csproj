@@ -10,6 +10,7 @@
   <ItemGroup>
     <ProjectReference Include="..\SoftHouse.Hosting\SoftHouse.Hosting.csproj" />
     <ProjectReference Include="..\SoftHouse.Sales\SoftHouse.Sales.csproj" />
+    <ProjectReference Include="..\SoftHouse.Sales.Seed\SoftHouse.Sales.Seed.csproj" />
   </ItemGroup>
 
   <ItemGroup>

@@ -7,17 +7,12 @@ using SoftHouse.Delivery.Projections;
 using SoftHouse.Sales.Contracts;
 using SoftHouse.SharedKernel;
 using SoftHouse.SharedKernel.Snapshots;
-using SoftHouse.SharedKernel.Time;
 using IEventStoreOperations = Marten.Events.IEventStoreOperations;
 
 namespace SoftHouse.Delivery.Domain.Tests.Projects;
 
 public sealed class OpportunityWonHandlerTests
 {
-    private static readonly FixedClock Clock = new(
-        new DateTimeOffset(2026, 3, 2, 9, 30, 0, TimeSpan.Zero)
-    );
-
     private static readonly OpportunityWon TimeAndMaterials = new(
         Guid.NewGuid(),
         Guid.NewGuid(),
@@ -34,7 +29,7 @@ public sealed class OpportunityWonHandlerTests
         Currency.PLN,
         44_400m,
         new DateOnly(2026, 4, 1),
-        Clock.UtcNow.AddMinutes(-5)
+        new DateTimeOffset(2026, 3, 2, 9, 30, 0, TimeSpan.Zero)
     );
 
     private static readonly OpportunityWon FixedPrice = TimeAndMaterials with
@@ -73,7 +68,7 @@ public sealed class OpportunityWonHandlerTests
                 Currency.PLN,
                 44_400m,
                 new DateOnly(2026, 4, 1),
-                Clock.UtcNow
+                TimeAndMaterials.OccurredAt
             ),
             planned
         );
@@ -117,7 +112,7 @@ public sealed class OpportunityWonHandlerTests
     }
 
     private Task HandleAsync(OpportunityWon message) =>
-        OpportunityWonHandler.HandleAsync(message, _session, Clock, CancellationToken.None);
+        OpportunityWonHandler.HandleAsync(message, _session, CancellationToken.None);
 
     private IReadOnlyList<ProjectPlanned> Started() =>
         [

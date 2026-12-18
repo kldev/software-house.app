@@ -133,12 +133,15 @@ public sealed class ProjectLifecycleTests(OperationsHostFixture fixture)
         using var other = fixture.Host.CreateClientFor(Pat);
         var user = TestUser.With(Roles.Developer);
         using var reader = fixture.Host.CreateClientFor(user);
-        // The later sale has the older id: the order must come from the sale.
-        var older = SalesMessages.Won(user);
-        var newer = SalesMessages.Won(user);
-        await fixture.Host.SendAsync(newer);
-        await reader.PlannedProjectAsync(newer.OpportunityId);
-        await fixture.Host.SendAsync(older);
+        // The later sale has the older id and comes first: the order must be that of the sales.
+        var laterSale = SalesMessages.Won(user);
+        var earlierSale = SalesMessages.Won(user) with
+        {
+            OccurredAt = laterSale.OccurredAt.AddDays(-1),
+        };
+        await fixture.Host.SendAsync(laterSale);
+        await reader.PlannedProjectAsync(laterSale.OpportunityId);
+        await fixture.Host.SendAsync(earlierSale);
 
         await Eventually.AssertAsync(async () =>
         {
@@ -146,14 +149,14 @@ public sealed class ProjectLifecycleTests(OperationsHostFixture fixture)
             var first = await reader.GetFromJsonAsync<JsonElement>($"{Path}?size=1");
             var second = await reader.GetFromJsonAsync<JsonElement>($"{Path}?size=1&page=2");
             // ReSharper restore AccessToDisposedClosure
-            Assert.Equal(older.OpportunityId, Assert.Single(Ids(first)));
+            Assert.Equal(laterSale.OpportunityId, Assert.Single(Ids(first)));
             Assert.True(first.GetProperty("hasMore").GetBoolean());
-            Assert.Equal(newer.OpportunityId, Assert.Single(Ids(second)));
+            Assert.Equal(earlierSale.OpportunityId, Assert.Single(Ids(second)));
             Assert.False(second.GetProperty("hasMore").GetBoolean());
         });
         Assert.Empty(Ids(await client.GetFromJsonAsync<JsonElement>(Path)));
         Assert.DoesNotContain(
-            older.OpportunityId,
+            laterSale.OpportunityId,
             Ids(await other.GetFromJsonAsync<JsonElement>($"{Path}?size=200"))
         );
     }
