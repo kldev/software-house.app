@@ -141,6 +141,8 @@ IResourceBuilder<DotnetProjectResource> AddMonolith(
         .WaitFor(rabbitMq);
 }
 
+// PostgreSQL takes 100 connections, and the driver's own limit is 100 for every process. With 20 even two instances of
+// both hosts, as during a deployment, leave room for the migrators, Wolverine's locks and a database tool.
 ReferenceExpression ConnectionString(
     string database,
     string user,
@@ -149,6 +151,6 @@ ReferenceExpression ConnectionString(
 {
     var endpoint = postgres.Resource.PrimaryEndpoint;
     return ReferenceExpression.Create(
-        $"Host={endpoint.Property(EndpointProperty.Host)};Port={endpoint.Property(EndpointProperty.Port)};Database={database};Username={user};Password={password}"
+        $"Host={endpoint.Property(EndpointProperty.Host)};Port={endpoint.Property(EndpointProperty.Port)};Database={database};Username={user};Password={password};Maximum Pool Size=20"
     );
 }
