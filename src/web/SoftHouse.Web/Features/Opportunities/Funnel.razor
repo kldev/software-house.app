@@ -1,0 +1,96 @@
+@page "/funnel"
+@attribute [Authorize(Roles = "SalesManager")]
+@inherits ApiComponent
+@inject AppClock Clock
+@inject SalesClient Sales
+<PageTitle>Funnel · SoftHouse</PageTitle>
+<PageHeader Section="Sales" Title="Funnel" Description="How far opportunities get, from a lead to a sale, and where they are lost. By the day they were opened." />
+<FilterTabs TValue="FunnelPeriod" Label="Opened" Parameter="opened" Selected="SelectedPeriod" />
+<ErrorList Messages="Errors" />
+@if (_funnel is null)
+{
+    <p class="text-sm text-muted">@(Errors.Count > 0 ? "Nothing to show." : "Loading…")</p>
+}
+else
+{
+    <dl class="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
+        @foreach (var (label, value) in Totals(_funnel))
+        {
+            <div @key="label" class="rounded-lg border border-border bg-surface p-4">
+                <dt class="text-sm text-muted">@label</dt>
+                <dd class="mt-1 font-heading text-2xl font-semibold tracking-tight">@value</dd>
+            </div>
+        }
+    </dl>
+    <Table>
+        <Head>
+            <th>Stage</th>
+            <th>Got this far</th>
+            <th class="num">At this stage now</th>
+            <th class="num">Worth</th>
+            <th class="num">Lost after it</th>
+        </Head>
+        <ChildContent>
+            @foreach (var stage in _funnel.Stages ?? [])
+            {
+                <tr @key="stage.Stage">
+                    <td><a class="row-open" href="@($"opportunities?stage={stage.Stage}")">@Format.Words(stage.Stage)</a></td>
+                    <td>
+                        <div class="flex items-center gap-3">
+                            <div class="h-3 w-24 overflow-hidden rounded-sm bg-border sm:w-52" aria-hidden="true">
+                                <div class="h-full @(stage.Stage == OpportunityStage.Won ? "bg-signal" : "bg-ink")" style="width:@((int)(stage.ReachedPercent ?? 0))%"></div>
+                            </div>
+                            <span class="whitespace-nowrap font-mono text-xs">@stage.Reached · @Format.Number(stage.ReachedPercent)%</span>
+                        </div>
+                    </td>
+                    <td class="num">@stage.Current</td>
+                    <td class="num">
+                        @foreach (var value in stage.Values ?? [])
+                        {
+                            <span @key="value.Currency" class="block">@Format.Money(value.Value, value.Currency)</span>
+                        }
+                    </td>
+                    <td class="num">@(stage.Stage == OpportunityStage.Won ? "" : stage.LostAfter)</td>
+                </tr>
+            }
+        </ChildContent>
+    </Table>
+}
+
+@code {
+    private SalesFunnel? _funnel;
+    private string? _shown;
+
+    [SupplyParameterFromQuery]
+    private string? Opened { get; set; }
+
+    private FunnelPeriod? SelectedPeriod => Enum.TryParse<FunnelPeriod>(Opened, out var period) && Enum.IsDefined(period) ? period : null;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        var period = SelectedPeriod;
+        var shown = period?.ToString() ?? "";
+        if (shown == _shown)
+            return;
+        _shown = shown;
+        await CallAsync(async ct =>
+        {
+            var funnel = await Sales.Api.Sales.Reports.Funnel.GetAsync(
+                request => request.QueryParameters.OpenedFrom =
+                    period is null ? null : Clock.ToInstant(period.Value.FirstDay(Clock.Today).ToDateTime(TimeOnly.MinValue)),
+                ct
+            );
+            // Another period may have been chosen while this one was on its way.
+            if (shown == _shown)
+                _funnel = funnel;
+        });
+    }
+
+    private static IEnumerable<(string Label, string Value)> Totals(SalesFunnel funnel) =>
+    [
+        ("Opened", Format.Number(funnel.Opened)),
+        ("Won", Format.Number(funnel.Won)),
+        ("Lost", Format.Number(funnel.Lost)),
+        ("Won of the closed", funnel.WinRate is null ? "-" : $"{Format.Number(funnel.WinRate)}%"),
+    ];
+}

@@ -2,11 +2,13 @@
   <ItemGroup>
     <ProjectReference Include="..\..\shared-kernel\SoftHouse.SharedKernel\SoftHouse.SharedKernel.csproj" />
     <ProjectReference Include="..\SoftHouse.Sales.Contracts\SoftHouse.Sales.Contracts.csproj" />
+    <ProjectReference Include="..\SoftHouse.Sales.Reports.ReadModel\SoftHouse.Sales.Reports.ReadModel.csproj" />
     <ProjectReference Include="..\..\operations-service\SoftHouse.Delivery.Contracts\SoftHouse.Delivery.Contracts.csproj" />
   </ItemGroup>
 
   <ItemGroup>
     <PackageReference Include="Marten" />
+    <PackageReference Include="Marten.EntityFrameworkCore" />
     <PackageReference Include="WolverineFx" />
     <PackageReference Include="WolverineFx.Marten" />
   </ItemGroup>

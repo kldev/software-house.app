@@ -17,6 +17,7 @@ COPY src/platform/SoftHouse.Seed/SoftHouse.Seed.csproj src/platform/SoftHouse.Se
 # The service, and the contracts of others it listens to
 COPY src/operations-service/SoftHouse.Delivery.Contracts/SoftHouse.Delivery.Contracts.csproj src/operations-service/SoftHouse.Delivery.Contracts/
 COPY src/sales-service/SoftHouse.Sales.Contracts/SoftHouse.Sales.Contracts.csproj src/sales-service/SoftHouse.Sales.Contracts/
+COPY src/sales-service/SoftHouse.Sales.Reports.ReadModel/SoftHouse.Sales.Reports.ReadModel.csproj src/sales-service/SoftHouse.Sales.Reports.ReadModel/
 COPY src/sales-service/SoftHouse.Sales/SoftHouse.Sales.csproj src/sales-service/SoftHouse.Sales/
 COPY src/sales-service/SoftHouse.Sales.Seed/SoftHouse.Sales.Seed.csproj src/sales-service/SoftHouse.Sales.Seed/
 COPY src/sales-service/SoftHouse.Sales.Api/SoftHouse.Sales.Api.csproj src/sales-service/SoftHouse.Sales.Api/

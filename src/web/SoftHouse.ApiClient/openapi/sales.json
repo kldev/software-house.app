@@ -1758,6 +1758,94 @@
         ]
       }
     },
+    "/api/sales/reports/funnel": {
+      "get": {
+        "tags": [
+          "Reports"
+        ],
+        "summary": "How far opportunities get, from a lead to a sale",
+        "description": "A change made a moment ago may appear with a short delay.",
+        "operationId": "GetSalesFunnelReport",
+        "parameters": [
+          {
+            "name": "openedFrom",
+            "in": "query",
+            "description": "Only opportunities opened at that moment or later.",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SalesFunnel"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BadRequestDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
+    },
     "/api/sales/demo-data": {
       "post": {
         "tags": [
@@ -3034,6 +3122,113 @@
           }
         }
       },
+      "SalesFunnel": {
+        "required": [
+          "opened",
+          "won",
+          "lost",
+          "winRate",
+          "stages"
+        ],
+        "type": "object",
+        "properties": {
+          "opened": {
+            "type": [
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "won": {
+            "type": [
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "lost": {
+            "type": [
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "winRate": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "decimal"
+          },
+          "stages": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SalesFunnelStage"
+            }
+          }
+        }
+      },
+      "SalesFunnelStage": {
+        "required": [
+          "stage",
+          "reached",
+          "reachedPercent",
+          "current",
+          "lostAfter",
+          "values"
+        ],
+        "type": "object",
+        "properties": {
+          "stage": {
+            "$ref": "#/components/schemas/OpportunityStage"
+          },
+          "reached": {
+            "type": [
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "reachedPercent": {
+            "type": [
+              "number"
+            ],
+            "format": "decimal"
+          },
+          "current": {
+            "type": [
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "lostAfter": {
+            "type": [
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "values": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SalesFunnelValue"
+            }
+          }
+        }
+      },
+      "SalesFunnelValue": {
+        "required": [
+          "value",
+          "currency"
+        ],
+        "type": "object",
+        "properties": {
+          "value": {
+            "type": [
+              "number"
+            ],
+            "format": "decimal"
+          },
+          "currency": {
+            "$ref": "#/components/schemas/Currency"
+          }
+        }
+      },
       "SalesSeeded": {
         "required": [
           "clients",
@@ -3196,6 +3391,9 @@
     },
     {
       "name": "Opportunities"
+    },
+    {
+      "name": "Reports"
     }
   ]
 }

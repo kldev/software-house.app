@@ -1,5 +1,6 @@
 using JasperFx.Events.Projections;
 using Marten;
+using Marten.EntityFrameworkCore;
 using SoftHouse.Sales.Events;
 using SoftHouse.Sales.Projections;
 
@@ -42,5 +43,7 @@ internal static class OpportunitiesConfiguration
                 o => o.Client.Name,
                 index => TrigramIndex.Configure(index, "idx_opportunity_client_name_trgm")
             );
+
+        options.Add(new SalesFunnelProjection(), ProjectionLifecycle.Async);
     }
 }

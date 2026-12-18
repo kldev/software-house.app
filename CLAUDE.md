@@ -95,6 +95,7 @@ the files. It does not see calls from Wolverine's generated code, so "unused" th
 - The hosts never call each other over HTTP: between them there are only events on RabbitMQ.
 - `SoftHouse.Sales.Seed` and `SoftHouse.Operations.Seed` each know only their host's modules and invoke only their
   commands, never write to the store. The story passes from one to the other as a message (`SoftHouse.Seed`).
-- `SoftHouse.Reports.ReadModel` holds plain SQL tables for reports (schema `reports`), one `DbContext` per report. A
-  projection in the module that owns the events fills them and Marten creates them: no EF Core migrations.
+- `SoftHouse.Reports.ReadModel` (Operations) and `SoftHouse.Sales.Reports.ReadModel` hold plain SQL tables for reports
+  (schema `reports` of their host's database), one `DbContext` per report. A projection in the module that owns the
+  events fills them and Marten creates them: no EF Core migrations.
 - Only `SoftHouse.DbMigrator` changes the schema outside a developer's machine.

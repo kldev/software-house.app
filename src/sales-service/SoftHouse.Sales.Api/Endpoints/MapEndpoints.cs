@@ -6,6 +6,7 @@ public static class MapEndpoints
     {
         Clients.Endpoint.Map(endpoints);
         Opportunities.Endpoint.Map(endpoints);
+        Reports.Endpoint.Map(endpoints);
         if (seedEnabled)
             DemoData.Endpoint.Map(endpoints);
     }

@@ -39,6 +39,7 @@ public sealed class GatewayTests : IAsyncLifetime
 
     [Theory]
     [InlineData("/api/sales/opportunities", "sales")]
+    [InlineData("/api/sales/reports/funnel", "sales")]
     [InlineData("/api/delivery/projects", "operations")]
     [InlineData("/api/timesheets/months", "operations")]
     [InlineData("/api/reports/project-budget", "operations")]

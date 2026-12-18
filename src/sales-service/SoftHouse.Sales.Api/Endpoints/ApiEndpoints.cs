@@ -9,5 +9,7 @@ internal static class ApiEndpoints
 
     public const string Opportunities = $"{Base}/opportunities";
 
+    public const string Reports = $"{Base}/reports";
+
     public const string DemoData = $"{Base}/demo-data";
 }

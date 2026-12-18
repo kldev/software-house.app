@@ -22,6 +22,7 @@ COPY src/platform/SoftHouse.DbMigrator/SoftHouse.DbMigrator.csproj src/platform/
 COPY src/platform/SoftHouse.Hosting/SoftHouse.Hosting.csproj src/platform/SoftHouse.Hosting/
 COPY src/platform/SoftHouse.Observability/SoftHouse.Observability.csproj src/platform/SoftHouse.Observability/
 COPY src/sales-service/SoftHouse.Sales.Contracts/SoftHouse.Sales.Contracts.csproj src/sales-service/SoftHouse.Sales.Contracts/
+COPY src/sales-service/SoftHouse.Sales.Reports.ReadModel/SoftHouse.Sales.Reports.ReadModel.csproj src/sales-service/SoftHouse.Sales.Reports.ReadModel/
 COPY src/sales-service/SoftHouse.Sales/SoftHouse.Sales.csproj src/sales-service/SoftHouse.Sales/
 COPY src/shared-kernel/SoftHouse.SharedKernel/SoftHouse.SharedKernel.csproj src/shared-kernel/SoftHouse.SharedKernel/
 

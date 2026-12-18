@@ -1,9 +1,12 @@
 using Marten;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Npgsql;
 using SoftHouse.Sales.Application.Port;
 using SoftHouse.Sales.Infrastructure.Configuration;
 using SoftHouse.Sales.Infrastructure.Persistence;
 using SoftHouse.Sales.Infrastructure.Query;
+using SoftHouse.Sales.Reports.ReadModel;
 using Wolverine;
 
 namespace SoftHouse.Sales;
@@ -23,6 +26,12 @@ public static class SalesModule
         services.AddScoped<IClientQueries, ClientQueries>();
         services.AddScoped<IClientSnapshots, ClientSnapshots>();
         services.AddScoped<IOpportunityQueries, OpportunityQueries>();
+        services.AddScoped<ISalesFunnelReport, SalesFunnelReport>();
+        // On the host's pool, not on one of its own.
+        services.AddDbContext<SalesFunnelDbContext>(
+            (provider, options) =>
+                options.UseNpgsql(provider.GetRequiredService<NpgsqlDataSource>())
+        );
     }
 
     public static void ConfigureMarten(StoreOptions options)

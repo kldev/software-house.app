@@ -2,6 +2,7 @@
   <Folder Name="/sales-service/">
     <Project Path="src/sales-service/SoftHouse.Sales/SoftHouse.Sales.csproj" />
     <Project Path="src/sales-service/SoftHouse.Sales.Contracts/SoftHouse.Sales.Contracts.csproj" />
+    <Project Path="src/sales-service/SoftHouse.Sales.Reports.ReadModel/SoftHouse.Sales.Reports.ReadModel.csproj" />
     <Project Path="src/sales-service/SoftHouse.Sales.Api/SoftHouse.Sales.Api.csproj" />
     <Project Path="src/sales-service/SoftHouse.Sales.Seed/SoftHouse.Sales.Seed.csproj" />
     <Project Path="src/sales-service/SoftHouse.Sales.Domain.Tests/SoftHouse.Sales.Domain.Tests.csproj" />

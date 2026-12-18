@@ -5,6 +5,7 @@ using Microsoft.Kiota.Abstractions;
 using SoftHouse.ApiClient.Sales.Api.Sales.Clients;
 using SoftHouse.ApiClient.Sales.Api.Sales.DemoData;
 using SoftHouse.ApiClient.Sales.Api.Sales.Opportunities;
+using SoftHouse.ApiClient.Sales.Api.Sales.Reports;
 using System.Collections.Generic;
 using System.IO;
 using System.Threading.Tasks;
@@ -31,6 +32,11 @@ namespace SoftHouse.ApiClient.Sales.Api.Sales
         public global::SoftHouse.ApiClient.Sales.Api.Sales.Opportunities.OpportunitiesRequestBuilder Opportunities
         {
             get => new global::SoftHouse.ApiClient.Sales.Api.Sales.Opportunities.OpportunitiesRequestBuilder(PathParameters, RequestAdapter);
+        }
+        /// <summary>The reports property</summary>
+        public global::SoftHouse.ApiClient.Sales.Api.Sales.Reports.ReportsRequestBuilder Reports
+        {
+            get => new global::SoftHouse.ApiClient.Sales.Api.Sales.Reports.ReportsRequestBuilder(PathParameters, RequestAdapter);
         }
         /// <summary>
         /// Instantiates a new <see cref="global::SoftHouse.ApiClient.Sales.Api.Sales.SalesRequestBuilder"/> and sets the default values.
