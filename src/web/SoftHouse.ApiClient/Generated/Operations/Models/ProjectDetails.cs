@@ -25,6 +25,16 @@ namespace SoftHouse.ApiClient.Operations.Models
 #endif
         /// <summary>The budgetHours property</summary>
         public decimal? BudgetHours { get; set; }
+        /// <summary>The cancelledAt property</summary>
+        public DateTimeOffset? CancelledAt { get; set; }
+        /// <summary>The cancelReason property</summary>
+#if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
+#nullable enable
+        public string? CancelReason { get; set; }
+#nullable restore
+#else
+        public string CancelReason { get; set; }
+#endif
         /// <summary>The client property</summary>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable
@@ -83,7 +93,7 @@ namespace SoftHouse.ApiClient.Operations.Models
 #endif
         /// <summary>The startedAt property</summary>
         public DateTimeOffset? StartedAt { get; set; }
-        /// <summary>Where the project is in its life. Planned: sold, the work has not started. Closed is final.</summary>
+        /// <summary>Where the project is in its life. Planned: sold, the work has not started. Closed and Cancelled are final; a cancelled one never started.</summary>
         public global::SoftHouse.ApiClient.Operations.Models.ProjectStatus? Status { get; set; }
         /// <summary>The team property</summary>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
@@ -128,6 +138,8 @@ namespace SoftHouse.ApiClient.Operations.Models
             {
                 { "budget", n => { Budget = n.GetCollectionOfObjectValues<global::SoftHouse.ApiClient.Operations.Models.BudgetUse>(global::SoftHouse.ApiClient.Operations.Models.BudgetUse.CreateFromDiscriminatorValue)?.AsList(); } },
                 { "budgetHours", n => { BudgetHours = n.GetDecimalValue(); } },
+                { "cancelReason", n => { CancelReason = n.GetStringValue(); } },
+                { "cancelledAt", n => { CancelledAt = n.GetDateTimeOffsetValue(); } },
                 { "client", n => { Client = n.GetObjectValue<global::SoftHouse.ApiClient.Operations.Models.ClientRef>(global::SoftHouse.ApiClient.Operations.Models.ClientRef.CreateFromDiscriminatorValue); } },
                 { "closedAt", n => { ClosedAt = n.GetDateTimeOffsetValue(); } },
                 { "currency", n => { Currency = n.GetEnumValue<global::SoftHouse.ApiClient.Operations.Models.Currency>(); } },
@@ -159,6 +171,8 @@ namespace SoftHouse.ApiClient.Operations.Models
             if(ReferenceEquals(writer, null)) throw new ArgumentNullException(nameof(writer));
             writer.WriteCollectionOfObjectValues<global::SoftHouse.ApiClient.Operations.Models.BudgetUse>("budget", Budget);
             writer.WriteDecimalValue("budgetHours", BudgetHours);
+            writer.WriteDateTimeOffsetValue("cancelledAt", CancelledAt);
+            writer.WriteStringValue("cancelReason", CancelReason);
             writer.WriteObjectValue<global::SoftHouse.ApiClient.Operations.Models.ClientRef>("client", Client);
             writer.WriteDateTimeOffsetValue("closedAt", ClosedAt);
             writer.WriteEnumValue<global::SoftHouse.ApiClient.Operations.Models.Currency>("currency", Currency);

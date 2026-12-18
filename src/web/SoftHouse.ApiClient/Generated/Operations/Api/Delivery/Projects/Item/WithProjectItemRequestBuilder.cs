@@ -3,6 +3,7 @@
 using Microsoft.Kiota.Abstractions.Extensions;
 using Microsoft.Kiota.Abstractions.Serialization;
 using Microsoft.Kiota.Abstractions;
+using SoftHouse.ApiClient.Operations.Api.Delivery.Projects.Item.Cancel;
 using SoftHouse.ApiClient.Operations.Api.Delivery.Projects.Item.Close;
 using SoftHouse.ApiClient.Operations.Api.Delivery.Projects.Item.Hold;
 using SoftHouse.ApiClient.Operations.Api.Delivery.Projects.Item.Manager;
@@ -23,6 +24,11 @@ namespace SoftHouse.ApiClient.Operations.Api.Delivery.Projects.Item
     [global::System.CodeDom.Compiler.GeneratedCode("Kiota", "1.0.0")]
     public partial class WithProjectItemRequestBuilder : BaseRequestBuilder
     {
+        /// <summary>The cancel property</summary>
+        public global::SoftHouse.ApiClient.Operations.Api.Delivery.Projects.Item.Cancel.CancelRequestBuilder Cancel
+        {
+            get => new global::SoftHouse.ApiClient.Operations.Api.Delivery.Projects.Item.Cancel.CancelRequestBuilder(PathParameters, RequestAdapter);
+        }
         /// <summary>The close property</summary>
         public global::SoftHouse.ApiClient.Operations.Api.Delivery.Projects.Item.Close.CloseRequestBuilder Close
         {

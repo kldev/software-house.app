@@ -3,7 +3,7 @@ using System.Runtime.Serialization;
 using System;
 namespace SoftHouse.ApiClient.Operations.Models
 {
-    /// <summary>Where the project is in its life. Planned: sold, the work has not started. Closed is final.</summary>
+    /// <summary>Where the project is in its life. Planned: sold, the work has not started. Closed and Cancelled are final; a cancelled one never started.</summary>
     [global::System.CodeDom.Compiler.GeneratedCode("Kiota", "1.0.0")]
     public enum ProjectStatus
     {
@@ -22,6 +22,10 @@ namespace SoftHouse.ApiClient.Operations.Models
         [EnumMember(Value = "Closed")]
         #pragma warning disable CS1591
         Closed,
+        #pragma warning restore CS1591
+        [EnumMember(Value = "Cancelled")]
+        #pragma warning disable CS1591
+        Cancelled,
         #pragma warning restore CS1591
     }
 }

@@ -51,7 +51,7 @@ namespace SoftHouse.ApiClient.Operations.Models
         public Date? PlannedStart { get; set; }
         /// <summary>How the client pays: for the hours worked, or one amount for the whole.</summary>
         public global::SoftHouse.ApiClient.Operations.Models.PricingModel? PricingModel { get; set; }
-        /// <summary>Where the project is in its life. Planned: sold, the work has not started. Closed is final.</summary>
+        /// <summary>Where the project is in its life. Planned: sold, the work has not started. Closed and Cancelled are final; a cancelled one never started.</summary>
         public global::SoftHouse.ApiClient.Operations.Models.ProjectStatus? Status { get; set; }
         /// <summary>The usedHours property</summary>
         public decimal? UsedHours { get; set; }

@@ -399,6 +399,104 @@
         ]
       }
     },
+    "/api/delivery/projects/{projectId}/cancel": {
+      "post": {
+        "tags": [
+          "Projects"
+        ],
+        "summary": "Give up a planned project before it starts",
+        "description": "Only by its manager. It is final; a project that has started is closed instead.",
+        "operationId": "CancelProject",
+        "parameters": [
+          {
+            "name": "projectId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CancelProjectRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectCancelled"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BadRequestDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
+    },
     "/api/delivery/projects/{projectId}/hold": {
       "post": {
         "tags": [
@@ -2344,6 +2442,21 @@
           }
         }
       },
+      "CancelProjectRequest": {
+        "required": [
+          "reason"
+        ],
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Why the project will not start, up to 500 characters."
+          }
+        }
+      },
       "ClientRef": {
         "required": [
           "id",
@@ -2607,6 +2720,36 @@
           }
         }
       },
+      "ProjectCancelled": {
+        "required": [
+          "projectId",
+          "organizationId",
+          "reason",
+          "cancelledBy",
+          "occurredAt"
+        ],
+        "type": "object",
+        "properties": {
+          "projectId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "organizationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "cancelledBy": {
+            "$ref": "#/components/schemas/UserRef"
+          },
+          "occurredAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
       "ProjectClosed": {
         "required": [
           "projectId",
@@ -2653,6 +2796,8 @@
           "startedAt",
           "holdReason",
           "closedAt",
+          "cancelReason",
+          "cancelledAt",
           "team"
         ],
         "type": "object",
@@ -2736,6 +2881,19 @@
             ]
           },
           "closedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "cancelReason": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "cancelledAt": {
             "type": [
               "null",
               "string"
@@ -3085,9 +3243,10 @@
           "Planned",
           "Active",
           "OnHold",
-          "Closed"
+          "Closed",
+          "Cancelled"
         ],
-        "description": "Where the project is in its life. Planned: sold, the work has not started. Closed is final."
+        "description": "Where the project is in its life. Planned: sold, the work has not started. Closed and Cancelled are final; a cancelled one never started."
       },
       "Rejection": {
         "required": [
