@@ -4,6 +4,7 @@ using Microsoft.Kiota.Abstractions.Extensions;
 using Microsoft.Kiota.Abstractions.Serialization;
 using Microsoft.Kiota.Abstractions;
 using SoftHouse.ApiClient.Sales.Api.Sales.Clients.Item;
+using SoftHouse.ApiClient.Sales.Api.Sales.Clients.Suggestions;
 using SoftHouse.ApiClient.Sales.Models;
 using System.Collections.Generic;
 using System.IO;
@@ -18,6 +19,11 @@ namespace SoftHouse.ApiClient.Sales.Api.Sales.Clients
     [global::System.CodeDom.Compiler.GeneratedCode("Kiota", "1.0.0")]
     public partial class ClientsRequestBuilder : BaseRequestBuilder
     {
+        /// <summary>The suggestions property</summary>
+        public global::SoftHouse.ApiClient.Sales.Api.Sales.Clients.Suggestions.SuggestionsRequestBuilder Suggestions
+        {
+            get => new global::SoftHouse.ApiClient.Sales.Api.Sales.Clients.Suggestions.SuggestionsRequestBuilder(PathParameters, RequestAdapter);
+        }
         /// <summary>Gets an item from the SoftHouse.ApiClient.Sales.api.sales.clients.item collection</summary>
         /// <param name="position">Unique identifier of the item</param>
         /// <returns>A <see cref="global::SoftHouse.ApiClient.Sales.Api.Sales.Clients.Item.WithClientItemRequestBuilder"/></returns>
@@ -35,7 +41,7 @@ namespace SoftHouse.ApiClient.Sales.Api.Sales.Clients
         /// </summary>
         /// <param name="pathParameters">Path parameters for the request</param>
         /// <param name="requestAdapter">The request adapter to use to execute the requests.</param>
-        public ClientsRequestBuilder(Dictionary<string, object> pathParameters, IRequestAdapter requestAdapter) : base(requestAdapter, "{+baseurl}/api/sales/clients{?page*,size*}", pathParameters)
+        public ClientsRequestBuilder(Dictionary<string, object> pathParameters, IRequestAdapter requestAdapter) : base(requestAdapter, "{+baseurl}/api/sales/clients{?industry*,page*,search*,size*}", pathParameters)
         {
         }
         /// <summary>
@@ -43,7 +49,7 @@ namespace SoftHouse.ApiClient.Sales.Api.Sales.Clients
         /// </summary>
         /// <param name="rawUrl">The raw URL to use for the request builder.</param>
         /// <param name="requestAdapter">The request adapter to use to execute the requests.</param>
-        public ClientsRequestBuilder(string rawUrl, IRequestAdapter requestAdapter) : base(requestAdapter, "{+baseurl}/api/sales/clients{?page*,size*}", rawUrl)
+        public ClientsRequestBuilder(string rawUrl, IRequestAdapter requestAdapter) : base(requestAdapter, "{+baseurl}/api/sales/clients{?industry*,page*,search*,size*}", rawUrl)
         {
         }
         /// <summary>
@@ -166,9 +172,22 @@ namespace SoftHouse.ApiClient.Sales.Api.Sales.Clients
         [global::System.CodeDom.Compiler.GeneratedCode("Kiota", "1.0.0")]
         public partial class ClientsRequestBuilderGetQueryParameters 
         {
+            /// <summary>Only in this line of business.</summary>
+            [QueryParameter("industry")]
+            public global::SoftHouse.ApiClient.Sales.Models.Industry? Industry { get; set; }
             /// <summary>From 1.</summary>
             [QueryParameter("page")]
             public int? Page { get; set; }
+            /// <summary>A part of the name or of the tax ID, in any letter case.</summary>
+#if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
+#nullable enable
+            [QueryParameter("search")]
+            public string? Search { get; set; }
+#nullable restore
+#else
+            [QueryParameter("search")]
+            public string Search { get; set; }
+#endif
             /// <summary>Rows per page, up to 200.</summary>
             [QueryParameter("size")]
             public int? Size { get; set; }

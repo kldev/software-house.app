@@ -35,7 +35,7 @@ namespace SoftHouse.ApiClient.Sales.Api.Sales.Opportunities
         /// </summary>
         /// <param name="pathParameters">Path parameters for the request</param>
         /// <param name="requestAdapter">The request adapter to use to execute the requests.</param>
-        public OpportunitiesRequestBuilder(Dictionary<string, object> pathParameters, IRequestAdapter requestAdapter) : base(requestAdapter, "{+baseurl}/api/sales/opportunities{?clientId*,page*,salespersonId*,size*,stage*}", pathParameters)
+        public OpportunitiesRequestBuilder(Dictionary<string, object> pathParameters, IRequestAdapter requestAdapter) : base(requestAdapter, "{+baseurl}/api/sales/opportunities{?clientId*,page*,salespersonId*,search*,size*,stage*}", pathParameters)
         {
         }
         /// <summary>
@@ -43,7 +43,7 @@ namespace SoftHouse.ApiClient.Sales.Api.Sales.Opportunities
         /// </summary>
         /// <param name="rawUrl">The raw URL to use for the request builder.</param>
         /// <param name="requestAdapter">The request adapter to use to execute the requests.</param>
-        public OpportunitiesRequestBuilder(string rawUrl, IRequestAdapter requestAdapter) : base(requestAdapter, "{+baseurl}/api/sales/opportunities{?clientId*,page*,salespersonId*,size*,stage*}", rawUrl)
+        public OpportunitiesRequestBuilder(string rawUrl, IRequestAdapter requestAdapter) : base(requestAdapter, "{+baseurl}/api/sales/opportunities{?clientId*,page*,salespersonId*,search*,size*,stage*}", rawUrl)
         {
         }
         /// <summary>
@@ -175,6 +175,16 @@ namespace SoftHouse.ApiClient.Sales.Api.Sales.Opportunities
             /// <summary>Only led by this person.</summary>
             [QueryParameter("salespersonId")]
             public Guid? SalespersonId { get; set; }
+            /// <summary>A part of the title or of the client&apos;s name, in any letter case.</summary>
+#if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
+#nullable enable
+            [QueryParameter("search")]
+            public string? Search { get; set; }
+#nullable restore
+#else
+            [QueryParameter("search")]
+            public string Search { get; set; }
+#endif
             /// <summary>Rows per page, up to 200.</summary>
             [QueryParameter("size")]
             public int? Size { get; set; }
