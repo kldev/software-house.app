@@ -6,6 +6,7 @@
     <Project Path="src/SoftHouse.Delivery/SoftHouse.Delivery.csproj" />
     <Project Path="src/SoftHouse.Gateway/SoftHouse.Gateway.csproj" />
     <Project Path="src/SoftHouse.Hosting/SoftHouse.Hosting.csproj" />
+    <Project Path="src/SoftHouse.Observability/SoftHouse.Observability.csproj" />
     <Project Path="src/SoftHouse.Operations.Api/SoftHouse.Operations.Api.csproj" />
     <Project Path="src/SoftHouse.Reports.ReadModel/SoftHouse.Reports.ReadModel.csproj" />
     <Project Path="src/SoftHouse.Sales.Api/SoftHouse.Sales.Api.csproj" />

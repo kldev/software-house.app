@@ -1,8 +1,10 @@
 using SoftHouse.Gateway.Auth;
 using SoftHouse.Gateway.Infrastructure;
+using SoftHouse.Observability;
 
 var builder = WebApplication.CreateBuilder(args);
 {
+    builder.AddObservability("gateway");
     builder.Services.AddGatewayProblemDetails();
     builder.Services.AddGatewayReverseProxy(builder.Configuration);
     builder.Services.AddDemoTokens(builder.Configuration);
@@ -16,6 +18,7 @@ var app = builder.Build();
     // First: every response - errors and the gateway's own answers included - carries the correlation id, and every
     // log line of the request has it.
     app.UseCorrelationId();
+    app.UseRequestLogging();
     app.UseGatewayErrors();
     app.UseGatewayCors();
     app.MapHealthEndpoints();

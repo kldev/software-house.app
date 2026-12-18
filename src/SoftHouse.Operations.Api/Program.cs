@@ -6,11 +6,13 @@ using SoftHouse.Hosting.Health;
 using SoftHouse.Hosting.Messaging;
 using SoftHouse.Hosting.OpenApi;
 using SoftHouse.Hosting.Users;
+using SoftHouse.Observability;
 using SoftHouse.Operations.Api.Infrastructure;
 using SoftHouse.SharedKernel.Time;
 
 var builder = WebApplication.CreateBuilder(args);
 {
+    builder.AddObservability(OperationsMessaging.ServiceName);
     builder.Services.AddGlobalExceptionHandler();
     builder.Services.AddSingleton<IClock, SystemClock>();
     builder.Services.AddDataSource();
@@ -45,7 +47,9 @@ var app = builder.Build();
     // has not brought to this version yet.
     await app.Services.PrepareDatabaseAsync();
 
-    // First, so a failure anywhere after it - authentication included - is ProblemDetails with a trace id.
+    app.UseCorrelationId();
+    app.UseRequestLogging();
+    // Before the rest, so a failure anywhere after it - authentication included - is ProblemDetails with a trace id.
     app.UseExceptionHandler();
     app.UseAuthentication();
     app.UseAuthorization();

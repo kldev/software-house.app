@@ -1,4 +1,5 @@
 using JasperFx.Events;
+using JasperFx.OpenTelemetry;
 using Marten;
 
 namespace SoftHouse.Hosting.Database;
@@ -27,5 +28,9 @@ public static class HostStore
         // mt_events.is_skipped: a poisoned event can be marked as skipped and stops breaking its aggregate and
         // projections; nothing is ever deleted.
         options.Events.EnableEventSkippingInProjectionsOrSubscriptions = true;
+
+        // A span per session and a counter per appended event type, for whoever listens (SoftHouse.Observability).
+        options.OpenTelemetry.TrackConnections = TrackLevel.Normal;
+        options.OpenTelemetry.TrackEventCounters();
     }
 }

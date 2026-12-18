@@ -17,6 +17,7 @@ COPY src/SoftHouse.DbMigrator/SoftHouse.DbMigrator.csproj SoftHouse.DbMigrator/
 COPY src/SoftHouse.Delivery.Contracts/SoftHouse.Delivery.Contracts.csproj SoftHouse.Delivery.Contracts/
 COPY src/SoftHouse.Delivery/SoftHouse.Delivery.csproj SoftHouse.Delivery/
 COPY src/SoftHouse.Hosting/SoftHouse.Hosting.csproj SoftHouse.Hosting/
+COPY src/SoftHouse.Observability/SoftHouse.Observability.csproj SoftHouse.Observability/
 COPY src/SoftHouse.Reports.ReadModel/SoftHouse.Reports.ReadModel.csproj SoftHouse.Reports.ReadModel/
 COPY src/SoftHouse.Sales.Contracts/SoftHouse.Sales.Contracts.csproj SoftHouse.Sales.Contracts/
 COPY src/SoftHouse.Sales/SoftHouse.Sales.csproj SoftHouse.Sales/

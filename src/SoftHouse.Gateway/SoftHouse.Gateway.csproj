@@ -12,7 +12,12 @@
     <PackageReference Include="Yarp.ReverseProxy" />
   </ItemGroup>
 
-  <!-- The demo users shared with the hosts, as files: the gateway references no SoftHouse project. -->
+  <!-- The one SoftHouse project the gateway knows: logs and telemetry, no domain. -->
+  <ItemGroup>
+    <ProjectReference Include="..\SoftHouse.Observability\SoftHouse.Observability.csproj" />
+  </ItemGroup>
+
+  <!-- The demo users shared with the hosts, as files: the gateway references neither Hosting nor SharedKernel. -->
   <ItemGroup>
     <Compile
       Include="..\SoftHouse.Hosting\Users\DemoUsersSettings.cs"

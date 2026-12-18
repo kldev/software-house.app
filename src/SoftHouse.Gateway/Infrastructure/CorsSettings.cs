@@ -1,3 +1,5 @@
+using SoftHouse.Observability;
+
 namespace SoftHouse.Gateway.Infrastructure;
 
 public sealed class CorsSettings
