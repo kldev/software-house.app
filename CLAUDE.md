@@ -81,6 +81,8 @@ A new service is a new `<name>-service/` folder in `src/`.
 - Filters of a list live in the address: `SearchField`, `FilterTabs`, `FilterSelect`. A link that changes one is made with
   `Navigation.With(...)`, which keeps the others.
 - Times go through `AppClock`, both ways. Days and times are picked with `DateField` and `DateTimeField`.
+- Tailwind classes are written in their canonical form: `npm run classes` lists the others (what VS Code marks "can be
+  written as"), `npm run classes:fix` rewrites them. Then `npm run css`.
 - After using a new CSS class: `npm run css` in `src/web/SoftHouse.Web`; after a new icon (`scripts/assets.mjs`):
   `npm run assets`. The results in `wwwroot/` are committed, so running and building need no Node.
 

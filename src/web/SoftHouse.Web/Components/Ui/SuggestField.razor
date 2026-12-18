@@ -18,7 +18,7 @@
             @foreach (var item in _suggestions.Rows)
             {
                 <li @key="item" id="@($"{_listId}-{Position(item)}")" role="option" class="suggest__option" @onclick="() => PickAsync(item)">
-                    <span class="min-w-0 flex-1 break-words">@Text(item)</span>
+                    <span class="min-w-0 flex-1 wrap-break-word">@Text(item)</span>
                     @if (Detail?.Invoke(item) is { } detail)
                     {
                         <span class="shrink-0 font-mono text-xs text-muted">@detail</span>

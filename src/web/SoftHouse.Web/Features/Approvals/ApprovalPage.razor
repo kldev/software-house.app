@@ -55,7 +55,7 @@ else
                 <tr @key="entry.Id">
                     <td class="day">@(entry.Day is { } day ? Format.Day(day.ToDay()) : "")</td>
                     <td class="whitespace-nowrap">@Format.Words(entry.WorkType)</td>
-                    <td class="break-words">@entry.Description</td>
+                    <td class="wrap-break-word">@entry.Description</td>
                     <td class="num">@Format.Number(entry.Hours)</td>
                 </tr>
             }

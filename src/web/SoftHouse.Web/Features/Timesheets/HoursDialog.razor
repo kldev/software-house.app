@@ -10,7 +10,7 @@
             {
                 <li @key="entry.Id" class="flex items-start gap-3 px-3 py-2 text-sm @(entry.Id == _form.EntryId ? "bg-surface-secondary" : "")">
                     <span class="w-14 shrink-0 font-mono">@Format.Number(entry.Hours) h</span>
-                    <span class="min-w-0 flex-1 break-words">@entry.Description</span>
+                    <span class="min-w-0 flex-1 wrap-break-word">@entry.Description</span>
                     @if (CanBook && entry.Id != _form.EntryId)
                     {
                         <button type="button" class="button button--ghost button--sm" @onclick="() => _form = Form.Of(entry)">Correct</button>

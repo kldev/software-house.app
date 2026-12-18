@@ -11,7 +11,7 @@
     <div aria-hidden="true" class="absolute -top-2 right-10 hidden grid-cols-8 gap-2 xl:grid">
         @for (var i = 0; i < 40; i++)
         {
-            <span class="h-4 w-2.5 rounded-[2px] @(i * 7 % 5 == 0 ? "bg-signal/70" : "bg-white/5")"></span>
+            <span class="h-4 w-2.5 rounded-sm @(i * 7 % 5 == 0 ? "bg-signal/70" : "bg-white/5")"></span>
         }
     </div>
     <p class="eyebrow text-signal">Today · @Format.Day(Clock.Today)</p>

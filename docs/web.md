@@ -203,3 +203,4 @@ would stop it.
 | 403 although the button is there | the roles in the web (`Person`) and in the API differ |
 | everybody is signed out after a deployment | the volume with the keys of the cookie |
 | a new CSS class does nothing | `npm run css` was not run |
+| VS Code says a class "can be written as" another | run `npm run classes:fix`, then `npm run css` |
