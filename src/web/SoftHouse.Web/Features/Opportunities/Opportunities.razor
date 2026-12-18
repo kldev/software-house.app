@@ -13,8 +13,11 @@
         </AuthorizeView>
     </Actions>
 </PageHeader>
-<FilterTabs TValue="OpportunityStage" Label="Stage" Path="opportunities" Parameter="stage" Selected="SelectedStage" />
-<SliceTable TRow="OpportunityListItem" Load="LoadAsync" Filter="SelectedStage" Empty="No opportunities at this stage.">
+<div class="flex flex-wrap gap-x-3">
+    <SearchField Label="Title or client" Value="@Search" />
+    <FilterTabs TValue="OpportunityStage" Label="Stage" Parameter="stage" Selected="SelectedStage" />
+</div>
+<SliceTable TRow="OpportunityListItem" Load="LoadAsync" Filter="(Search, SelectedStage)" Empty="@(Search is not null ? "No opportunities match." : SelectedStage is null ? "No opportunities yet." : "No opportunities at this stage.")">
     <Head>
         <th>Opportunity</th>
         <th>Client</th>
@@ -43,6 +46,9 @@
     private bool _opening;
 
     [SupplyParameterFromQuery]
+    private string? Search { get; set; }
+
+    [SupplyParameterFromQuery]
     private string? Stage { get; set; }
 
     private OpportunityStage? SelectedStage => Enum.TryParse<OpportunityStage>(Stage, out var stage) ? stage : null;
@@ -52,6 +58,7 @@
         var slice = await Sales.Api.Sales.Opportunities.GetAsync(
             request =>
             {
+                request.QueryParameters.Search = Search;
                 request.QueryParameters.Stage = SelectedStage;
                 request.QueryParameters.Page = page;
             },

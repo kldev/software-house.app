@@ -374,6 +374,21 @@ dialog.dialog {
   }
 }
 
+.search-field {
+  position: relative;
+
+  & svg {
+    position: absolute;
+    top: 50%;
+    left: 0.75rem;
+    translate: 0 -50%;
+    pointer-events: none;
+  }
+  & .input {
+    padding-left: 2.25rem;
+  }
+}
+
 /* A field that suggests: the list is as wide as the field and scrolls by itself. */
 .suggest {
   position: relative;

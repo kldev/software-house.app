@@ -1,0 +1,26 @@
+@typeparam TValue where TValue : struct, Enum
+@inject NavigationManager Navigation
+@* Like FilterTabs, for more values than fit in a row of tabs. *@
+<select class="input mb-4 w-full sm:w-52" aria-label="@Label" @bind:get="@(Selected?.ToString() ?? "")" @bind:set="value => Navigation.NavigateTo(Navigation.With(Parameter, value))">
+    <option value="">@All</option>
+    @foreach (var value in Enum.GetValues<TValue>())
+    {
+        <option value="@value">@Format.Words(value)</option>
+    }
+</select>
+
+@code {
+    [Parameter, EditorRequired]
+    public string Label { get; set; } = "";
+
+    /// <summary>What no filter is called.</summary>
+    [Parameter, EditorRequired]
+    public string All { get; set; } = "";
+
+    /// <summary>The name of the query parameter.</summary>
+    [Parameter, EditorRequired]
+    public string Parameter { get; set; } = "";
+
+    [Parameter, EditorRequired]
+    public TValue? Selected { get; set; }
+}

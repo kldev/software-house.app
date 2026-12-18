@@ -13,7 +13,11 @@
         </AuthorizeView>
     </Actions>
 </PageHeader>
-<SliceTable TRow="ClientListItem" Load="LoadAsync" Empty="No clients yet.">
+<div class="flex flex-wrap gap-x-3">
+    <SearchField Label="Name or tax ID" Value="@Search" />
+    <FilterSelect TValue="Industry" Label="Industry" All="All industries" Parameter="industry" Selected="SelectedIndustry" />
+</div>
+<SliceTable TRow="ClientListItem" Load="LoadAsync" Filter="(Search, SelectedIndustry)" Empty="@(Search is null && SelectedIndustry is null ? "No clients yet." : "No clients match.")">
     <Head>
         <th>Client</th>
         <th>Industry</th>
@@ -37,9 +41,25 @@
 @code {
     private bool _registering;
 
+    [SupplyParameterFromQuery]
+    private string? Search { get; set; }
+
+    [SupplyParameterFromQuery]
+    private string? Industry { get; set; }
+
+    private Industry? SelectedIndustry => Enum.TryParse<Industry>(Industry, out var industry) ? industry : null;
+
     private async Task<Slice<ClientListItem>> LoadAsync(int page, CancellationToken ct)
     {
-        var slice = await Sales.Api.Sales.Clients.GetAsync(request => request.QueryParameters.Page = page, ct);
+        var slice = await Sales.Api.Sales.Clients.GetAsync(
+            request =>
+            {
+                request.QueryParameters.Search = Search;
+                request.QueryParameters.Industry = SelectedIndustry;
+                request.QueryParameters.Page = page;
+            },
+            ct
+        );
         return Slice<ClientListItem>.Of(slice?.Content, slice?.HasMore);
     }
 }

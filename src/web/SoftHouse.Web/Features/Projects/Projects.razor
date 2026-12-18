@@ -3,7 +3,7 @@
 @inject OperationsClient Operations
 <PageTitle>Projects · SoftHouse</PageTitle>
 <PageHeader Section="Delivery" Title="Projects" Description="Every won opportunity becomes one, the last sold first. Used hours are the approved ones." />
-<FilterTabs TValue="ProjectStatus" Label="Status" Path="projects" Parameter="status" Selected="SelectedStatus" />
+<FilterTabs TValue="ProjectStatus" Label="Status" Parameter="status" Selected="SelectedStatus" />
 <SliceTable TRow="ProjectListItem" Load="LoadAsync" Filter="SelectedStatus" Empty="No projects with this status.">
     <Head>
         <th>Project</th>

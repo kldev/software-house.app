@@ -1,0 +1,54 @@
+@implements IDisposable
+@inject NavigationManager Navigation
+@* What is looked for in a list, kept in the address like the other filters. Typing replaces the address, so Back leaves
+   the list instead of taking the letters away one by one. *@
+<div class="search-field mb-4 w-full sm:w-72">
+    <Icon Name="search" Class="size-4 text-muted" />
+    <input type="search" class="input" aria-label="@Label" placeholder="@Label" maxlength="200" autocomplete="off" spellcheck="false"
+           @bind:event="oninput" @bind:get="_text" @bind:set="TypeAsync" />
+</div>
+
+@code {
+    /// <summary>Milliseconds without a new letter before the list is read again.</summary>
+    private const int Pause = 300;
+
+    private string _text = "";
+    private string _inAddress = "";
+    private int _run;
+
+    /// <summary>What it looks for and where.</summary>
+    [Parameter, EditorRequired]
+    public string Label { get; set; } = "";
+
+    /// <summary>The name of the query parameter.</summary>
+    [Parameter]
+    public string Parameter { get; set; } = "search";
+
+    [Parameter, EditorRequired]
+    public string? Value { get; set; }
+
+    // Or it would put the text in the address of the page opened next.
+    public void Dispose() => _run++;
+
+    protected override void OnParametersSet()
+    {
+        var value = Value ?? "";
+        if (value == _inAddress)
+            return;
+        // Not from here: Back, or a link.
+        _run++;
+        _inAddress = _text = value;
+    }
+
+    private async Task TypeAsync(string? text)
+    {
+        _text = text ?? "";
+        var run = ++_run;
+        await Task.Delay(Pause);
+        var wanted = string.IsNullOrWhiteSpace(_text) ? "" : _text;
+        if (run != _run || wanted == _inAddress)
+            return;
+        _inAddress = wanted;
+        Navigation.NavigateTo(Navigation.With(Parameter, wanted), replace: true);
+    }
+}
