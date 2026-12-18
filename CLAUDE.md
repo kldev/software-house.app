@@ -1,7 +1,7 @@
 # softhouse
 
-Backend of a fictional software house: two modular monoliths (`Sales.Api`, `Operations.Api`) behind a YARP gateway,
-on .NET 11, Marten, Wolverine, PostgreSQL and RabbitMQ.
+Backend of a fictional software house: two modular monoliths (`Sales.Api`, `Operations.Api`) behind a YARP gateway
+and a Blazor front end, on .NET 11, Marten, Wolverine, PostgreSQL and RabbitMQ.
 
 ## How we work
 
@@ -45,6 +45,7 @@ Two levels only: a folder in `src/`, and the projects right in it. A service has
 | `sales-service/` | `Sales.Api`, the Sales module, its contracts, seed and tests |
 | `operations-service/` | `Operations.Api`, the Delivery and Timesheets modules, their contracts, seed and tests |
 | `gateway/` | the YARP gateway and its tests |
+| `web/` | `SoftHouse.Web` (Blazor), `SoftHouse.ApiClient` (written by Kiota) and the tests |
 | `shared-kernel/` | `SharedKernel`: what every module may use |
 | `platform/` | what hosts are built on or started with: `Hosting`, `Observability`, `DbMigrator`, `AppHost`, `Seed` |
 | `tests/` | only tests of several services together, and what all integration tests share |
@@ -56,13 +57,23 @@ A new service is a new `<name>-service/` folder in `src/`.
 - `aspire run` - everything in one dashboard; or `infrastructure/start.sh` - databases and broker in docker compose,
   hosts with `dotnet run`.
 - `aspire publish -o artifacts/production` - the production `docker-compose.yaml` and its `.env`, made from the AppHost
-  and `ProductionCompose.cs`; never edit the result by hand. It builds no images: build the four `Dockerfile.*` and put
+  and `ProductionCompose.cs`; never edit the result by hand. It builds no images: build the five `Dockerfile.*` and put
   their names in `.env`, with the passwords. Publishing again keeps what `.env` already has.
 - Demo data for both hosts: `POST /api/sales/demo-data` through the gateway, as `mia` (a sales manager). Once per
   database, and only where `Seed:Enabled` is true (Development).
 - `*.Domain.Tests` need no Docker; `IntegrationTests.*` start their own containers.
 - A host test signs in with `fixture.Host.CreateClientFor(TestUser.With(Roles.Sales))` and waits for anything
   asynchronous with `Eventually.AssertAsync`, never with a fixed delay.
+
+## Web
+
+- Pages use the generated clients and their models; no models of our own for the same data. After a change of an API:
+  `src/web/SoftHouse.ApiClient/generate.sh --fetch` with the gateway running. Never edit `Generated/`.
+- A component that calls the API derives from `ApiComponent` and wraps every call in `CallAsync`: it shows refusals and
+  handles an ended session. Roles only decide what is shown; the API decides what is allowed.
+- Times go through `AppClock`, both ways. Days and times are picked with `DateField` and `DateTimeField`.
+- After using a new CSS class: `npm run css` in `src/web/SoftHouse.Web`; after a new icon (`scripts/assets.mjs`):
+  `npm run assets`. The results in `wwwroot/` are committed, so running and building need no Node.
 
 ## Reading the code
 
@@ -73,7 +84,8 @@ the files. It does not see calls from Wolverine's generated code, so "unused" th
 ## Rules of the structure
 
 - A module references only `SharedKernel` and `*.Contracts`; never another module, a host or `Hosting`.
-- The gateway references only `SoftHouse.Observability`.
+- The gateway references only `SoftHouse.Observability`; the web only that and `SoftHouse.ApiClient`. The web calls
+  nothing but the gateway.
 - The hosts never call each other over HTTP: between them there are only events on RabbitMQ.
 - `SoftHouse.Sales.Seed` and `SoftHouse.Operations.Seed` each know only their host's modules and invoke only their
   commands, never write to the store. The story passes from one to the other as a message (`SoftHouse.Seed`).
