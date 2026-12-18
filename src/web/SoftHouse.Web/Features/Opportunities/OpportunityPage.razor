@@ -1,0 +1,169 @@
+@page "/opportunities/{Id:guid}"
+@inherits ApiComponent
+@inject AppClock Clock
+@inject SalesClient Sales
+<PageTitle>@(_deal?.Title ?? "Opportunity") · SoftHouse</PageTitle>
+@if (_deal is null)
+{
+    <PageHeader Section="Opportunity" Title="@(Errors.Count > 0 ? "Not available" : "Loading…")" />
+    <ErrorList Messages="Errors" />
+}
+else
+{
+    <PageHeader Section="Opportunity" Title="@(_deal.Title ?? "Untitled")" Description="@($"{_deal.Client?.Name} · {Format.Words(_deal.ServiceKind)}")">
+        <Actions><StatusChip Value="_deal.Stage" /></Actions>
+    </PageHeader>
+    <ErrorList Messages="Errors" />
+    <div class="grid items-start gap-5 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+        <div class="space-y-5">
+            <Card Title="Offers" Description="Every change is a new version; the earlier ones stay.">
+                @foreach (var offer in (_deal.Offers ?? []).OrderByDescending(offer => offer.Version))
+                {
+                    <div @key="offer.Version" class="border-t border-border py-4 first-of-type:border-0 first-of-type:pt-0 last:pb-0">
+                        <div class="mb-2 flex flex-wrap items-center gap-2 text-sm">
+                            <strong class="font-medium">Version @offer.Version</strong>
+                            <span class="text-muted">@Format.Words(offer.PricingModel)</span>
+                            @if (offer.Version == _deal.AcceptedOfferVersion)
+                            {
+                                <span class="status-chip status-chip--good">Accepted</span>
+                            }
+                            <span class="ml-auto font-mono">@Format.Money(offer.Total, offer.Currency)</span>
+                        </div>
+                        <table class="w-full text-sm">
+                            @foreach (var line in offer.Lines ?? [])
+                            {
+                                <tr @key="line.WorkType">
+                                    <td class="py-0.5 text-muted">@Format.Words(line.WorkType)</td>
+                                    <td class="text-right font-mono text-xs">@Format.Number(line.Hours) h</td>
+                                    <td class="w-36 text-right font-mono text-xs">@(line.HourlyRate is null ? "" : $"× {Format.Money(line.HourlyRate, offer.Currency)}")</td>
+                                </tr>
+                            }
+                        </table>
+                    </div>
+                }
+                @if (_deal.Offers is not { Count: > 0 })
+                {
+                    <p class="text-sm text-muted">No offer yet.</p>
+                }
+            </Card>
+            <Card Title="Follow-ups" Description="What the salesperson has to do, and by when.">
+                <Actions>
+                    @if (CanChange && _deal.Stage is not (OpportunityStage.Won or OpportunityStage.Lost))
+                    {
+                        <button type="button" class="button button--secondary button--sm" @onclick="() => _scheduling = true"><Icon Name="calendar-clock" />Plan a follow-up</button>
+                    }
+                </Actions>
+                <ChildContent>
+                    <ul class="divide-y divide-border">
+                        @foreach (var followUp in (_deal.FollowUps ?? []).OrderBy(followUp => followUp.CompletedAt is not null).ThenBy(followUp => followUp.DueAt))
+                        {
+                            <li @key="followUp.Id" class="flex items-start gap-3 py-3">
+                                <span class="grid size-8 shrink-0 place-items-center rounded-md bg-surface-secondary"><Icon Name="@KindIcon(followUp.Kind)" /></span>
+                                <div class="min-w-0 flex-1 text-sm">
+                                    <p>@followUp.Note</p>
+                                    <p class="mt-0.5 text-xs @(IsLate(followUp) ? "text-danger" : "text-muted")">
+                                        @Format.Words(followUp.Kind) · @(followUp.DueAt is { } due ? Format.Time(Clock.ToLocal(due)) : "")@(IsLate(followUp) ? " · late" : "") · @(followUp.ScheduledBy?.DisplayName ?? "planned by the system")
+                                    </p>
+                                </div>
+                                @if (followUp.CompletedAt is not null)
+                                {
+                                    <span class="status-chip status-chip--quiet">Done</span>
+                                }
+                                else if (CanChange)
+                                {
+                                    <button type="button" class="button button--ghost button--sm" disabled="@_completing" @onclick="() => CompleteAsync(followUp)"><Icon Name="check" />Done</button>
+                                }
+                            </li>
+                        }
+                    </ul>
+                    @if (_deal.FollowUps is not { Count: > 0 })
+                    {
+                        <p class="text-sm text-muted">Nothing planned.</p>
+                    }
+                </ChildContent>
+            </Card>
+        </div>
+        <Card Title="About">
+            <dl class="facts">
+                <dt>Salesperson</dt>
+                <dd>@_deal.Salesperson?.DisplayName</dd>
+                <dt>Estimated value</dt>
+                <dd class="font-mono">@Format.Money(_deal.EstimatedValue, _deal.Currency)</dd>
+                <dt>Planned start</dt>
+                <dd>@(_deal.PlannedStart is { } start ? Format.Day(new DateOnly(start.Year, start.Month, start.Day)) : "Not known")</dd>
+                <dt>Opened</dt>
+                <dd>@(_deal.OpenedAt is { } opened ? Format.Day(Clock.ToLocal(opened)) : "")</dd>
+                @if (_deal.ClosedAt is { } closed)
+                {
+                    <dt>Closed</dt>
+                    <dd>@Format.Day(Clock.ToLocal(closed))</dd>
+                }
+                @if (_deal.LostReason is not null)
+                {
+                    <dt>Why lost</dt>
+                    <dd>@_deal.LostReason</dd>
+                }
+            </dl>
+        </Card>
+    </div>
+    @if (_scheduling)
+    {
+        <ScheduleFollowUpDialog OpportunityId="Id" OnClose="() => _scheduling = false" OnScheduled="ScheduledAsync" />
+    }
+}
+
+@code {
+    private OpportunityDetails? _deal;
+    private Person? _person;
+    private bool _scheduling;
+    private bool _completing;
+
+    [Parameter]
+    public Guid Id { get; set; }
+
+    [CascadingParameter]
+    private Task<AuthenticationState> Authentication { get; set; } = null!;
+
+    private bool CanChange => _person?.CanChangeDealOf(_deal?.Salesperson?.Id) == true;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _person = Person.From((await Authentication).User);
+        await CallAsync(ReadAsync);
+    }
+
+    private async Task ReadAsync(CancellationToken ct) => _deal = await Sales.Api.Sales.Opportunities[Id].GetAsync(cancellationToken: ct);
+
+    private async Task ScheduledAsync()
+    {
+        _scheduling = false;
+        await CallAsync(ReadAsync);
+    }
+
+    private async Task CompleteAsync(FollowUp followUp)
+    {
+        _completing = true;
+        try
+        {
+            await CallAsync(async ct =>
+            {
+                await Sales.Api.Sales.Opportunities[Id].FollowUps[followUp.Id.GetValueOrDefault()].Complete.PostAsync(cancellationToken: ct);
+                await ReadAsync(ct);
+            });
+        }
+        finally
+        {
+            _completing = false;
+        }
+    }
+
+    private bool IsLate(FollowUp followUp) => followUp is { CompletedAt: null, DueAt: { } due } && Clock.ToLocal(due) < Clock.Now;
+
+    private static string KindIcon(FollowUpKind? kind) =>
+        kind switch
+        {
+            FollowUpKind.PhoneCall => "phone",
+            FollowUpKind.Meeting => "users",
+            _ => "mail",
+        };
+}

@@ -1,0 +1,77 @@
+@inherits ApiComponent
+@inject AppClock Clock
+@inject SalesClient Sales
+<Dialog Title="Plan a follow-up" OnClose="OnClose">
+    <ErrorList Messages="Errors" />
+    <EditForm Model="_form" OnSubmit="SaveAsync" class="grid gap-4 sm:grid-cols-2">
+        <div class="field">
+            <label class="label" for="kind">How</label>
+            <InputSelect id="kind" class="input" @bind-Value="_form.Kind">
+                @foreach (var kind in Enum.GetValues<FollowUpKind>())
+                {
+                    <option value="@kind">@Format.Words(kind)</option>
+                }
+            </InputSelect>
+        </div>
+        <div class="field">
+            <label class="label" for="due">When</label>
+            <DateTimeField id="due" Placeholder="Pick a day and a time" Min="Clock.Today" @bind-Value="_form.DueAt" />
+        </div>
+        <div class="field sm:col-span-2">
+            <label class="label" for="note">What about</label>
+            <InputTextArea id="note" class="textarea" rows="3" maxlength="500" @bind-Value="_form.Note" />
+        </div>
+        <div class="flex justify-end gap-2 sm:col-span-2">
+            <button type="button" class="button button--ghost" @onclick="OnClose">Cancel</button>
+            <button type="submit" class="button button--primary" disabled="@_saving">Plan it</button>
+        </div>
+    </EditForm>
+</Dialog>
+
+@code {
+    private readonly Form _form = new();
+    private bool _saving;
+
+    [Parameter, EditorRequired]
+    public Guid OpportunityId { get; set; }
+
+    [Parameter, EditorRequired]
+    public EventCallback OnClose { get; set; }
+
+    [Parameter, EditorRequired]
+    public EventCallback OnScheduled { get; set; }
+
+    private async Task SaveAsync()
+    {
+        _saving = true;
+        try
+        {
+            var saved = await CallAsync(ct =>
+                Sales.Api.Sales.Opportunities[OpportunityId].FollowUps.PostAsync(
+                    new ScheduleFollowUpRequest
+                    {
+                        Kind = _form.Kind,
+                        DueAt = _form.DueAt is { } due ? Clock.ToInstant(due) : null,
+                        Note = _form.Note,
+                    },
+                    cancellationToken: ct
+                )
+            );
+            if (saved)
+                await OnScheduled.InvokeAsync();
+        }
+        finally
+        {
+            _saving = false;
+        }
+    }
+
+    private sealed class Form
+    {
+        public FollowUpKind Kind { get; set; } = FollowUpKind.PhoneCall;
+
+        public DateTime? DueAt { get; set; }
+
+        public string? Note { get; set; }
+    }
+}

@@ -23,17 +23,19 @@ public abstract class ApiComponent : ComponentBase, IDisposable
         GC.SuppressFinalize(this);
     }
 
-    protected async Task CallAsync(Func<CancellationToken, Task> call)
+    /// <summary>True when the call went through.</summary>
+    protected async Task<bool> CallAsync(Func<CancellationToken, Task> call)
     {
         var gone = _gone.Token;
         Errors = [];
         try
         {
             await call(gone);
+            return true;
         }
         catch (Exception) when (gone.IsCancellationRequested)
         {
-            // Nobody is left to show it to.
+            return false;
         }
         catch (Exception exception) when (ApiErrors.IsSignedOut(exception))
         {
@@ -42,10 +44,12 @@ public abstract class ApiComponent : ComponentBase, IDisposable
                 $"sign-in?returnUrl={Uri.EscapeDataString(here)}",
                 forceLoad: true
             );
+            return false;
         }
         catch (Exception exception) when (ApiErrors.IsFailedCall(exception))
         {
             Errors = ApiErrors.Describe(exception);
+            return false;
         }
     }
 }

@@ -11,7 +11,7 @@ public sealed record Person(Guid Id, string Name, IReadOnlyList<string> Roles)
     private const string SalesManager = "SalesManager";
     private const string ProjectManager = "ProjectManager";
 
-    private bool SellsDeals => Roles.Contains(Sales) || Roles.Contains(SalesManager);
+    public bool SellsDeals => Roles.Contains(Sales) || Roles.Contains(SalesManager);
 
     public bool SeesBudgets => Roles.Contains(ProjectManager) || Roles.Contains(SalesManager);
 

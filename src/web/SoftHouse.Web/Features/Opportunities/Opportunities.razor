@@ -1,0 +1,62 @@
+@page "/opportunities"
+@inject AppClock Clock
+@inject NavigationManager Navigation
+@inject SalesClient Sales
+<PageTitle>Opportunities · SoftHouse</PageTitle>
+<PageHeader Section="Sales" Title="Opportunities" Description="What we may sell, the last opened first.">
+    <Actions>
+        <AuthorizeView>
+            @if (Person.From(context.User).SellsDeals)
+            {
+                <button type="button" class="button button--primary" @onclick="() => _opening = true"><Icon Name="plus" />New opportunity</button>
+            }
+        </AuthorizeView>
+    </Actions>
+</PageHeader>
+<FilterTabs TValue="OpportunityStage" Label="Stage" Path="opportunities" Parameter="stage" Selected="SelectedStage" />
+<SliceTable TRow="OpportunityListItem" Load="LoadAsync" Filter="SelectedStage" Empty="No opportunities at this stage.">
+    <Head>
+        <th>Opportunity</th>
+        <th>Client</th>
+        <th>Stage</th>
+        <th>Salesperson</th>
+        <th>Opened</th>
+        <th class="text-right">Estimated value</th>
+    </Head>
+    <Row>
+        <tr @key="context.Id">
+            <td><a class="font-medium hover:underline" href="@($"opportunities/{context.Id}")">@(context.Title ?? "Untitled")</a></td>
+            <td>@context.Client?.Name</td>
+            <td><StatusChip Value="context.Stage" /></td>
+            <td>@context.Salesperson?.DisplayName</td>
+            <td class="font-mono text-xs">@(context.OpenedAt is { } opened ? Format.Day(Clock.ToLocal(opened)) : "")</td>
+            <td class="text-right font-mono text-xs">@Format.Money(context.EstimatedValue, context.Currency)</td>
+        </tr>
+    </Row>
+</SliceTable>
+@if (_opening)
+{
+    <OpenOpportunityDialog OnClose="() => _opening = false" OnOpened="@(id => Navigation.NavigateTo($"opportunities/{id}"))" />
+}
+
+@code {
+    private bool _opening;
+
+    [SupplyParameterFromQuery]
+    private string? Stage { get; set; }
+
+    private OpportunityStage? SelectedStage => Enum.TryParse<OpportunityStage>(Stage, out var stage) ? stage : null;
+
+    private async Task<Slice<OpportunityListItem>> LoadAsync(int page, CancellationToken ct)
+    {
+        var slice = await Sales.Api.Sales.Opportunities.GetAsync(
+            request =>
+            {
+                request.QueryParameters.Stage = SelectedStage;
+                request.QueryParameters.Page = page;
+            },
+            ct
+        );
+        return Slice<OpportunityListItem>.Of(slice?.Content, slice?.HasMore);
+    }
+}

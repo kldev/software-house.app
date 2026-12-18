@@ -1,0 +1,114 @@
+@using Microsoft.Kiota.Abstractions
+@inherits ApiComponent
+@inject AppClock Clock
+@inject SalesClient Sales
+<Dialog Title="New opportunity" Description="It starts as a lead and is yours." OnClose="OnClose">
+    <ErrorList Messages="Errors" />
+    <EditForm Model="_form" OnSubmit="SaveAsync" class="grid gap-4 sm:grid-cols-2">
+        <div class="field sm:col-span-2">
+            <label class="label" for="title">What we would sell</label>
+            <InputText id="title" class="input" maxlength="200" @bind-Value="_form.Title" />
+        </div>
+        <div class="field">
+            <label class="label" for="client">Client</label>
+            <InputSelect id="client" class="input" @bind-Value="_form.ClientId">
+                <option value="">Choose</option>
+                @foreach (var client in _clients)
+                {
+                    <option value="@client.Id">@client.Name</option>
+                }
+            </InputSelect>
+        </div>
+        <div class="field">
+            <label class="label" for="service">Service</label>
+            <InputSelect id="service" class="input" @bind-Value="_form.Service">
+                <option value="">Choose</option>
+                @foreach (var service in Enum.GetValues<ServiceKind>())
+                {
+                    <option value="@service">@Format.Words(service)</option>
+                }
+            </InputSelect>
+        </div>
+        <div class="field">
+            <label class="label" for="value">Estimated value</label>
+            <div class="flex gap-2">
+                <InputNumber id="value" class="input min-w-0 flex-1 font-mono" @bind-Value="_form.Value" />
+                <InputSelect aria-label="Currency" class="input w-24" @bind-Value="_form.Currency">
+                    @foreach (var currency in Enum.GetValues<Currency>())
+                    {
+                        <option value="@currency">@currency</option>
+                    }
+                </InputSelect>
+            </div>
+        </div>
+        <div class="field">
+            <label class="label" for="start">Planned start</label>
+            <DateField id="start" Placeholder="Not known yet" Min="Clock.Today" @bind-Value="_form.Start" />
+        </div>
+        <div class="flex justify-end gap-2 sm:col-span-2">
+            <button type="button" class="button button--ghost" @onclick="OnClose">Cancel</button>
+            <button type="submit" class="button button--primary" disabled="@_saving">Open it</button>
+        </div>
+    </EditForm>
+</Dialog>
+
+@code {
+    private readonly Form _form = new();
+    private IReadOnlyList<ClientListItem> _clients = [];
+    private bool _saving;
+
+    [Parameter, EditorRequired]
+    public EventCallback OnClose { get; set; }
+
+    [Parameter, EditorRequired]
+    public EventCallback<Guid> OnOpened { get; set; }
+
+    protected override Task OnInitializedAsync() =>
+        CallAsync(async ct =>
+            _clients = (await Sales.Api.Sales.Clients.GetAsync(request => request.QueryParameters.Size = 200, ct))?.Content ?? []
+        );
+
+    private async Task SaveAsync()
+    {
+        _saving = true;
+        try
+        {
+            OpportunityOpened? opened = null;
+            await CallAsync(async ct =>
+                opened = await Sales.Api.Sales.Opportunities.PostAsync(
+                    new OpenOpportunityRequest
+                    {
+                        Title = _form.Title,
+                        ClientId = _form.ClientId ?? Guid.Empty,
+                        ServiceKind = _form.Service,
+                        EstimatedValue = _form.Value,
+                        Currency = _form.Currency,
+                        PlannedStart = _form.Start is { } start ? new Date(start.Year, start.Month, start.Day) : null,
+                    },
+                    cancellationToken: ct
+                )
+            );
+            if (opened?.OpportunityId is { } id)
+                await OnOpened.InvokeAsync(id);
+        }
+        finally
+        {
+            _saving = false;
+        }
+    }
+
+    private sealed class Form
+    {
+        public string? Title { get; set; }
+
+        public Guid? ClientId { get; set; }
+
+        public ServiceKind? Service { get; set; }
+
+        public decimal? Value { get; set; }
+
+        public Currency Currency { get; set; } = Currency.PLN;
+
+        public DateOnly? Start { get; set; }
+    }
+}
