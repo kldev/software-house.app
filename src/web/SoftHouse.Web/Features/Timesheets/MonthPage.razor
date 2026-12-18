@@ -3,15 +3,16 @@
 @attribute [Authorize(Roles = "Developer,ProjectManager")]
 @inherits ApiComponent
 @inject AppClock Clock
+@inject IJSRuntime Js
 @inject OperationsClient Operations
 <PageTitle>@Format.Month(_month) · SoftHouse</PageTitle>
 <PageHeader Section="My work" Title="@Format.Month(_month)" Description="Choose a day to write down what you did. Closed squares are days you are not on the team, or days to come.">
     <Actions>
         <div class="flex gap-1">
-            <a class="button button--secondary button--icon-only" href="@Address(_month.AddMonths(-1))" aria-label="Previous month"><Icon Name="chevron-left" /></a>
+            <a class="button button--secondary button--icon-only" href="@Address(_month.AddMonths(-1))" aria-label="Previous month" title="Previous month"><Icon Name="chevron-left" /></a>
             @if (_month < ThisMonth)
             {
-                <a class="button button--secondary button--icon-only" href="@Address(_month.AddMonths(1))" aria-label="Next month"><Icon Name="chevron-right" /></a>
+                <a class="button button--secondary button--icon-only" href="@Address(_month.AddMonths(1))" aria-label="Next month" title="Next month"><Icon Name="chevron-right" /></a>
                 <a class="button button--secondary" href="month">This month</a>
             }
         </div>
@@ -61,7 +62,7 @@ else
     }
     @if (_sheet.Rows.Count == 0)
     {
-        <p class="rounded-lg border border-border bg-surface p-10 text-center text-sm text-muted">You were not on the team of any project this month.</p>
+        <p class="rounded-lg border border-border-strong bg-surface p-10 text-center text-sm text-muted">You were not on the team of any project this month.</p>
     }
     else
     {
@@ -70,7 +71,7 @@ else
                 <th class="hours__row" scope="col">Project</th>
                 @foreach (var day in _sheet.Days)
                 {
-                    <th scope="col" class="@DayClass(day)"><span class="block">@Format.Weekday(day)</span>@day.Day</th>
+                    <th scope="col" class="@DayClass(day)" aria-current="@(day == Clock.Today ? "date" : null)"><span class="block">@Format.Weekday(day)</span>@day.Day</th>
                 }
                 <th scope="col" class="hours__sum">Sum</th>
             </Head>
@@ -125,6 +126,7 @@ else
 
 @code {
     private DateOnly _month;
+    private DateOnly _shown;
     private MonthSheet? _sheet;
     private Cell? _cell;
     private bool _sending;
@@ -149,6 +151,23 @@ else
         _sending = false;
         _correcting = false;
         await CallAsync(ReadAsync);
+    }
+
+    // The month is wider than a phone and most laptops: it opens where the work is.
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_sheet is null || _shown == _month)
+            return;
+        _shown = _month;
+        try
+        {
+            await using var module = await Js.InvokeAsync<IJSObjectReference>("import", $"./{Assets["Features/Timesheets/MonthPage.razor.js"]}");
+            await module.InvokeVoidAsync("showToday");
+        }
+        catch (JSDisconnectedException)
+        {
+            // The browser is gone.
+        }
     }
 
     private async Task ReadAsync(CancellationToken ct)

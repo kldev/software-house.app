@@ -17,20 +17,20 @@
                 <div class="px-3 pt-4 pb-7"><BrandMark /></div>
                 <MenuNav Person="person" />
                 <div class="mt-auto border-t border-white/10 px-3 py-3">
-                    <p class="eyebrow text-ink-foreground/50">Today · week @week</p>
+                    <p class="eyebrow text-ink-foreground/70">Today · week @week</p>
                     <p class="mt-1 text-sm text-white">@Format.Day(Clock.Today)</p>
                 </div>
             </aside>
             <div class="flex min-w-0 flex-1 flex-col">
                 <header class="flex h-14 shrink-0 items-center gap-3 border-b border-border px-4 sm:px-8">
-                    <button type="button" class="button button--ghost button--icon-only lg:hidden" aria-label="Open the menu" popovertarget="main-menu">
+                    <button type="button" class="button button--ghost button--icon-only lg:hidden" aria-label="Open the menu" title="Open the menu" popovertarget="main-menu">
                         <Icon Name="menu" />
                     </button>
                     @if (place is not null)
                     {
                         <p class="text-sm text-muted">@place.Section / <span class="text-foreground">@place.Label</span></p>
                     }
-                    <p class="ml-auto hidden items-center gap-2 rounded-full border border-border bg-surface px-3 py-1 text-xs sm:flex">
+                    <p class="ml-auto hidden items-center gap-2 rounded-full border border-border-strong bg-surface px-3 py-1 text-xs sm:flex">
                         <span class="size-2 rounded-full bg-signal" aria-hidden="true"></span>
                         Today <strong class="font-medium">@Format.Day(Clock.Today)</strong> · week @week
                     </p>
@@ -62,9 +62,13 @@
                 </main>
             </div>
         </div>
-        @* A link in it opens its page inside this one, so the menu has to be closed by hand. *@
-        <div id="main-menu" popover class="menu-drawer" onclick="if (event.target.closest('a')) this.hidePopover()">
-            <div class="px-3 pt-4 pb-7"><BrandMark /></div>
+        @* A link in it opens its page inside this one, so the menu has to be closed by hand. Esc and a click beside it close
+           it too. The focus goes to its first button, and back to the one that opened it. *@
+        <div id="main-menu" popover class="menu-drawer" role="dialog" aria-label="Menu" onclick="if (event.target.closest('a')) this.hidePopover()">
+            <div class="flex items-start justify-between px-3 pt-4 pb-7">
+                <BrandMark />
+                <button type="button" class="grid size-10 cursor-pointer place-items-center rounded-md hover:bg-white/10" aria-label="Close the menu" title="Close the menu" popovertarget="main-menu" popovertargetaction="hide" autofocus><Icon Name="x" /></button>
+            </div>
             <MenuNav Person="person" />
         </div>
     </Authorized>

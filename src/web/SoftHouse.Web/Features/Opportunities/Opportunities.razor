@@ -17,14 +17,14 @@
     <SearchField Label="Title or client" Value="@Search" />
     <FilterTabs TValue="OpportunityStage" Label="Stage" Parameter="stage" Selected="SelectedStage" />
 </div>
-<SliceTable TRow="OpportunityListItem" Load="LoadAsync" Filter="(Search, SelectedStage)" Empty="@(Search is not null ? "No opportunities match." : SelectedStage is null ? "No opportunities yet." : "No opportunities at this stage.")">
+<SliceTable TRow="OpportunityListItem" Load="LoadAsync" Filter="(Search, SelectedStage)" Empty="@(Search is not null ? "No opportunities match." : SelectedStage is null ? "No opportunities yet." : "No opportunities at this stage.")" Reset="@(Search is null && SelectedStage is null ? null : "opportunities")">
     <Head>
         <th>Opportunity</th>
         <th>Client</th>
         <th>Stage</th>
         <th>Salesperson</th>
         <th>Opened</th>
-        <th class="num">Estimated value</th>
+        <th class="money">Estimated value</th>
     </Head>
     <Row>
         <tr @key="context.Id">
@@ -33,7 +33,7 @@
             <td><StatusChip Value="context.Stage" /></td>
             <td>@context.Salesperson?.DisplayName</td>
             <td class="day">@(context.OpenedAt is { } opened ? Format.Day(Clock.ToLocal(opened)) : "")</td>
-            <td class="num">@Format.Money(context.EstimatedValue, context.Currency)</td>
+            <td class="money">@Format.Money(context.EstimatedValue, context.Currency)</td>
         </tr>
     </Row>
 </SliceTable>

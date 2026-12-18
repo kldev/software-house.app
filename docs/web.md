@@ -168,8 +168,11 @@ the patterns:
 - **Styles** are Tailwind CSS with the styles of HeroUI. The components themselves are ours, in Razor.
 - **The results are in git** (`wwwroot/app.css`, icons, fonts), so running and building need no Node. After using a new
   CSS class run `npm run css` in `src/web/SoftHouse.Web`, after adding an icon `npm run assets`.
-- **JavaScript is small** and only for what the server cannot do: opening a native `<dialog>`, and moving through
-  suggestions with the keyboard.
+- **JavaScript is small** and only for what the server cannot do: opening a native `<dialog>`, moving through
+  suggestions with the keyboard, and scrolling a month to today.
+- **Two ambers and two lines.** `signal` is decoration on paper and the focus on navy; `signal-strong` is the focus and
+  marks with a meaning on paper. `border` divides what is inside a card; `border-strong` is the edge of cards, tables and
+  fields, with a contrast of 3:1.
 
 ## Recipes
 

@@ -2,7 +2,7 @@
     @foreach (var section in Menu.For(Person).GroupBy(item => item.Section))
     {
         <div>
-            <p class="eyebrow mb-2 px-2 text-ink-foreground/50">@section.Key</p>
+            <p class="eyebrow mb-2 px-2 text-ink-foreground/70">@section.Key</p>
             @foreach (var item in section)
             {
                 <NavLink class="menu-link" ActiveClass="menu-link--active" href="@item.Href" Match="@(item.Href == "" ? NavLinkMatch.All : NavLinkMatch.Prefix)">

@@ -11,7 +11,7 @@
 else
 {
     <PageHeader Section="Opportunity" Title="@(_deal.Title ?? "Untitled")" Description="@($"{_deal.Client?.Name} · {Format.Words(_deal.ServiceKind)}")">
-        <Actions><StatusChip Value="_deal.Stage" /></Actions>
+        <Summary><StatusChip Value="_deal.Stage" /></Summary>
     </PageHeader>
     <ErrorList Messages="Errors" />
     @if (CanChange && IsOpen)

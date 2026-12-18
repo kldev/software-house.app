@@ -1,28 +1,30 @@
 @inherits ApiComponent
 @inject SalesClient Sales
 @* Where an open deal is, and where it can go: any open stage at once, the two final ones after a question. *@
-<section class="mb-5 rounded-lg border border-border bg-surface p-3" aria-label="Stage">
+<section class="mb-5 rounded-lg border border-border-strong bg-surface p-3" aria-label="Stage">
     <ErrorList Messages="Errors" />
     <div class="flex flex-wrap items-center gap-3">
         <div class="funnel" role="group" aria-label="Move to a stage">
+            @* Told apart by the mark too, not only by the color: passed, here, ahead. *@
             @foreach (var stage in OpenStages)
             {
-                <button @key="stage" type="button" class="funnel__step" aria-current="@(stage == Deal.Stage ? "step" : null)" disabled="@(_moving || stage == Deal.Stage)" @onclick="() => MoveAsync(stage)">@Format.Words(stage)</button>
+                var passed = stage < Deal.Stage;
+                <button @key="stage" type="button" class="funnel__step" data-passed="@passed" aria-current="@(stage == Deal.Stage ? "step" : null)" disabled="@(_moving || stage == Deal.Stage)" @onclick="() => MoveAsync(stage)"><Icon Name="@(passed ? "check" : stage == Deal.Stage ? "circle-dot" : "circle")" Class="size-3.5" />@Format.Words(stage)</button>
             }
         </div>
-        <div class="ml-auto flex flex-wrap items-center gap-2">
+        <div class="flex w-full flex-wrap items-center justify-end gap-2 border-t border-border pt-3 xl:ml-auto xl:w-auto xl:border-t-0 xl:border-l xl:pt-0 xl:pl-4">
             @if (Deal.AcceptedOfferVersion is null)
             {
                 <span class="text-xs text-muted">Winning needs an accepted offer</span>
             }
-            <button type="button" class="button button--ghost button--sm" @onclick="() => _losing = true">Lost</button>
+            <button type="button" class="button button--secondary button--sm" @onclick="() => _losing = true">Lost</button>
             <button type="button" class="button button--primary button--sm" disabled="@(Deal.AcceptedOfferVersion is null)" @onclick="() => _winning = true"><Icon Name="handshake" />Won</button>
         </div>
     </div>
 </section>
 @if (_losing)
 {
-    <ReasonDialog Title="Close as lost" Description="This is final: a new chance with this client is a new opportunity." Label="Why the client did not buy" Confirm="Close as lost"
+    <ReasonDialog Title="Close as lost" Description="This is final: a new chance with this client is a new opportunity." Label="Why the client did not buy" Confirm="Close as lost" Destroys
                   Call="(reason, ct) => Sales.Api.Sales.Opportunities[Id].Lose.PostAsync(new LoseOpportunityRequest { Reason = reason }, cancellationToken: ct)" OnClose="ClosedAsync" />
 }
 @if (_winning)

@@ -2,7 +2,7 @@
 @inherits ApiComponent
 @* A table that reads its rows page by page. Another Filter starts it again. *@
 <ErrorList Messages="Errors" />
-<Table Head="Head" Busy="_loading" Empty="@(_rows.Count > 0 ? null : _loading ? "Loading…" : Errors.Count > 0 ? "Nothing to show." : Empty)">
+<Table Head="Head" Class="@Class" Busy="_loading" Empty="@Message" Reset="@(!_loading && Errors.Count == 0 ? Reset : null)">
     @foreach (var row in _rows)
     {
         @Row(row)
@@ -10,7 +10,7 @@
 </Table>
 @if (_hasMore || Errors.Count > 0)
 {
-    <button type="button" class="button button--secondary mt-4" disabled="@_loading" @onclick="NextAsync">@(Errors.Count > 0 ? "Try again" : "Show more")</button>
+    <button type="button" class="button button--secondary mt-4" disabled="@_loading" @onclick="NextAsync">@(_loading ? "Loading…" : Errors.Count > 0 ? "Try again" : "Show more")</button>
 }
 
 @code {
@@ -38,6 +38,19 @@
 
     [Parameter]
     public string Empty { get; set; } = "Nothing here yet.";
+
+    /// <summary>The address without filters, when some are set.</summary>
+    [Parameter]
+    public string? Reset { get; set; }
+
+    [Parameter]
+    public string Class { get; set; } = "data-table";
+
+    private string? Message =>
+        _rows.Count > 0 ? null
+        : _loading ? "Loading…"
+        : Errors.Count > 0 ? "The list could not be read."
+        : Empty;
 
     protected override async Task OnParametersSetAsync()
     {

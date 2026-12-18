@@ -44,7 +44,7 @@ else
                                 <td>
                                     <div class="flex justify-end gap-1">
                                         <button type="button" class="button button--ghost button--sm" aria-label="Change @person.Name" @onclick="() => _changing = person">Change</button>
-                                        <button type="button" class="button button--ghost button--sm button--icon-only" aria-label="Remove @person.Name" @onclick="() => _removing = person"><Icon Name="trash-2" /></button>
+                                        <button type="button" class="button button--ghost button--sm button--icon-only" aria-label="Remove @person.Name" title="Remove @person.Name" @onclick="() => _removing = person"><Icon Name="trash-2" /></button>
                                     </div>
                                 </td>
                             </tr>
@@ -74,7 +74,7 @@ else
     }
     @if (_removing is { } leaving)
     {
-        <ConfirmDialog Title="@($"Remove {leaving.Name}")" Description="The name, the address and the number are deleted. Opportunities with this person are left without a contact." Confirm="Remove"
+        <ConfirmDialog Title="@($"Remove {leaving.Name}")" Description="The name, the address and the number are deleted. Opportunities with this person are left without a contact." Confirm="Remove" Destroys
                        Call="ct => Sales.Api.Sales.Clients[Id].Contacts[leaving.Id.GetValueOrDefault()].DeleteAsync(cancellationToken: ct)" OnClose="ClosedAsync" />
     }
 }

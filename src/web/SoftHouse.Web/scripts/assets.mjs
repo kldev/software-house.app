@@ -4,7 +4,7 @@
 import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 
 const icons = [
-  "arrow-right", "building-2", "calendar", "calendar-check", "calendar-clock", "chart-column", "check", "chevron-down", "chevron-left", "chevron-right", "clock",
+  "arrow-right", "building-2", "calendar", "calendar-check", "calendar-clock", "chart-column", "check", "chevron-down", "chevron-left", "chevron-right", "circle", "circle-dot", "clock",
   "folder-kanban", "funnel", "handshake", "house", "key-round", "lock", "lock-open", "log-out", "mail", "menu", "phone", "plus", "search", "send", "table", "trash-2", "triangle-alert", "undo-2", "users", "x",
 ];
 const fonts = ["bricolage-grotesque", "geist", "geist-mono"];

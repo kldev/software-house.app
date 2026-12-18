@@ -16,7 +16,7 @@
     <SearchField Label="Name or tax ID" Value="@Search" />
     <FilterSelect TValue="Industry" Label="Industry" All="All industries" Parameter="industry" Selected="SelectedIndustry" />
 </div>
-<SliceTable TRow="ClientListItem" Load="LoadAsync" Filter="(Search, SelectedIndustry)" Empty="@(Search is null && SelectedIndustry is null ? "No clients yet." : "No clients match.")">
+<SliceTable TRow="ClientListItem" Load="LoadAsync" Filter="(Search, SelectedIndustry)" Empty="@(Search is null && SelectedIndustry is null ? "No clients yet." : "No clients match.")" Reset="@(Search is null && SelectedIndustry is null ? null : "clients")">
     <Head>
         <th>Client</th>
         <th>Industry</th>

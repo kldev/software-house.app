@@ -4,14 +4,14 @@
 <PageTitle>Projects · SoftHouse</PageTitle>
 <PageHeader Section="Delivery" Title="Projects" Description="Every won opportunity becomes one, the last sold first. Used hours are the approved ones." />
 <FilterTabs TValue="ProjectStatus" Label="Status" Parameter="status" Selected="SelectedStatus" />
-<SliceTable TRow="ProjectListItem" Load="LoadAsync" Filter="SelectedStatus" Empty="No projects with this status.">
+<SliceTable TRow="ProjectListItem" Load="LoadAsync" Filter="SelectedStatus" Empty="@(SelectedStatus is null ? "No projects yet." : "No projects with this status.")" Reset="@(SelectedStatus is null ? null : "projects")">
     <Head>
         <th>Project</th>
         <th>Client</th>
         <th>Status</th>
         <th>Manager</th>
         <th>Sold</th>
-        <th class="num">Hours</th>
+        <th class="num group-start">Hours</th>
         <th>Used</th>
     </Head>
     <Row>
@@ -21,7 +21,7 @@
             <td><StatusChip Value="context.Status" /></td>
             <td>@(context.Manager?.DisplayName ?? "nobody")</td>
             <td class="day">@(context.PlannedAt is { } sold ? Format.Day(Clock.ToLocal(sold)) : "")</td>
-            <td class="num">@Format.Number(context.UsedHours) / @Format.Number(context.BudgetHours)</td>
+            <td class="num group-start">@Format.Number(context.UsedHours) / @Format.Number(context.BudgetHours)</td>
             <td><UsedBar Percent="context.UsedPercent ?? 0" /></td>
         </tr>
     </Row>

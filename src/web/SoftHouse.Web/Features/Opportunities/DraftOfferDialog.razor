@@ -41,7 +41,7 @@
                     {
                         <InputNumber aria-label="@($"Line {number}, hourly rate")" placeholder="Rate" class="input font-mono" min="0" @bind-Value="line.HourlyRate" />
                     }
-                    <button type="button" class="button button--ghost button--icon-only col-start-3 sm:col-start-4" aria-label="@($"Remove line {number}")" disabled="@(_draft.Lines.Count == 1)" @onclick="() => _draft.Remove(line)"><Icon Name="trash-2" /></button>
+                    <button type="button" class="button button--ghost button--icon-only col-start-3 sm:col-start-4" aria-label="@($"Remove line {number}")" title="@($"Remove line {number}")" disabled="@(_draft.Lines.Count == 1)" @onclick="() => _draft.Remove(line)"><Icon Name="trash-2" /></button>
                 </div>
             }
             <div>

@@ -15,7 +15,11 @@
 else
 {
     <PageHeader Section="Project" Title="@(_project.Name ?? "")" Description="@($"{_project.Client?.Name} · {Format.Words(_project.PricingModel)}")">
-        <Actions><StatusChip Value="_project.Status" /></Actions>
+        <Summary>
+            <StatusChip Value="_project.Status" />
+            <UsedBar Percent="_project.UsedPercent ?? 0" Wide />
+            <span><strong class="font-mono font-medium">@Format.Number(_project.UsedHours) / @Format.Number(_project.BudgetHours)</strong> hours used</span>
+        </Summary>
     </PageHeader>
     <ErrorList Messages="Errors" />
     @if (_person?.ApprovesHours == true && !HasEnded)

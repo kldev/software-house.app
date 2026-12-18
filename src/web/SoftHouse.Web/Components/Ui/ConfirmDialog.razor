@@ -2,9 +2,9 @@
 @* Asks before something that cannot be taken back, and does it. *@
 <Dialog Title="@Title" Description="@Description" OnClose="OnClose">
     <ErrorList Messages="Errors" />
-    <div class="flex justify-end gap-2">
+    <div class="dialog-actions">
         <button type="button" class="button button--ghost" @onclick="OnClose">Cancel</button>
-        <button type="button" class="button button--primary" disabled="@_saving" @onclick="ConfirmAsync">@Confirm</button>
+        <button type="button" class="button @(Destroys ? "button--danger" : "button--primary")" disabled="@_saving" @onclick="ConfirmAsync">@Confirm</button>
     </div>
 </Dialog>
 
@@ -20,6 +20,10 @@
     /// <summary>What the button says.</summary>
     [Parameter, EditorRequired]
     public string Confirm { get; set; } = "";
+
+    /// <summary>Whether it ends or deletes something: the button is red.</summary>
+    [Parameter]
+    public bool Destroys { get; set; }
 
     [Parameter, EditorRequired]
     public Func<CancellationToken, Task> Call { get; set; } = null!;

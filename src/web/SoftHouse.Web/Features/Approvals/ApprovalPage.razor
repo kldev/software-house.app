@@ -42,11 +42,11 @@ else
             </div>
         </div>
     }
-    <Table Empty="@(_part.Entries is { Count: > 0 } ? null : "No hours are left on this project.")">
+    <Table Class="data-table data-table--compact" Empty="@(_part.Entries is { Count: > 0 } ? null : "No hours are left on this project.")">
         <Head>
             <th>Day</th>
             <th>Work</th>
-            <th>What was done</th>
+            <th class="w-full">What was done</th>
             <th class="num">Hours</th>
         </Head>
         <ChildContent>
@@ -55,7 +55,7 @@ else
                 <tr @key="entry.Id">
                     <td class="day">@(entry.Day is { } day ? Format.Day(day.ToDay()) : "")</td>
                     <td class="whitespace-nowrap">@Format.Words(entry.WorkType)</td>
-                    <td class="wrap-break-word">@entry.Description</td>
+                    <td class="w-full min-w-60 wrap-break-word">@entry.Description</td>
                     <td class="num">@Format.Number(entry.Hours)</td>
                 </tr>
             }

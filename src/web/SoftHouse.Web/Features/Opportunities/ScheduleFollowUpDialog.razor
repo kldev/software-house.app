@@ -21,7 +21,7 @@
             <label class="label" for="note">What about</label>
             <InputTextArea id="note" class="textarea" rows="3" maxlength="500" @bind-Value="_form.Note" />
         </div>
-        <div class="flex justify-end gap-2 sm:col-span-2">
+        <div class="dialog-actions sm:col-span-2">
             <button type="button" class="button button--ghost" @onclick="OnClose">Cancel</button>
             <button type="submit" class="button button--primary" disabled="@_saving">Plan it</button>
         </div>

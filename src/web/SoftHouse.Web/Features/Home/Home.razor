@@ -7,19 +7,21 @@
 @inject OperationsClient Operations
 @inject SalesClient Sales
 <PageTitle>Today · SoftHouse</PageTitle>
-<section class="relative mb-5 overflow-hidden rounded-lg bg-ink p-6 text-ink-foreground sm:p-8">
-    <div aria-hidden="true" class="absolute -top-2 right-10 hidden grid-cols-8 gap-2 xl:grid">
+<section class="mb-5 flex flex-wrap items-center gap-x-8 gap-y-4 overflow-hidden rounded-lg bg-ink px-6 py-5 text-ink-foreground sm:px-8 xl:h-36 xl:flex-nowrap">
+    <div aria-hidden="true" class="order-2 hidden shrink-0 grid-cols-8 gap-2 xl:grid">
         @for (var i = 0; i < 40; i++)
         {
             <span class="h-4 w-2.5 rounded-sm @(i * 7 % 5 == 0 ? "bg-signal/70" : "bg-white/5")"></span>
         }
     </div>
-    <p class="eyebrow text-signal">Today · @Format.Day(Clock.Today)</p>
-    <h1 class="mt-1 font-heading text-3xl font-semibold tracking-tight text-white outline-none sm:text-4xl" tabindex="-1">@Greeting, @_person?.Name</h1>
-    <p class="mt-2 text-sm text-ink-foreground/75">@Summary</p>
+    <div class="order-1 min-w-0 flex-1 basis-72">
+        <p class="eyebrow text-signal">Today · @Format.Day(Clock.Today)</p>
+        <h1 class="mt-1 font-heading text-3xl font-semibold tracking-tight text-white outline-none sm:text-4xl" tabindex="-1">@Greeting, @_person?.Name</h1>
+        <p class="mt-1.5 text-sm text-ink-foreground/75">@Summary</p>
+    </div>
     @if (_person is { BooksHours: true })
     {
-        <div class="mt-5 flex flex-wrap gap-2">
+        <div class="order-3 flex shrink-0 flex-wrap gap-2 xl:flex-col">
             <a class="button bg-signal text-ink" href="month"><Icon Name="table" />Open my month</a>
             @if (_person.ApprovesHours)
             {
@@ -31,13 +33,13 @@
 <ErrorList Messages="Errors" />
 <div class="grid grid-cols-1 gap-5 xl:grid-cols-2">
     <Card Title="Opportunities by stage" Description="@(_deals?.HasMore == true ? "The last 200." : "All of them.")">
-        <div class="flex h-44 items-end gap-3">
+        <div class="-mx-2">
             @foreach (var (stage, count) in Stages)
             {
-                <a class="group flex min-w-0 flex-1 flex-col items-center gap-1.5" href="@($"opportunities?stage={stage}")">
-                    <span class="font-mono text-xs">@count</span>
-                    <span class="w-9 rounded-t-sm @(stage == SalesStage.Won ? "bg-signal" : "bg-ink") group-hover:opacity-80" style="height:@(BarHeight(count))px"></span>
-                    <span class="max-w-full truncate text-xs text-muted">@stage</span>
+                <a @key="stage" class="grid min-h-9 grid-cols-[6rem_1fr_2rem] items-center gap-3 rounded-md px-2 text-sm hover:bg-surface-secondary" href="@($"opportunities?stage={stage}")">
+                    <span>@Format.Words(stage)</span>
+                    <span class="h-3 rounded-sm @(stage == SalesStage.Won ? "bg-signal" : "bg-ink")" style="width:@(BarWidth(count))%"></span>
+                    <span class="text-right font-mono text-xs">@count</span>
                 </a>
             }
         </div>
@@ -94,9 +96,5 @@
         });
     }
 
-    private int BarHeight(int count)
-    {
-        var most = Stages.Max(stage => stage.Count);
-        return count == 0 ? 2 : 8 + 104 * count / most;
-    }
+    private int BarWidth(int count) => count == 0 ? 0 : Math.Max(2, 100 * count / Stages.Max(stage => stage.Count));
 }

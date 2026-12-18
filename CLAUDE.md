@@ -76,10 +76,12 @@ A new service is a new `<name>-service/` folder in `src/`.
 - A component that calls the API derives from `ApiComponent` and wraps every call in `CallAsync`: it shows refusals and
   handles an ended session. Roles only decide what is shown; the API decides what is allowed.
 - Every table is a `Table`, or a `SliceTable` when it reads page by page; no `<table>` of a page's own. The class `num`
-  is for numbers, `day` for dates, and `row-open` for the link or button that opens the row from anywhere in it.
+  is for numbers, `money` for the amounts of a list, `day` for dates, and `row-open` for the link or button that opens
+  the row from anywhere in it.
 - One of many (a client) is picked with `SuggestField`, which searches on the server; never a select filled with one page.
 - Filters of a list live in the address: `SearchField`, `FilterTabs`, `FilterSelect`. A link that changes one is made with
   `Navigation.With(...)`, which keeps the others.
+- The buttons that end a dialog stand in `dialog-actions`; one that ends or deletes something is red (`Destroys`).
 - Times go through `AppClock`, both ways. Days and times are picked with `DateField` and `DateTimeField`.
 - Tailwind classes are written in their canonical form: `npm run classes` lists the others (what VS Code marks "can be
   written as"), `npm run classes:fix` rewrites them. Then `npm run css`.

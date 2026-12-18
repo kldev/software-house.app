@@ -1,7 +1,7 @@
 @inherits ApiComponent
 @inject OperationsClient Operations
 @* What a project manager can do with a project that has not ended: take it or hand it over, and - their own - move it on. *@
-<section class="mb-5 rounded-lg border border-border bg-surface p-3" aria-label="Project management">
+<section class="mb-5 rounded-lg border border-border-strong bg-surface p-3" aria-label="Project management">
     <ErrorList Messages="Errors" />
     <div class="flex flex-wrap items-center gap-2">
         <p class="mr-auto px-1 text-sm">@(Project.Manager is null ? "Nobody runs this project yet." : IsManager ? "You run this project." : $"{Project.Manager.DisplayName} runs this project.")</p>
@@ -38,11 +38,11 @@
                       Call="(reason, ct) => Path.Hold.PostAsync(new HoldProjectRequest { Reason = reason }, cancellationToken: ct)" OnClose="AnsweredAsync" />
         break;
     case Question.Cancel:
-        <ReasonDialog Title="Cancel the project" Description="This is final: the work never starts and nothing about the project can change. The sale stays won." Label="Why it will not start" Confirm="Cancel the project" Dismiss="Keep it"
+        <ReasonDialog Title="Cancel the project" Description="This is final: the work never starts and nothing about the project can change. The sale stays won." Label="Why it will not start" Confirm="Cancel the project" Destroys Dismiss="Keep it"
                       Call="(reason, ct) => Path.Cancel.PostAsync(new CancelProjectRequest { Reason = reason }, cancellationToken: ct)" OnClose="AnsweredAsync" />
         break;
     case Question.Close:
-        <ConfirmDialog Title="Close the project" Description="This is final: nobody can book hours on it any more, and nothing about it can change." Confirm="Close the project"
+        <ConfirmDialog Title="Close the project" Description="This is final: nobody can book hours on it any more, and nothing about it can change." Confirm="Close the project" Destroys
                        Call="ct => Path.Close.PostAsync(cancellationToken: ct)" OnClose="AnsweredAsync" />
         break;
 }

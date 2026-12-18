@@ -34,7 +34,7 @@
             <label class="label" for="to">Last day</label>
             <DateField id="to" Placeholder="Open" Min="_form.From" @bind-Value="_form.To" />
         </div>
-        <div class="flex justify-end gap-2 sm:col-span-2">
+        <div class="dialog-actions sm:col-span-2">
             <button type="button" class="button button--ghost" @onclick="OnClose">Cancel</button>
             <button type="submit" class="button button--primary" disabled="@_saving">Add</button>
         </div>

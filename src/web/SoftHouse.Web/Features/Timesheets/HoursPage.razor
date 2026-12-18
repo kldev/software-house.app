@@ -6,10 +6,10 @@
 <PageTitle>Hours in @Format.Month(_month) · SoftHouse</PageTitle>
 <PageHeader Section="Delivery" Title="@($"Hours in {Format.Month(_month)}")" Description="Everybody who booked hours this month or could have: was on the team of a project still in progress. Approved hours are the ones that count in the budgets.">
     <Actions>
-        <a class="button button--secondary button--icon-only" href="@Address(_month.AddMonths(-1))" aria-label="Previous month"><Icon Name="chevron-left" /></a>
+        <a class="button button--secondary button--icon-only" href="@Address(_month.AddMonths(-1))" aria-label="Previous month" title="Previous month"><Icon Name="chevron-left" /></a>
         @if (_month < Clock.Today.FirstOfMonth())
         {
-            <a class="button button--secondary button--icon-only" href="@Address(_month.AddMonths(1))" aria-label="Next month"><Icon Name="chevron-right" /></a>
+            <a class="button button--secondary button--icon-only" href="@Address(_month.AddMonths(1))" aria-label="Next month" title="Next month"><Icon Name="chevron-right" /></a>
             <a class="button button--secondary" href="hours">This month</a>
         }
     </Actions>

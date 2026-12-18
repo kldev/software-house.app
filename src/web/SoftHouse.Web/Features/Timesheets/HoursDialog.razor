@@ -36,7 +36,7 @@
                 <label class="label" for="done">What was done</label>
                 <InputTextArea id="done" class="textarea" rows="3" maxlength="500" @bind-Value="_form.Description" />
             </div>
-            <div class="flex flex-wrap justify-end gap-2">
+            <div class="dialog-actions">
                 @if (_form.EntryId is not null)
                 {
                     <button type="button" class="button button--ghost mr-auto" @onclick="() => _form = new()"><Icon Name="plus" />Another entry</button>

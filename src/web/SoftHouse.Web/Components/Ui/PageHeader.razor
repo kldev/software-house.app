@@ -6,6 +6,10 @@
         {
             <p class="mt-2 text-sm text-muted">@Description</p>
         }
+        @if (Summary is not null)
+        {
+            <div class="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">@Summary</div>
+        }
     </div>
     @if (Actions is not null)
     {
@@ -23,6 +27,10 @@
 
     [Parameter]
     public string? Description { get; set; }
+
+    /// <summary>The state of what the page shows: its status and the numbers that matter most.</summary>
+    [Parameter]
+    public RenderFragment? Summary { get; set; }
 
     [Parameter]
     public RenderFragment? Actions { get; set; }

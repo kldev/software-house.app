@@ -1,8 +1,10 @@
 @* The base of every table: the frame that scrolls sideways on a phone, and the parts in their order. In its rows "num" is
-   the class of a number and "day" of a date. The frame is "relative" to hold what is positioned in the cells ("sr-only"):
-   otherwise it sticks out and the whole page scrolls sideways. *@
-<div class="relative overflow-x-auto rounded-lg border border-border bg-surface">
-    <table class="@Class">
+   the class of a number, "money" of an amount and "day" of a date. The frame is "relative" to hold what is positioned in
+   the cells ("sr-only"): otherwise it sticks out and the whole page scrolls sideways.
+   On a phone the first column is sticky, and "row-open" in it covers only its own cell; the click on the rest of the row is
+   passed on to it here. *@
+<div class="table-frame">
+    <table class="@Class" onclick="if (!event.target.closest('a, button, input')) event.target.closest('tr')?.querySelector('.row-open')?.click()">
         <thead>
             <tr>@Head</tr>
         </thead>
@@ -12,7 +14,13 @@
             {
                 @* Wider than any table, so nobody has to count the columns. *@
                 <tr>
-                    <td colspan="20" class="py-10 text-center text-muted">@Empty</td>
+                    <td colspan="20" class="py-10 text-center text-muted">
+                        <p>@Empty</p>
+                        @if (Reset is not null)
+                        {
+                            <a class="button button--secondary button--sm mt-3" href="@Reset">Clear the filters</a>
+                        }
+                    </td>
                 </tr>
             }
         </tbody>
@@ -42,10 +50,14 @@
     [Parameter]
     public string? Empty { get; set; }
 
+    /// <summary>The address without filters, when it is they that left nothing; null when there is nothing at all.</summary>
+    [Parameter]
+    public string? Reset { get; set; }
+
     [Parameter]
     public bool Busy { get; set; }
 
-    /// <summary>Its look, when it is not a list.</summary>
+    /// <summary>Its look: "data-table data-table--compact" for many rows of numbers, or one of its own.</summary>
     [Parameter]
     public string Class { get; set; } = "data-table";
 }

@@ -38,7 +38,7 @@
                             {
                                 <button type="button" class="button button--ghost button--sm" aria-label="@($"{milestone.Name} is reached")" @onclick="() => _reaching = milestone">Reached</button>
                             }
-                            <button type="button" class="button button--ghost button--sm button--icon-only" aria-label="@($"Remove {milestone.Name}")" @onclick="() => _removing = milestone"><Icon Name="trash-2" /></button>
+                            <button type="button" class="button button--ghost button--sm button--icon-only" aria-label="@($"Remove {milestone.Name}")" title="@($"Remove {milestone.Name}")" @onclick="() => _removing = milestone"><Icon Name="trash-2" /></button>
                         </div>
                     }
                 </li>
@@ -57,7 +57,7 @@
 }
 @if (_removing is { } dropped)
 {
-    <ConfirmDialog Title="@($"Remove {dropped.Name}")" Description="It disappears from the project. For another day, add it again." Confirm="Remove"
+    <ConfirmDialog Title="@($"Remove {dropped.Name}")" Description="It disappears from the project. For another day, add it again." Confirm="Remove" Destroys
                    Call="ct => PathOf(dropped).DeleteAsync(cancellationToken: ct)" OnClose="ClosedAsync" />
 }
 

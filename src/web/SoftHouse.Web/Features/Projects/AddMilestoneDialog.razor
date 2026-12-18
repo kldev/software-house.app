@@ -11,7 +11,7 @@
             <label class="label" for="due">Due</label>
             <DateField id="due" @bind-Value="_form.DueOn" />
         </div>
-        <div class="flex justify-end gap-2">
+        <div class="dialog-actions">
             <button type="button" class="button button--ghost" @onclick="OnClose">Cancel</button>
             <button type="submit" class="button button--primary" disabled="@_saving">Add</button>
         </div>

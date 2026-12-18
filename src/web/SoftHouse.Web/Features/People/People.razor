@@ -10,7 +10,7 @@
 </PageHeader>
 <SearchField Label="Name or e-mail" Value="@Search" />
 <ErrorList Messages="Errors" />
-<Table Busy="_people is null" Empty="@Nobody">
+<Table Busy="_people is null" Empty="@Nobody" Reset="@(_people is not null && Search is not null ? "people" : null)">
     <Head>
         <th>Person</th>
         <th>E-mail</th>
@@ -24,7 +24,14 @@
             <tr @key="person.Id">
                 <td><button type="button" class="row-open" aria-label="Change @person.DisplayName" @onclick="() => _changing = person">@person.DisplayName</button></td>
                 <td>@person.Email</td>
-                <td>@string.Join(", ", (person.Roles ?? []).Select(Format.Words))</td>
+                <td>
+                    <span class="flex flex-wrap gap-1">
+                        @foreach (var role in person.Roles ?? [])
+                        {
+                            <span @key="role" class="tag">@Format.Words(role)</span>
+                        }
+                    </span>
+                </td>
                 <td>
                     @if (person.IsBlocked == true)
                     {
@@ -65,7 +72,7 @@
 }
 @if (_blocking is { } leaving)
 {
-    <ConfirmDialog Title="@($"Block {leaving.DisplayName}")" Description="They cannot sign in any more, and an open page stops after 10 minutes at most. Nobody can add them to a team. Their hours, projects and opportunities stay." Confirm="Block"
+    <ConfirmDialog Title="@($"Block {leaving.DisplayName}")" Description="They cannot sign in any more, and an open page stops after 10 minutes at most. Nobody can add them to a team. Their hours, projects and opportunities stay." Confirm="Block" Destroys
                    Call="ct => Operations.Api.Delivery.People[leaving.Id.GetValueOrDefault()].Block.PostAsync(cancellationToken: ct)" OnClose="ClosedAsync" />
 }
 @if (_unblocking is { } returning)

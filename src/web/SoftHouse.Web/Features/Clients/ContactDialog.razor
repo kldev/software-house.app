@@ -15,7 +15,7 @@
             <label class="label" for="phone">Phone</label>
             <InputText id="phone" class="input" type="tel" maxlength="30" autocomplete="off" @bind-Value="_form.Phone" />
         </div>
-        <div class="flex justify-end gap-2 sm:col-span-2">
+        <div class="dialog-actions sm:col-span-2">
             <button type="button" class="button button--ghost" @onclick="OnClose">Cancel</button>
             <button type="submit" class="button button--primary" disabled="@_saving">@(Person is null ? "Add" : "Save")</button>
         </div>
