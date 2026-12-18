@@ -200,6 +200,10 @@ button:focus-visible,
     & :is(thead, tfoot) .hours__row {
       @apply bg-surface-secondary;
     }
+    /* Two decimals fit a day of a whole month on a laptop without touching the next one. */
+    & :is(tbody, tfoot) td:not(.hours__sum) {
+      @apply tracking-tighter;
+    }
     & .hours__sum {
       @apply min-w-12 px-2 text-right font-medium;
     }
