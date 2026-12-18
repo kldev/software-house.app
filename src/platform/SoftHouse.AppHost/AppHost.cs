@@ -1,8 +1,11 @@
 using Aspire.Hosting.Dotnet;
+using SoftHouse.AppHost;
 
-// The whole system for development: `aspire run` (or `dotnet run --project src/SoftHouse.AppHost`). An alternative to
-// infrastructure/docker-compose.yml, with its own containers, volumes and ports, so both can be up at once.
+// The whole system for development: `aspire run`. An alternative to infrastructure/docker-compose.yml, with its own
+// containers, volumes and ports, so both can be up at once.
+// The same description makes the production compose file: `aspire publish -o artifacts/production`.
 var builder = DistributedApplication.CreateBuilder(args);
+builder.AddProductionCompose();
 
 // Infrastructure. The passwords are fixed (appsettings.Development.json): PostgreSQL keeps the one its volume was
 // created with, so a password generated per run would lock the next run out.
@@ -11,6 +14,9 @@ var salesDbPassword = builder.AddParameter("sales-db-password", secret: true);
 var operationsDbPassword = builder.AddParameter("operations-db-password", secret: true);
 var rabbitMqUser = builder.AddParameter("rabbitmq-user");
 var rabbitMqPassword = builder.AddParameter("rabbitmq-password", secret: true);
+
+// One value for all three processes: the gateway signs tokens with it, the hosts check them.
+var jwtSigningKey = builder.AddParameter("jwt-signing-key", secret: true);
 
 const string salesDb = "softhouse_sales";
 const string salesDbUser = "sales_app";
@@ -21,7 +27,9 @@ const string operationsDbUser = "operations_app";
 var postgres = builder
     .AddPostgres("postgres", password: postgresPassword)
     .WithImageTag("18")
-    .WithDataVolume("softhouse-aspire-postgres");
+    .WithDataVolume(
+        builder.ExecutionContext.IsPublishMode ? "postgres-data" : "softhouse-aspire-postgres"
+    );
 
 var rabbitMq = builder
     .AddRabbitMQ("rabbitmq", rabbitMqUser, rabbitMqPassword)
@@ -74,6 +82,8 @@ builder
         "ReverseProxy__Clusters__operations__Destinations__main__Address",
         operationsApi.GetEndpoint("http")
     )
+    .WithEnvironment("Jwt__SigningKey", jwtSigningKey)
+    .PublishFrom("Dockerfile.gateway")
     .WithHttpHealthCheck("/health/ready")
     .WithExternalHttpEndpoints()
     .WithUrlForEndpoint("http", url =>
@@ -100,6 +110,7 @@ IResourceBuilder<DotnetProjectResource> AddMonolith(
         )
         .WithArgs("--target", target)
         .WithEnvironment(migratorConnectionStringKey, connectionString)
+        .PublishFrom("Dockerfile.db-migrator", "--target", target)
         .WaitForCompletion(databases);
 
     var rabbitMqEndpoint = rabbitMq.Resource.PrimaryEndpoint;
@@ -114,6 +125,8 @@ IResourceBuilder<DotnetProjectResource> AddMonolith(
         .WithEnvironment("RabbitMq__Password", rabbitMqPassword)
         // The broker is this AppHost's own, and Aspire's health check of it signs in to the default vhost.
         .WithEnvironment("RabbitMq__VirtualHost", "/")
+        .WithEnvironment("Jwt__SigningKey", jwtSigningKey)
+        .PublishFrom($"Dockerfile.{target}-api")
         .WithHttpHealthCheck("/health/ready")
         .WaitForCompletion(migrator)
         .WaitFor(rabbitMq);

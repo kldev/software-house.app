@@ -32,7 +32,7 @@ Read `.claude/rules/wolverine-handlers.md` before writing a handler, an aggregat
 
 - New or changed handler, or a dependency of one: `codegen preview` of its host, as that file describes.
 - New project or `ProjectReference`: a `COPY` line in every Dockerfile whose project depends on it, and
-  `docker build -f Dockerfile.db-migrator .`
+  `docker build -f Dockerfile.<name> .` for each of them.
 - Change in a host's `Program.cs`, the gateway or the AppHost: start it for real with `aspire run` and call it through
   the gateway. Stop what you started.
 
@@ -55,6 +55,9 @@ A new service is a new `<name>-service/` folder in `src/`.
 
 - `aspire run` - everything in one dashboard; or `infrastructure/start.sh` - databases and broker in docker compose,
   hosts with `dotnet run`.
+- `aspire publish -o artifacts/production` - the production `docker-compose.yaml` and its `.env`, made from the AppHost
+  and `ProductionCompose.cs`; never edit the result by hand. It builds no images: build the four `Dockerfile.*` and put
+  their names in `.env`, with the passwords. Publishing again keeps what `.env` already has.
 - Demo data for both hosts: `POST /api/sales/demo-data` through the gateway, as `mia` (a sales manager). Once per
   database, and only where `Seed:Enabled` is true (Development).
 - `*.Domain.Tests` need no Docker; `IntegrationTests.*` start their own containers.

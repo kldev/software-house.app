@@ -1,0 +1,44 @@
+# Sales.Api: clients, opportunities and offers. Its schema is applied before by the migrator image.
+#   docker build -f Dockerfile.sales-api -t softhouse-sales-api .
+FROM mcr.microsoft.com/dotnet/sdk:11.0 AS build
+
+WORKDIR /src
+
+COPY global.json Directory.Build.props Directory.Build.targets Directory.Packages.props ./
+
+# Project files first: the packages are restored again only when one of these changes. All the projects this one
+# needs, because a missing one fails the restore in the image only.
+# What hosts are built on
+COPY src/shared-kernel/SoftHouse.SharedKernel/SoftHouse.SharedKernel.csproj src/shared-kernel/SoftHouse.SharedKernel/
+COPY src/platform/SoftHouse.Observability/SoftHouse.Observability.csproj src/platform/SoftHouse.Observability/
+COPY src/platform/SoftHouse.Hosting/SoftHouse.Hosting.csproj src/platform/SoftHouse.Hosting/
+COPY src/platform/SoftHouse.Seed/SoftHouse.Seed.csproj src/platform/SoftHouse.Seed/
+
+# The service, and the contracts of others it listens to
+COPY src/operations-service/SoftHouse.Delivery.Contracts/SoftHouse.Delivery.Contracts.csproj src/operations-service/SoftHouse.Delivery.Contracts/
+COPY src/sales-service/SoftHouse.Sales.Contracts/SoftHouse.Sales.Contracts.csproj src/sales-service/SoftHouse.Sales.Contracts/
+COPY src/sales-service/SoftHouse.Sales/SoftHouse.Sales.csproj src/sales-service/SoftHouse.Sales/
+COPY src/sales-service/SoftHouse.Sales.Seed/SoftHouse.Sales.Seed.csproj src/sales-service/SoftHouse.Sales.Seed/
+COPY src/sales-service/SoftHouse.Sales.Api/SoftHouse.Sales.Api.csproj src/sales-service/SoftHouse.Sales.Api/
+
+RUN dotnet restore src/sales-service/SoftHouse.Sales.Api/SoftHouse.Sales.Api.csproj
+
+COPY src src/
+
+# Wolverine's handler code is generated here, so the image carries no Roslyn. The publish restores on its own
+# (Directory.Build.targets): with --no-restore the code would not be generated.
+RUN dotnet publish src/sales-service/SoftHouse.Sales.Api/SoftHouse.Sales.Api.csproj \
+    --configuration Release \
+    --output /app/publish \
+    -p:WolverineStaticCode=true \
+    -p:UseAppHost=false
+
+FROM mcr.microsoft.com/dotnet/aspnet:11.0 AS runtime
+
+WORKDIR /app
+
+COPY --from=build --chown=app:app /app/publish .
+
+USER app
+
+ENTRYPOINT ["dotnet", "SoftHouse.Sales.Api.dll"]
