@@ -1,3 +1,4 @@
+@inject SalesClient Sales
 <Card Title="Offers" Description="Every change is a new version; the earlier ones stay.">
     <Actions>
         @if (CanDraft)
@@ -17,6 +18,10 @@
                         <span class="status-chip status-chip--good">Accepted</span>
                     }
                     <span class="ml-auto font-mono">@Format.Money(offer.Total, offer.Currency)</span>
+                    @if (CanDraft && offer == Latest)
+                    {
+                        <button type="button" class="button button--ghost button--sm" @onclick="() => _accepting = offer"><Icon Name="check" />Client accepted</button>
+                    }
                 </div>
                 <table class="w-full text-sm">
                     @foreach (var line in offer.Lines ?? [])
@@ -40,9 +45,15 @@
 {
     <DraftOfferDialog Deal="Deal" OnClose="ClosedAsync" />
 }
+@if (_accepting is { } accepted)
+{
+    <ConfirmDialog Title="@($"The client accepted version {accepted.Version}")" Description="@($"{Format.Money(accepted.Total, accepted.Currency)}, {Format.Words(accepted.PricingModel).ToLowerInvariant()}. No other version can follow.")" Confirm="Record it"
+                   Call="ct => Sales.Api.Sales.Opportunities[Deal.Id.GetValueOrDefault()].Offers[accepted.Version.GetValueOrDefault()].Accept.PostAsync(cancellationToken: ct)" OnClose="ClosedAsync" />
+}
 
 @code {
     private bool _drafting;
+    private OfferVersion? _accepting;
 
     [Parameter, EditorRequired]
     public OpportunityDetails Deal { get; set; } = null!;
@@ -57,9 +68,12 @@
     /// <summary>An accepted offer is the last one.</summary>
     private bool CanDraft => CanChange && Deal.AcceptedOfferVersion is null;
 
+    private OfferVersion? Latest => Deal.Offers?.MaxBy(offer => offer.Version);
+
     private Task ClosedAsync()
     {
         _drafting = false;
+        _accepting = null;
         return OnChanged.InvokeAsync();
     }
 }

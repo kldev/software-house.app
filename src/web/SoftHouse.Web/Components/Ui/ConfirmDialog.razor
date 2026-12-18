@@ -1,0 +1,44 @@
+@inherits ApiComponent
+@* Asks before something that cannot be taken back, and does it. *@
+<Dialog Title="@Title" Description="@Description" OnClose="OnClose">
+    <ErrorList Messages="Errors" />
+    <div class="flex justify-end gap-2">
+        <button type="button" class="button button--ghost" @onclick="OnClose">Cancel</button>
+        <button type="button" class="button button--primary" disabled="@_saving" @onclick="ConfirmAsync">@Confirm</button>
+    </div>
+</Dialog>
+
+@code {
+    private bool _saving;
+
+    [Parameter, EditorRequired]
+    public string Title { get; set; } = "";
+
+    [Parameter, EditorRequired]
+    public string Description { get; set; } = "";
+
+    /// <summary>What the button says.</summary>
+    [Parameter, EditorRequired]
+    public string Confirm { get; set; } = "";
+
+    [Parameter, EditorRequired]
+    public Func<CancellationToken, Task> Call { get; set; } = null!;
+
+    /// <summary>Done or not: a refusal may mean that the page is out of date.</summary>
+    [Parameter, EditorRequired]
+    public EventCallback OnClose { get; set; }
+
+    private async Task ConfirmAsync()
+    {
+        _saving = true;
+        try
+        {
+            if (await CallAsync(Call))
+                await OnClose.InvokeAsync();
+        }
+        finally
+        {
+            _saving = false;
+        }
+    }
+}
