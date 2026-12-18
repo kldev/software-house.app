@@ -426,3 +426,7 @@ resharper_unused_auto_property_accessor_global_highlighting = none
 # Commands, events and messages: read by Wolverine, Marten and the JSON serializer.
 [src/SoftHouse.{Sales,Delivery,Timesheets}{,.Contracts}/**.cs]
 resharper_not_accessed_positional_property_global_highlighting = none
+
+# Request records of the endpoints: created by the JSON deserializer.
+[src/SoftHouse.*.Api/Endpoints/**.cs]
+resharper_class_never_instantiated_local_highlighting = none

@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using Microsoft.AspNetCore.Http;
 using SoftHouse.SharedKernel.Exceptions;
 using SoftHouse.SharedKernel.Security;
 using SoftHouse.SharedKernel.Snapshots;
@@ -14,6 +15,10 @@ public sealed record AppUserAuthenticated(UserRef User, OrganizationId Organizat
 {
     public const string IncompleteTokenMessage =
         "The token does not say who the user is and which organization they belong to.";
+
+    /// <summary>Lets an endpoint take the caller as a parameter; OpenAPI does not list it.</summary>
+    public static ValueTask<AppUserAuthenticated> BindAsync(HttpContext context) =>
+        ValueTask.FromResult(From(context.User));
 
     /// <summary>A validly signed token without a user or an organization is a 401, not an empty tenant.</summary>
     public static AppUserAuthenticated From(ClaimsPrincipal principal)

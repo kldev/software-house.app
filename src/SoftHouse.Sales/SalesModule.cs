@@ -1,4 +1,9 @@
 using Marten;
+using Microsoft.Extensions.DependencyInjection;
+using SoftHouse.Sales.Application.Port;
+using SoftHouse.Sales.Infrastructure.Configuration;
+using SoftHouse.Sales.Infrastructure.Persistence;
+using SoftHouse.Sales.Infrastructure.Query;
 using Wolverine;
 
 namespace SoftHouse.Sales;
@@ -12,10 +17,14 @@ public static class SalesModule
     /// <summary>The module's documents live in this schema of the host's database.</summary>
     public const string Schema = "sales";
 
-    public static void ConfigureMarten(StoreOptions options)
+    public static void AddSalesModule(this IServiceCollection services)
     {
-        // Documents, projections and event types of the module come with its first aggregate.
+        services.AddScoped<IClientReservations, ClientReservations>();
+        services.AddScoped<IClientQueries, ClientQueries>();
     }
+
+    public static void ConfigureMarten(StoreOptions options) =>
+        ClientsConfiguration.Configure(options);
 
     public static void ConfigureWolverine(WolverineOptions options) =>
         options.Discovery.IncludeAssembly(typeof(SalesModule).Assembly);

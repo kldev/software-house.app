@@ -7,6 +7,8 @@ using SoftHouse.Hosting.Messaging;
 using SoftHouse.Hosting.OpenApi;
 using SoftHouse.Hosting.Users;
 using SoftHouse.Observability;
+using SoftHouse.Sales;
+using SoftHouse.Sales.Api.Endpoints;
 using SoftHouse.Sales.Api.Infrastructure;
 using SoftHouse.SharedKernel.Time;
 
@@ -27,6 +29,7 @@ var builder = WebApplication.CreateBuilder(args);
         SalesMessaging.ServiceName,
         SalesMessaging.Configure
     );
+    builder.Services.AddSalesModule();
     builder.Services.AddJwtAuthentication();
     builder.Services.AddUserCatalogue(builder.Configuration);
     builder.Services.AddAppOpenApi();
@@ -55,6 +58,7 @@ var app = builder.Build();
     app.UseAuthorization();
     app.MapApiDocs();
     app.MapHealthEndpoints();
+    app.MapSalesEndpoints();
 
     app.Logger.LogInformation(
         "Sales API starting in {Environment}",
