@@ -53,7 +53,7 @@ salesperson is told to call the client. Two event-sourced services, one message 
 - **Lists made for many clients.** Nothing loads all of them: a client is picked from the 25 newest or found by typing a
   part of the name or the tax ID. Trigram indexes of PostgreSQL keep a search at a few milliseconds, measured with
   20,000 clients and 40,000 opportunities.
-- **529 tests**, 222 of them against real PostgreSQL, RabbitMQ, Keycloak and Redis containers or a running host.
+- **534 tests**, 227 of them against real PostgreSQL, RabbitMQ, Keycloak and Redis containers or a running host.
 
 ## Screenshots
 
@@ -318,7 +318,7 @@ The demo Keycloak stays out: a deployment names its own identity provider
 |---|---|---|
 | Rules of Sales, People, Delivery and Timesheets (`*.Domain.Tests`) | 208 | no |
 | Each host over HTTP, the gateway, the store and the migrator (`IntegrationTests.*`) | 193 | yes |
-| Signing in with the real Keycloak and Redis: accounts, renewing tokens, signing out (`IntegrationTests.Login`) | 20 | yes |
+| Signing in with the real Keycloak and Redis: accounts, renewing tokens, signing out (`IntegrationTests.Login`) | 25 | yes |
 | The web: signing in, dates and times, the calendar, offers, the month of hours, suggestions and filters (`Web.Tests`) | 98 | no |
 | Both hosts with a broker between them (`IntegrationTests.Flow`) | 10 | yes |
 

@@ -1,9 +1,4 @@
-using JasperFx;
-using Marten;
-using Npgsql;
 using SoftHouse.Hosting.Database;
-using Wolverine;
-using Wolverine.Marten;
 
 namespace SoftHouse.DbMigrator;
 
@@ -38,45 +33,10 @@ public static class Migrator
 
     private static async Task<int> RunAsync(MigrationTarget target, string[] args, bool dryRun)
     {
-        var builder = Host.CreateApplicationBuilder(args);
-
-        var configured = builder.Configuration.GetConnectionString(target.ConnectionStringName);
-        if (string.IsNullOrWhiteSpace(configured))
-        {
-            // On purpose no default: a migrator that quietly picks localhost changes the wrong database.
-            await Console.Error.WriteLineAsync(
-                $"ConnectionStrings:{target.ConnectionStringName} is required "
-                    + $"(ConnectionStrings__{target.ConnectionStringName}) for --target {target.Name}."
-            );
+        using var host = await MigrationHost.BuildAsync(target, args);
+        if (host is null)
             return 1;
-        }
 
-        var connectionString = MigrationConnection.WithCommandTimeout(
-            configured,
-            builder.Configuration
-        );
-        builder.Services.AddSingleton(NpgsqlDataSource.Create(connectionString));
-
-        // The same store the host runs on, built from the same description. It changes nothing by itself - every
-        // change goes through the migrations, so a dry run really is dry.
-        builder
-            .Services.AddMarten(options =>
-            {
-                HostStore.Configure(options);
-                target.ConfigureStore(options);
-                options.AutoCreateSchemaObjects = AutoCreate.None;
-            })
-            .UseNpgsqlDataSource()
-            .IntegrateWithWolverine(x =>
-                x.MessageStorageSchemaName = HostStore.MessageStorageSchema
-            );
-
-        // Only for its message store: no transport, no handler, and the host is never started.
-        builder.UseWolverine(options => options.AutoBuildMessageStorageOnStartup = AutoCreate.None);
-
-        builder.Services.AddHostDatabaseMigrations();
-
-        using var host = builder.Build();
         var logger = host
             .Services.GetRequiredService<ILoggerFactory>()
             .CreateLogger($"SoftHouse.DbMigrator.{target.Name}");

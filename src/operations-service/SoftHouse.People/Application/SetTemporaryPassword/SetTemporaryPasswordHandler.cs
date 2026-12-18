@@ -1,4 +1,3 @@
-using System.Security.Cryptography;
 using Marten;
 using SoftHouse.People.Application.Port;
 using SoftHouse.SharedKernel.Exceptions;
@@ -13,10 +12,6 @@ public static class SetTemporaryPasswordHandler
         "This person has no account yet. It is opened a moment after they are added.";
     public const string UnavailableMessage =
         "The identity provider does not answer. Try again in a moment.";
-
-    // Without letters and digits that look alike: somebody will read it aloud or copy it by hand.
-    private const string Alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789";
-    private const int Length = 16;
 
     public static async Task<TemporaryPassword> HandleAsync(
         SetTemporaryPassword command,
@@ -35,10 +30,10 @@ public static class SetTemporaryPasswordHandler
         if (person.IsBlocked)
             throw new BusinessRuleException(BlockedMessage);
 
-        var password = RandomNumberGenerator.GetString(Alphabet, Length);
+        var password = TemporaryPassword.Create();
         try
         {
-            if (!await accounts.SetTemporaryPasswordAsync(person.Id, password, ct))
+            if (!await accounts.SetTemporaryPasswordAsync(person.Id, password.Password, ct))
                 throw new ConflictException(NoAccountMessage);
         }
         catch (Exception exception)
@@ -48,6 +43,6 @@ public static class SetTemporaryPasswordHandler
         {
             throw new UnavailableException(UnavailableMessage, exception);
         }
-        return new TemporaryPassword(password);
+        return password;
     }
 }

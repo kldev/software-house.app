@@ -16,7 +16,7 @@ public sealed record MigrationTarget(
 {
     private static readonly MigrationTarget Sales = new("sales", "Sales", SalesStore.Configure);
 
-    private static readonly MigrationTarget Operations = new(
+    public static readonly MigrationTarget Operations = new(
         "operations",
         "Operations",
         OperationsStore.Configure
@@ -24,8 +24,10 @@ public sealed record MigrationTarget(
 
     private static readonly IReadOnlyList<MigrationTarget> All = [Sales, Operations];
 
-    public const string Usage =
-        "Usage: SoftHouse.DbMigrator --target sales|operations|all [--dry-run]";
+    public const string Usage = $"""
+        Usage: SoftHouse.DbMigrator --target sales|operations|all [--dry-run]
+        {FirstOrganizationCommand.Usage}
+        """;
 
     /// <summary><c>--target sales</c>, <c>--target=operations</c>, <c>--target all</c>; required, no default.</summary>
     public static IReadOnlyList<MigrationTarget>? From(string[] args)

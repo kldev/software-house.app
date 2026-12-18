@@ -176,6 +176,11 @@ IResourceBuilder<DotnetProjectResource> AddMonolith(
         .WithEnvironment(migratorConnectionStringKey, connectionString)
         .PublishFrom("Dockerfile.db-migrator", "--target", target)
         .WaitForCompletion(databases);
+    // For `first-organization`, which is run by hand in this container. Here the demo people are there without it.
+    if (builder.ExecutionContext.IsPublishMode && target == "operations")
+        migrator
+            .WithEnvironment("Jwt__Authority", loginAuthority)
+            .WithEnvironment("Accounts__ClientSecret", accountsClientSecret);
 
     var rabbitMqEndpoint = rabbitMq.Resource.PrimaryEndpoint;
     return builder

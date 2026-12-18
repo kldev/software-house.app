@@ -212,6 +212,9 @@ dotnet run --project src/platform/SoftHouse.DbMigrator -- --target all
 `--target` is `sales`, `operations` or `all`. Run like this, it uses the databases of `infrastructure/start.sh` (port
 5442). For others set `ConnectionStrings__Sales` and `ConnectionStrings__Operations`.
 
+It has one more command, `first-organization`, for a new installation: [the first
+organization](login.md#the-first-organization). It only adds data, and refuses a database that is behind.
+
 ### Who changes the schema
 
 | How it runs | Who applies changes |

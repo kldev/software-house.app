@@ -107,4 +107,5 @@ the files. It does not see calls from Wolverine's generated code, so "unused" th
   An account in Keycloak follows the person, never the other way: a change goes through a command of the module, which
   sends `SynchronizeAccount`.
   With `Seed:Enabled` the host adds the missing ones of `demo-users.json` when it starts; without it nobody is there.
-- Only `SoftHouse.DbMigrator` changes the schema outside a developer's machine.
+- Only `SoftHouse.DbMigrator` changes the schema outside a developer's machine. Its command `first-organization` opens a
+  new installation (`docs/login.md`): no bus there, so it calls `FirstOrganization` of the People module directly.

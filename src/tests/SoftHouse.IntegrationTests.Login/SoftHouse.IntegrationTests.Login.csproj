@@ -9,6 +9,7 @@
     <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" />
     <PackageReference Include="Testcontainers" />
+    <PackageReference Include="Testcontainers.PostgreSql" />
     <PackageReference Include="Testcontainers.Redis" />
     <PackageReference Include="xunit" />
     <PackageReference Include="xunit.runner.visualstudio">
@@ -19,6 +20,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\operations-service\SoftHouse.People\SoftHouse.People.csproj" />
+    <ProjectReference Include="..\..\platform\SoftHouse.DbMigrator\SoftHouse.DbMigrator.csproj" />
     <ProjectReference Include="..\..\platform\SoftHouse.Hosting\SoftHouse.Hosting.csproj" />
     <ProjectReference Include="..\..\platform\SoftHouse.Seed\SoftHouse.Seed.csproj" />
     <ProjectReference Include="..\..\web\SoftHouse.Web\SoftHouse.Web.csproj" />

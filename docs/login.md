@@ -408,6 +408,24 @@ sign in again after a restart, until you save any change of them.
   `kc-admin-api`, the right `manage-users`, the attribute `person_id` sent as `sub`, and `editUsernameAllowed`. Its secret
   is `ACCOUNTS_CLIENT_SECRET`. Left empty, or with another provider, people are added without accounts (`External`), and
   somebody has to open them there.
-- **The first organization and its first administrator are not made by anything yet.** The demo ones are not added in a
-  deployment, and an administrator can add people only to an organization that is in the database. The command
-  `RegisterOrganization` is there for it, without an endpoint.
+- **The first organization and its administrator** are added by hand, once, with the next command. The demo ones are not
+  there in a deployment, and without an administrator nobody could add people.
+
+### The first organization
+
+On the server, next to the compose file and after the first `docker compose up -d`:
+
+```bash
+docker compose run --rm operations-migrator first-organization \
+  --organization-name "Example House" --admin-name "Ann Example" --admin-email ann@example.com
+```
+
+It opens the account in Keycloak and shows a password, this one time and only on the screen. Ann signs in with the
+e-mail, chooses her own password and adds everybody else under **People**.
+
+- **It failed**, because Keycloak did not answer or refused the e-mail: correct the cause and run it again, also with
+  other values.
+- **It worked already**: it says so and changes nothing. A password lost before the first sign-in is set again in
+  Keycloak's console.
+- **Without `ACCOUNTS_CLIENT_SECRET`** it opens no account. It shows the `sub`, `org` and `role` that the tokens of the
+  administrator have to carry, for whoever opens it at the provider.

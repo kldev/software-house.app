@@ -1,3 +1,5 @@
 using SoftHouse.DbMigrator;
 
-return await Migrator.RunAsync(args);
+return args is [FirstOrganizationCommand.Name, .. var rest]
+    ? await FirstOrganizationCommand.RunAsync(rest, Console.Out, Console.Error)
+    : await Migrator.RunAsync(args);
