@@ -29,17 +29,19 @@ The author, the organization check and other people's data are resolved the same
 
 - **The author comes from the token.** The endpoint takes `AppUserAuthenticated` and puts its `User` (`UserRef`) and
   `OrganizationId` into the command. A handler never loads the caller and never checks that the organization exists.
-- **The tenant wall is the first line** of a handler that changes something existing: `<Module>Access.Found(aggregate,
-  command.OrganizationId)`. Missing and belonging to another organization are the same `NotFoundException` (404); a 403
-  would confirm that the id exists. Declare the aggregate nullable (`Project? project`): Wolverine calls the handler with
-  null when the stream does not exist. The comparison itself is written once in `SharedKernel`, over `IOrganizationDomain`.
-- **Another person, client or project named in the request** goes through one method of `<Module>Access`, which asks the
-  snapshot port **with the `OrganizationId`** and turns `null` into a `NotFoundException`.
-- **Whether this person may do it** (owner of the opportunity or a manager, otherwise 403) is a method there too.
+- **The tenant wall is the first line** of a handler that changes something existing:
+  `OrganizationAccess.Found(project, command.OrganizationId, "Project", command.ProjectId)` from `SharedKernel`. Missing
+  and belonging to another organization are the same `NotFoundException` (404); a 403 would confirm that the id exists.
+  Declare the aggregate nullable (`Project? project`): Wolverine calls the handler with null when there is no stream.
+- **Another person named in the request**: `OrganizationAccess.UserAsync(users, id, command.OrganizationId, ct)`. Never
+  the port's `GetUserAsync` without an organization: it returns anybody.
+- **What only one module needs** goes into its own `<Module>Access`, a `public static class` in `Application/`: a client
+  or project from the request (snapshot port with the `OrganizationId`, `null` becomes a `NotFoundException`), and
+  whether this person may do it (owner of the opportunity or a manager, otherwise 403).
 
-`<Module>Access` is a `public static class` in `Application/`: nothing to register, and the handler's parameters still
-show which ports it uses. It reads and refuses; it never writes. Do not add an `I<Module>Service` for this: such a service is
-copied into every module and ends up holding use cases.
+Both are static on purpose: nothing to register, and the handler's parameters still show which ports it uses. They read
+and refuse; they never write. Do not add an `I<Module>Service` for this: such a service is copied into every module and
+ends up holding use cases.
 
 ## Do not follow the inspection here
 
