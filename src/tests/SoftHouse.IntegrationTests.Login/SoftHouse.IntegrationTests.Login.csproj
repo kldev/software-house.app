@@ -19,6 +19,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\platform\SoftHouse.Hosting\SoftHouse.Hosting.csproj" />
+    <ProjectReference Include="..\..\platform\SoftHouse.Seed\SoftHouse.Seed.csproj" />
     <ProjectReference Include="..\..\web\SoftHouse.Web\SoftHouse.Web.csproj" />
   </ItemGroup>
 

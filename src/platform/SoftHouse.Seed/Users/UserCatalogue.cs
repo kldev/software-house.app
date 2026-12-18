@@ -4,13 +4,12 @@ using Microsoft.Extensions.Options;
 using SoftHouse.SharedKernel.Snapshots;
 using SoftHouse.SharedKernel.Tenant;
 
-namespace SoftHouse.Hosting.Users;
+namespace SoftHouse.Seed.Users;
 
 public static class SetupUserCatalogue
 {
     /// <summary>
-    /// The demo users behind <see cref="IUserSnapshotRepository"/>: a host knows the name of a person added to a team
-    /// without asking another process.
+    /// The demo users behind <see cref="IUserSnapshotRepository"/>, for the seed of a host without the People module.
     /// </summary>
     public static void AddUserCatalogue(
         this IServiceCollection services,

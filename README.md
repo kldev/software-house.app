@@ -53,7 +53,7 @@ salesperson is told to call the client. Two event-sourced services, one message 
 - **Lists made for many clients.** Nothing loads all of them: a client is picked from the 25 newest or found by typing a
   part of the name or the tax ID. Trigram indexes of PostgreSQL keep a search at a few milliseconds, measured with
   20,000 clients and 40,000 opportunities.
-- **497 tests**, 199 of them against real PostgreSQL, RabbitMQ, Keycloak and Redis containers or a running host.
+- **506 tests**, 203 of them against real PostgreSQL, RabbitMQ, Keycloak and Redis containers or a running host.
 
 ## Screenshots
 
@@ -109,6 +109,7 @@ flowchart TB
         sales["<b>Sales</b><br/>clients, opportunities, offers, follow-ups"]
     end
     subgraph o["Operations.Api"]
+        people["<b>People</b><br/>organizations, who works there"]
         delivery["<b>Delivery</b><br/>projects, teams, budgets"]
         timesheets["<b>Timesheets</b><br/>hours, months, approvals"]
         reports["<b>Reports</b><br/>plain SQL tables"]
@@ -125,6 +126,7 @@ flowchart TB
     web --> redis
     web -->|"HTTP + JWT"| proxy
     proxy --> sales
+    proxy --> people
     proxy --> delivery
     proxy --> timesheets
     sales <-->|"events"| mq
@@ -133,11 +135,12 @@ flowchart TB
     delivery -->|"projection"| reports
     timesheets -->|"projection"| reports
     sales --> sdb
+    people --> odb
     delivery --> odb
     timesheets --> odb
 
     classDef proc fill:#eef4ff,stroke:#1e4f91,color:#0b1f3a
-    class web,proxy,sales,delivery,timesheets,reports proc
+    class web,proxy,sales,people,delivery,timesheets,reports proc
 ```
 
 Every host checks the token itself, with the public key of Keycloak, instead of trusting the gateway. Modules inside one host do not reference each other
@@ -311,8 +314,8 @@ The demo Keycloak stays out: a deployment names its own identity provider
 
 | Tests | Number | Need Docker |
 |---|---|---|
-| Rules of Sales, Delivery and Timesheets (`*.Domain.Tests`) | 202 | no |
-| Each host over HTTP, the gateway, the store and the migrator (`IntegrationTests.*`) | 179 | yes |
+| Rules of Sales, People, Delivery and Timesheets (`*.Domain.Tests`) | 207 | no |
+| Each host over HTTP, the gateway, the store and the migrator (`IntegrationTests.*`) | 183 | yes |
 | Signing in with the real Keycloak and Redis: accounts, renewing tokens, signing out (`IntegrationTests.Login`) | 10 | yes |
 | The web: signing in, dates and times, the calendar, offers, the month of hours, suggestions and filters (`Web.Tests`) | 96 | no |
 | Both hosts with a broker between them (`IntegrationTests.Flow`) | 10 | yes |
@@ -343,7 +346,7 @@ dotnet test src/tests/SoftHouse.IntegrationTests.Flow
 | Path | What is in it |
 |---|---|
 | [`src/sales-service/`](src/sales-service) | `Sales.Api`, the Sales module, its contracts, seed and tests |
-| [`src/operations-service/`](src/operations-service) | `Operations.Api`, Delivery, Timesheets, the report tables and tests |
+| [`src/operations-service/`](src/operations-service) | `Operations.Api`, People, Delivery, Timesheets, the report tables and tests |
 | [`src/gateway/`](src/gateway) | the gateway and its tests |
 | [`src/web/`](src/web) | the web front end, the generated API clients and tests |
 | [`src/shared-kernel/`](src/shared-kernel) | what every module may use |

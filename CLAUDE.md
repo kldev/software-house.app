@@ -43,7 +43,7 @@ Two levels only: a folder in `src/`, and the projects right in it. A service has
 | Folder in `src/` | What is in it |
 |---|---|
 | `sales-service/` | `Sales.Api`, the Sales module, its contracts, seed and tests |
-| `operations-service/` | `Operations.Api`, the Delivery and Timesheets modules, their contracts, seed and tests |
+| `operations-service/` | `Operations.Api`, the People, Delivery and Timesheets modules, their contracts, seed and tests |
 | `gateway/` | the YARP gateway and its tests |
 | `web/` | `SoftHouse.Web` (Blazor), `SoftHouse.ApiClient` (written by Kiota) and the tests |
 | `shared-kernel/` | `SharedKernel`: what every module may use |
@@ -61,7 +61,7 @@ A new service is a new `<name>-service/` folder in `src/`.
   their names in `.env`, with the passwords. Publishing again keeps what `.env` already has.
 - Demo data for both hosts: `POST /api/sales/demo-data` through the gateway, as `mia` (a sales manager). Once per
   database, and only where `Seed:Enabled` is true (Development).
-- The demo accounts are in `demo-users.json` (`Hosting`) and in `infrastructure/keycloak/softhouse-realm.json`, with the
+- The demo accounts are in `demo-users.json` (`SoftHouse.Seed`) and in `infrastructure/keycloak/softhouse-realm.json`, with the
   same ids; change both. Their password comes from `infrastructure/.env` (`docs/login.md`).
 - `*.Domain.Tests` need no Docker; `IntegrationTests.*` start their own containers.
 - A host test signs in with `fixture.Host.CreateClientFor(TestUser.With(Roles.Sales))` and waits for anything
@@ -101,4 +101,6 @@ the files. It does not see calls from Wolverine's generated code, so "unused" th
 - `SoftHouse.Reports.ReadModel` (Operations) and `SoftHouse.Sales.Reports.ReadModel` hold plain SQL tables for reports
   (schema `reports` of their host's database), one `DbContext` per report. A projection in the module that owns the
   events fills them and Marten creates them: no EF Core migrations.
+- Organizations and people are the People module's (Operations). Other modules see them through `IUserSnapshotRepository`.
+  With `Seed:Enabled` the host adds the missing ones of `demo-users.json` when it starts; without it nobody is there.
 - Only `SoftHouse.DbMigrator` changes the schema outside a developer's machine.

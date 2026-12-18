@@ -7,7 +7,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using SoftHouse.Hosting.Auth;
 using SoftHouse.Hosting.Errors;
-using SoftHouse.Hosting.Users;
+using SoftHouse.Seed.Users;
 using SoftHouse.SharedKernel.Snapshots;
 
 namespace SoftHouse.IntegrationTests.Login;

@@ -18,6 +18,7 @@ COPY src/platform/SoftHouse.Seed/SoftHouse.Seed.csproj src/platform/SoftHouse.Se
 COPY src/sales-service/SoftHouse.Sales.Contracts/SoftHouse.Sales.Contracts.csproj src/sales-service/SoftHouse.Sales.Contracts/
 COPY src/operations-service/SoftHouse.Delivery.Contracts/SoftHouse.Delivery.Contracts.csproj src/operations-service/SoftHouse.Delivery.Contracts/
 COPY src/operations-service/SoftHouse.Timesheets.Contracts/SoftHouse.Timesheets.Contracts.csproj src/operations-service/SoftHouse.Timesheets.Contracts/
+COPY src/operations-service/SoftHouse.People/SoftHouse.People.csproj src/operations-service/SoftHouse.People/
 COPY src/operations-service/SoftHouse.Reports.ReadModel/SoftHouse.Reports.ReadModel.csproj src/operations-service/SoftHouse.Reports.ReadModel/
 COPY src/operations-service/SoftHouse.Delivery/SoftHouse.Delivery.csproj src/operations-service/SoftHouse.Delivery/
 COPY src/operations-service/SoftHouse.Timesheets/SoftHouse.Timesheets.csproj src/operations-service/SoftHouse.Timesheets/

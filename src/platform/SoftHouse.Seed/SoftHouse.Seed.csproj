@@ -4,7 +4,16 @@
   </ItemGroup>
 
   <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
     <PackageReference Include="WolverineFx" />
+  </ItemGroup>
+
+  <!-- The demo's people, next to every executable that references the seed. -->
+  <ItemGroup>
+    <None Update="demo-users.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <PropertyGroup>

@@ -42,7 +42,8 @@ public sealed class UsedBudgetPlansAFollowUpTests(TestInfrastructure infrastruct
         await using var operations = new OperationsHost(
             await infrastructure.CreateDatabaseAsync(OperationsHost.Database),
             infrastructure,
-            "Testing"
+            "Testing",
+            OperationsHost.WithDemoPeople
         );
         using var seller = sales.CreateClientFor(Pat);
         using var manager = operations.CreateClientFor(Pat);
@@ -90,7 +91,8 @@ public sealed class UsedBudgetPlansAFollowUpTests(TestInfrastructure infrastruct
         await using var operations = new OperationsHost(
             await infrastructure.CreateDatabaseAsync("operations_alone"),
             infrastructure,
-            "Testing"
+            "Testing",
+            OperationsHost.WithDemoPeople
         );
         using var manager = operations.CreateClientFor(Pat);
         using var developer = operations.CreateClientFor(Dev);

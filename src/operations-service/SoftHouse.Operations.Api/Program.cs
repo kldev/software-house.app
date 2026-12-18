@@ -6,10 +6,11 @@ using SoftHouse.Hosting.Errors;
 using SoftHouse.Hosting.Health;
 using SoftHouse.Hosting.Messaging;
 using SoftHouse.Hosting.OpenApi;
-using SoftHouse.Hosting.Users;
 using SoftHouse.Observability;
 using SoftHouse.Operations.Api.Endpoints;
 using SoftHouse.Operations.Api.Infrastructure;
+using SoftHouse.Operations.Seed;
+using SoftHouse.People;
 using SoftHouse.Seed;
 using SoftHouse.SharedKernel.Time;
 using SoftHouse.Timesheets;
@@ -32,12 +33,15 @@ var seedEnabled = builder.Configuration.IsSeedEnabled();
         OperationsMessaging.ServiceName,
         options => OperationsMessaging.Configure(options, seedEnabled)
     );
+    builder.Services.AddPeopleModule();
     builder.Services.AddDeliveryModule();
     builder.Services.AddTimesheetsModule();
     if (seedEnabled)
+    {
         builder.Services.AddSeedClock();
+        builder.Services.AddDemoPeopleImport(builder.Configuration);
+    }
     builder.Services.AddJwtAuthentication();
-    builder.Services.AddUserCatalogue(builder.Configuration);
     builder.Services.AddAppOpenApi();
     builder.Services.AddApiHealthChecks(builder.Configuration);
 }

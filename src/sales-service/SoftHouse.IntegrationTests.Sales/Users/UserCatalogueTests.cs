@@ -3,14 +3,14 @@ using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
-using SoftHouse.Hosting.Users;
+using SoftHouse.Seed.Users;
 using SoftHouse.SharedKernel.Security;
 using SoftHouse.SharedKernel.Snapshots;
 using SoftHouse.SharedKernel.Tenant;
 
 namespace SoftHouse.IntegrationTests.Sales.Users;
 
-/// <summary>The catalogue a host reads from the real demo-users.json. No database.</summary>
+/// <summary>The catalogue the seed of Sales reads from the real demo-users.json. No database.</summary>
 public sealed class UserCatalogueTests
 {
     private static readonly Guid Sam = Guid.Parse("0f8b5a52-6c1e-4d7a-9b3e-2a1c5d7e9f01");

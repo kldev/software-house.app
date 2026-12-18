@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using SoftHouse.IntegrationTests.Shared.Auth;
+using SoftHouse.Seed;
 
 namespace SoftHouse.IntegrationTests.Shared.Hosts;
 
@@ -75,7 +76,7 @@ public sealed class SalesHost(
     public const string Database = "softhouse_sales";
 }
 
-/// <summary>Operations.Api (Delivery, Timesheets) on database softhouse_operations of the test server.</summary>
+/// <summary>Operations.Api (People, Delivery, Timesheets) on database softhouse_operations of the test server.</summary>
 public sealed class OperationsHost(
     string connectionString,
     TestInfrastructure infrastructure,
@@ -84,4 +85,13 @@ public sealed class OperationsHost(
 ) : HostFactory<OperationsApiEntryPoint>(connectionString, infrastructure, environment, settings)
 {
     public const string Database = "softhouse_operations";
+
+    /// <summary>The people of <c>demo-users.json</c> are in the database: a project needs somebody to work on it.</summary>
+    public static readonly IReadOnlyDictionary<string, string?> WithDemoPeople = new Dictionary<
+        string,
+        string?
+    >
+    {
+        [SeedSetup.EnabledKey] = "true",
+    };
 }

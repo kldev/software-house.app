@@ -1,4 +1,5 @@
 using SoftHouse.Sales.Domain.ValueObjects;
+using SoftHouse.SharedKernel;
 using SoftHouse.SharedKernel.Validation;
 
 namespace SoftHouse.Sales.Application;

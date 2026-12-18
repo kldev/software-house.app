@@ -13,10 +13,12 @@
     <Project Path="src/operations-service/SoftHouse.Delivery.Contracts/SoftHouse.Delivery.Contracts.csproj" />
     <Project Path="src/operations-service/SoftHouse.Timesheets/SoftHouse.Timesheets.csproj" />
     <Project Path="src/operations-service/SoftHouse.Timesheets.Contracts/SoftHouse.Timesheets.Contracts.csproj" />
+    <Project Path="src/operations-service/SoftHouse.People/SoftHouse.People.csproj" />
     <Project Path="src/operations-service/SoftHouse.Reports.ReadModel/SoftHouse.Reports.ReadModel.csproj" />
     <Project Path="src/operations-service/SoftHouse.Operations.Api/SoftHouse.Operations.Api.csproj" />
     <Project Path="src/operations-service/SoftHouse.Operations.Seed/SoftHouse.Operations.Seed.csproj" />
     <Project Path="src/operations-service/SoftHouse.Delivery.Domain.Tests/SoftHouse.Delivery.Domain.Tests.csproj" />
+    <Project Path="src/operations-service/SoftHouse.People.Domain.Tests/SoftHouse.People.Domain.Tests.csproj" />
     <Project Path="src/operations-service/SoftHouse.Timesheets.Domain.Tests/SoftHouse.Timesheets.Domain.Tests.csproj" />
     <Project Path="src/operations-service/SoftHouse.IntegrationTests.Operations/SoftHouse.IntegrationTests.Operations.csproj" />
   </Folder>

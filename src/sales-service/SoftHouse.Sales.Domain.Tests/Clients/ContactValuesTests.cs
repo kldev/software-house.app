@@ -1,5 +1,6 @@
 using SoftHouse.Sales.Application;
 using SoftHouse.Sales.Domain.ValueObjects;
+using SoftHouse.SharedKernel;
 using SoftHouse.SharedKernel.Exceptions;
 
 namespace SoftHouse.Sales.Domain.Tests.Clients;

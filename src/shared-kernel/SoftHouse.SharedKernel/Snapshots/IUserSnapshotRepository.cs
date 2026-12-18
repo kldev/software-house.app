@@ -2,7 +2,7 @@ using SoftHouse.SharedKernel.Tenant;
 
 namespace SoftHouse.SharedKernel.Snapshots;
 
-/// <summary>People as the modules see them. Owned by the host's user catalogue.</summary>
+/// <summary>People as the modules see them. Owned by the People module.</summary>
 public interface IUserSnapshotRepository
 {
     /// <summary>Whether the person exists at all. It says nothing about whose they are.</summary>

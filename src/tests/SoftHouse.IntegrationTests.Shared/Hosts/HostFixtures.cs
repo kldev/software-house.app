@@ -62,11 +62,17 @@ public class OperationsHostFixture : HostFixture<OperationsHost>
         string connectionString,
         TestInfrastructure infrastructure,
         string environment
-    ) => new(connectionString, infrastructure, environment);
+    ) => new(connectionString, infrastructure, environment, Settings);
+
+    /// <summary>With the demo people, whom the tests put on projects.</summary>
+    protected virtual IReadOnlyDictionary<string, string?>? Settings =>
+        OperationsHost.WithDemoPeople;
 }
 
 // ReSharper disable once ClassNeverInstantiated.Global - created by xUnit
 public sealed class ProductionOperationsHostFixture : OperationsHostFixture
 {
     protected override string Environment => "Production";
+
+    protected override IReadOnlyDictionary<string, string?>? Settings => null;
 }

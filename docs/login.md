@@ -81,8 +81,24 @@ This is OpenID Connect with a code and PKCE. The web never sees the password, an
 
 An API needs three things in a token besides the signature: the person (`sub`), the organization (`org`) and the roles
 (`role`). Keycloak adds the last two with mappers in the realm file. The ids of the people are the same as in
-[`demo-users.json`](../src/platform/SoftHouse.Hosting/demo-users.json), from which the APIs know their names. A test
-signs in as everybody and compares the two files.
+[`demo-users.json`](../src/platform/SoftHouse.Seed/demo-users.json). A test signs in as everybody and compares the two
+files.
+
+### Where organizations and people are
+
+| | Where | Used for |
+|---|---|---|
+| name, password, whether the account is blocked | Keycloak | signing in |
+| organization and roles of the account | Keycloak, sent in the token | what the caller may do, and whose data they see |
+| organizations and the people who work there | schema `people` of Operations' database, the [People module](../src/operations-service/SoftHouse.People) | lists, reports, choosing a manager or a team |
+
+There is one realm for all organizations: a token says which one a person belongs to, and the APIs show only its data. A
+person has the same id in both places, the `sub` of the token.
+
+With `Seed:Enabled`, as in development, Operations adds the people of `demo-users.json` to its database when it starts,
+but only the missing ones. Sales needs no list of people; only its demo data reads the file.
+
+**The two places are not kept the same yet.** A role changed in one of them does not change in the other.
 
 ## The way back from Keycloak
 
@@ -298,7 +314,8 @@ quotes or backslashes.
 
 ### Add an account
 
-1. Add the person to [`demo-users.json`](../src/platform/SoftHouse.Hosting/demo-users.json).
+1. Add the person to [`demo-users.json`](../src/platform/SoftHouse.Seed/demo-users.json). Operations puts them in its
+   database at the next start; a person already there is not changed.
 2. Add them with the same `id` to `users` in the
    [realm file](../infrastructure/keycloak/softhouse-realm.json), and to the list in
    [`RealmTests`](../src/tests/SoftHouse.IntegrationTests.Login/RealmTests.cs).
@@ -327,5 +344,6 @@ quotes or backslashes.
   may let the other browsers in again without a password.
 - The proxy in front of the web has to send `X-Forwarded-Proto`. `WEB_TRUSTED_PROXIES` says from which networks it is
   believed.
-- **The people are still a file.** The APIs know names and roles of team members from `demo-users.json`. Real users need
-  another source behind `IUserSnapshotRepository`.
+- **The list of people starts empty.** The demo people are not added in a deployment, and there is no page or endpoint
+  yet to add real ones. Until then nobody can be chosen as a manager or for a team. The commands `RegisterOrganization`
+  and `AddPerson` of the People module are there for it.

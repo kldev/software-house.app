@@ -14,4 +14,12 @@ public static class Roles
 
     /// <summary>Books hours on the projects they are a member of.</summary>
     public const string Developer = "Developer";
+
+    public static readonly IReadOnlyList<string> All =
+    [
+        Sales,
+        SalesManager,
+        ProjectManager,
+        Developer,
+    ];
 }

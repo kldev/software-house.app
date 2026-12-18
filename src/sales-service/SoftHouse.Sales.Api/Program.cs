@@ -5,13 +5,13 @@ using SoftHouse.Hosting.Errors;
 using SoftHouse.Hosting.Health;
 using SoftHouse.Hosting.Messaging;
 using SoftHouse.Hosting.OpenApi;
-using SoftHouse.Hosting.Users;
 using SoftHouse.Observability;
 using SoftHouse.Sales;
 using SoftHouse.Sales.Api.Endpoints;
 using SoftHouse.Sales.Api.Infrastructure;
 using SoftHouse.Sales.Seed;
 using SoftHouse.Seed;
+using SoftHouse.Seed.Users;
 using SoftHouse.SharedKernel.Time;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -34,9 +34,11 @@ var seedEnabled = builder.Configuration.IsSeedEnabled();
     );
     builder.Services.AddSalesModule();
     if (seedEnabled)
+    {
         builder.Services.AddSalesSeed();
+        builder.Services.AddUserCatalogue(builder.Configuration);
+    }
     builder.Services.AddJwtAuthentication();
-    builder.Services.AddUserCatalogue(builder.Configuration);
     builder.Services.AddAppOpenApi();
     builder.Services.AddApiHealthChecks(builder.Configuration);
 }

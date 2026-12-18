@@ -23,7 +23,9 @@ SoftHouse is the backend, with a web front end, of a fictional software house. I
 | Process | Modules | Database |
 |---|---|---|
 | `Sales.Api` | Sales | `softhouse_sales` |
-| `Operations.Api` | Delivery, Timesheets | `softhouse_operations` |
+| `Operations.Api` | People, Delivery, Timesheets | `softhouse_operations` |
+
+**People** knows the organizations and who works in them, so a project can get a manager and a team.
 
 In front of them are a gateway (YARP) and a web (Blazor), neither with a database. The two services never call each
 other over HTTP. They exchange two messages through RabbitMQ: `OpportunityWon` and `ProjectBudgetThresholdReached`.
@@ -35,13 +37,13 @@ Each service has its own database, divided into schemas:
 | Schema | What is in it | Who defines it |
 |---|---|---|
 | `events` | every event ever stored (`mt_events`), the streams, and how far each projection got | Marten |
-| `sales`, `delivery`, `timesheets` | documents: JSON in a table per type, e.g. `sales.mt_doc_opportunityprojection` | Marten, from our classes |
+| `sales`, `people`, `delivery`, `timesheets` | documents: JSON in a table per type, e.g. `sales.mt_doc_opportunityprojection` | Marten, from our classes |
 | `reports` | plain SQL tables with ordinary columns, e.g. `reports.sales_funnel` | our EF Core models |
 | `messages` | incoming and outgoing messages (inbox and outbox) | Wolverine |
 
 **The events are the truth.** Lists and reports are made from them and can be made again. The exception is data that
-is not an event on purpose: contact people of clients are plain documents, so they can be deleted for good. They cannot
-be rebuilt from anything.
+is not an event on purpose: contact people of clients and the people of an organization are plain documents, so a
+correction leaves no history and a contact can be deleted for good. They cannot be rebuilt from anything.
 
 ## From a command to an event
 

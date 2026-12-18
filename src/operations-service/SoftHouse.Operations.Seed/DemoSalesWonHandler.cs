@@ -1,5 +1,6 @@
 using Marten;
 using SoftHouse.Seed;
+using SoftHouse.SharedKernel.Exceptions;
 using SoftHouse.SharedKernel.Snapshots;
 using SoftHouse.SharedKernel.Tenant;
 using Wolverine;
@@ -15,10 +16,14 @@ namespace SoftHouse.Operations.Seed;
 /// </summary>
 public static class DemoSalesWonHandler
 {
-    /// <summary>The projects come with other messages, from another queue: wait for them a little.</summary>
+    /// <summary>
+    /// The projects come with other messages, from another queue, and the people are added while the host starts: wait for
+    /// them a little.
+    /// </summary>
     public static void Configure(HandlerChain chain) =>
         chain
             .OnException<ProjectNotPlannedYetException>()
+            .Or<NotFoundException>()
             .RetryWithCooldown(
                 TimeSpan.FromMilliseconds(100),
                 TimeSpan.FromMilliseconds(500),

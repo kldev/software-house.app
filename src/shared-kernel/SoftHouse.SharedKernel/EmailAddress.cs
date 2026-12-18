@@ -1,12 +1,12 @@
 using System.Net.Mail;
 
-namespace SoftHouse.Sales.Domain.ValueObjects;
+namespace SoftHouse.SharedKernel;
 
 /// <summary>An address that looks like one; whether it is read by anybody only a message can tell.</summary>
 public sealed record EmailAddress
 {
     /// <summary>The longest one that can be delivered to.</summary>
-    public const int MaxLength = 254;
+    private const int MaxLength = 254;
     public const string InvalidMessage = "E-mail must be an address like name@example.com.";
 
     private EmailAddress(string value) => Value = value;

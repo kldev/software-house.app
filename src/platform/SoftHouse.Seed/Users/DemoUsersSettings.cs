@@ -3,11 +3,11 @@ using Microsoft.Extensions.Configuration.Json;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 
-namespace SoftHouse.Hosting.Users;
+namespace SoftHouse.Seed.Users;
 
 /// <summary>A fictional company whose people the demo users are.</summary>
 // ReSharper disable once ClassNeverInstantiated.Global - created by the configuration binder
-internal sealed class DemoOrganization
+public sealed class DemoOrganization
 {
     public Guid Id { get; set; }
 
@@ -16,7 +16,7 @@ internal sealed class DemoOrganization
 
 /// <summary>A fictional person of the demo. Their account, with the same id, is in Keycloak's realm file.</summary>
 // ReSharper disable once ClassNeverInstantiated.Global - created by the configuration binder
-internal sealed class DemoUser
+public sealed class DemoUser
 {
     public Guid Id { get; set; }
 
@@ -34,10 +34,11 @@ internal sealed class DemoUser
 }
 
 /// <summary>
-/// The people of the demo, from <c>demo-users.json</c> next to each executable: the hosts look them up by id. Keycloak
-/// has the same ones in <c>infrastructure/keycloak/softhouse-realm.json</c>, and a test compares the two.
+/// The people of the demo, from <c>demo-users.json</c> next to each executable: Operations puts them in its database,
+/// Sales plays its part of the story with them. Keycloak has the same ones in
+/// <c>infrastructure/keycloak/softhouse-realm.json</c>, and a test compares the two.
 /// </summary>
-internal sealed class DemoUsersSettings
+public sealed class DemoUsersSettings
 {
     public const string SectionName = "DemoUsers";
 
@@ -48,7 +49,7 @@ internal sealed class DemoUsersSettings
     public List<DemoUser> Users { get; set; } = [];
 }
 
-internal static class DemoUsersConfiguration
+public static class DemoUsersConfiguration
 {
     public static void AddDemoUsersSettings(
         this IServiceCollection services,

@@ -1,6 +1,7 @@
 using SoftHouse.Delivery;
 using SoftHouse.Delivery.Contracts;
 using SoftHouse.Operations.Seed;
+using SoftHouse.People;
 using SoftHouse.Sales.Contracts;
 using SoftHouse.Seed;
 using SoftHouse.Timesheets;
@@ -17,6 +18,7 @@ public static class OperationsMessaging
 
     public static void Configure(WolverineOptions options, bool seedEnabled)
     {
+        PeopleModule.ConfigureWolverine(options);
         DeliveryModule.ConfigureWolverine(options);
         TimesheetsModule.ConfigureWolverine(options);
 
