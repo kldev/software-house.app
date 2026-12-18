@@ -30,7 +30,12 @@ public static class SetupWolverine
         host.UseWolverine(options =>
         {
             options.ServiceName = serviceName;
-            options.UseRabbitMq(rabbitMq.ConnectionUri).AutoProvision();
+            // What cannot be handled goes to this host's own dead letter table (messages.wolverine_dead_letters), where it
+            // can be read and replayed. By default it would go to one queue on the broker, shared by all hosts.
+            options
+                .UseRabbitMq(rabbitMq.ConnectionUri)
+                .AutoProvision()
+                .DisableDeadLetterQueueing();
 
             // The message is stored in the same transaction as the change that caused it, and sent after commit:
             // a broker outage delays a message, it never loses one.

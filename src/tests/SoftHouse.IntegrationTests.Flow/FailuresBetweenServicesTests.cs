@@ -1,9 +1,14 @@
+using System.Net;
 using System.Text.Json;
+using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
+using SoftHouse.Delivery.Contracts;
 using SoftHouse.IntegrationTests.Shared;
 using SoftHouse.IntegrationTests.Shared.Auth;
 using SoftHouse.IntegrationTests.Shared.Hosts;
 using SoftHouse.SharedKernel.Security;
+using Wolverine;
+using Wolverine.Persistence.Durability;
 
 namespace SoftHouse.IntegrationTests.Flow;
 
@@ -32,6 +37,53 @@ public sealed class FailuresBetweenServicesTests(TestInfrastructure infrastructu
         Assert.Equal(0, await CountAsync(database, "wolverine_dead_letters"));
     }
 
+    [Fact]
+    public async Task A_message_that_keeps_failing_is_put_aside_and_can_be_replayed()
+    {
+        var database = await DatabaseAsync(OperationsHost.Database);
+        await using var sales = Sales(await DatabaseAsync(SalesHost.Database));
+        await using var operations = Operations(database);
+        using var seller = sales.CreateClientFor(User);
+        using var manager = operations.CreateClientFor(User);
+        await RefuseProjectsAsync(database, times: int.MaxValue);
+
+        var id = await seller.WinAsync("Acme");
+        await AssertPutAsideAsync(database);
+        Assert.Equal(
+            HttpStatusCode.NotFound,
+            (await manager.GetAsync($"/api/delivery/projects/{id}")).StatusCode
+        );
+
+        await ExecuteAsync(database, "DROP TRIGGER refuse_projects ON events.mt_events");
+        await operations
+            .Services.GetRequiredService<IMessageStore>()
+            .DeadLetters.MarkDeadLetterEnvelopesAsReplayableAsync();
+
+        await AssertPlannedAsync(manager, id);
+        Assert.Equal(0, await CountAsync(database, "wolverine_dead_letters"));
+    }
+
+    [Fact]
+    public async Task A_message_that_makes_no_sense_is_put_aside_by_the_host_that_got_it()
+    {
+        var salesDatabase = await DatabaseAsync(SalesHost.Database);
+        var operationsDatabase = await DatabaseAsync(OperationsHost.Database);
+        await using var sales = Sales(salesDatabase);
+        await using var operations = Operations(operationsDatabase);
+        using var seller = sales.CreateClientFor(User);
+        using var manager = operations.CreateClientFor(User);
+
+        await using (var scope = operations.Services.CreateAsyncScope())
+            await scope
+                .ServiceProvider.GetRequiredService<IMessageBus>()
+                .PublishAsync(AboutUnknownSale());
+
+        await AssertPutAsideAsync(salesDatabase);
+        Assert.Equal(0, await CountAsync(operationsDatabase, "wolverine_dead_letters"));
+        // It does not stand in the way of the next ones.
+        await AssertPlannedAsync(manager, await seller.WinAsync("Acme"));
+    }
+
     private SalesHost Sales(string database) => new(database, infrastructure, "Testing");
 
     private OperationsHost Operations(string database) => new(database, infrastructure, "Testing");
@@ -53,6 +105,12 @@ public sealed class FailuresBetweenServicesTests(TestInfrastructure infrastructu
             Patience
         );
     }
+
+    private static Task AssertPutAsideAsync(string database) =>
+        Eventually.AssertAsync(
+            async () => Assert.Equal(1, await CountAsync(database, "wolverine_dead_letters")),
+            Patience
+        );
 
     /// <summary>The database refuses a new project this many times. A sequence, because a rollback does not undo it.</summary>
     private static Task RefuseProjectsAsync(string database, int times) =>
@@ -85,4 +143,16 @@ public sealed class FailuresBetweenServicesTests(TestInfrastructure infrastructu
         await using var command = source.CreateCommand(sql);
         return await command.ExecuteNonQueryAsync();
     }
+
+    private static ProjectBudgetThresholdReached AboutUnknownSale() =>
+        new(
+            Guid.NewGuid(),
+            Guid.NewGuid(),
+            User.OrganizationId.Value,
+            "Online shop",
+            80,
+            220,
+            260,
+            DateTimeOffset.UtcNow
+        );
 }
