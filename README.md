@@ -38,7 +38,7 @@ salesperson is told to call the client. Two event-sourced services, one message 
   `aspire publish` turns the same code into a Docker Compose file with health checks and a starting order.
 - **Personal data is not an event.** The name, address and number of a contact person are a plain document, so they can
   be corrected and deleted for good. The history of an opportunity holds only an id.
-- **413 tests**, 165 of them against real PostgreSQL and RabbitMQ containers or a running host.
+- **419 tests**, 167 of them against real PostgreSQL and RabbitMQ containers or a running host.
 
 ## Architecture
 
@@ -158,11 +158,13 @@ stateDiagram-v2
     direction LR
     [*] --> Planned : the sale was won
     Planned --> Active : start
+    Planned --> Cancelled : cancel - with a reason
     Active --> OnHold : hold - with a reason
     OnHold --> Active : resume
     Active --> Closed : close
     OnHold --> Closed : close
     Closed --> [*]
+    Cancelled --> [*]
 ```
 
 ### Life of a month of work
@@ -239,8 +241,8 @@ sign-in is off there, and the web has no other yet.
 
 | Tests | Number | Need Docker |
 |---|---|---|
-| Rules of Sales, Delivery and Timesheets (`*.Domain.Tests`) | 178 | no |
-| Each host over HTTP, the gateway, the store and the migrator (`IntegrationTests.*`) | 161 | yes |
+| Rules of Sales, Delivery and Timesheets (`*.Domain.Tests`) | 182 | no |
+| Each host over HTTP, the gateway, the store and the migrator (`IntegrationTests.*`) | 163 | yes |
 | The web: signing in, dates and times, the calendar, offers, the month of hours (`Web.Tests`) | 70 | no |
 | Both hosts with a broker between them (`IntegrationTests.Flow`) | 4 | yes |
 
@@ -282,8 +284,7 @@ dotnet test src/tests/SoftHouse.IntegrationTests.Flow
 
 A portfolio project: the flow above works from end to end. The web covers opportunities from the first lead to won or
 lost, with offers, follow-ups and the contact people of the clients, projects with their team and budget, hours and
-their approval. The only login is the demo token, which is off in production. Not built yet: cancelling a planned
-project, milestones.
+their approval. The only login is the demo token, which is off in production. Not built yet: milestones.
 
 ## License
 
