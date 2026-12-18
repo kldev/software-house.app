@@ -1,15 +1,11 @@
 using System.Net;
-using System.Text.Json;
 using Marten;
 using Microsoft.Extensions.DependencyInjection;
 using SoftHouse.IntegrationTests.Shared;
 using SoftHouse.IntegrationTests.Shared.Auth;
 using SoftHouse.IntegrationTests.Shared.Hosts;
 using SoftHouse.Sales.Contracts;
-using SoftHouse.SharedKernel;
 using SoftHouse.SharedKernel.Security;
-using SoftHouse.SharedKernel.Snapshots;
-using Wolverine;
 
 namespace SoftHouse.IntegrationTests.Operations.Projects;
 
@@ -25,11 +21,11 @@ public sealed class OpportunityWonTests(OperationsHostFixture fixture)
         var user = TestUser.With(Roles.ProjectManager);
         using var client = fixture.Host.CreateClientFor(user);
         using var stranger = fixture.Host.CreateClientFor(TestUser.With(Roles.ProjectManager));
-        var won = Won(user);
+        var won = SalesMessages.Won(user);
 
-        await SendAsync(won);
+        await fixture.Host.SendAsync(won);
 
-        var project = await PlannedAsync(client, won.OpportunityId);
+        var project = await client.PlannedProjectAsync(won.OpportunityId);
         Assert.Equal("Online shop", project.GetProperty("name").GetString());
         Assert.Equal("Planned", project.GetProperty("status").GetString());
         Assert.Equal("Acme", project.GetProperty("client").GetProperty("name").GetString());
@@ -60,12 +56,12 @@ public sealed class OpportunityWonTests(OperationsHostFixture fixture)
     {
         var user = TestUser.With(Roles.ProjectManager);
         using var client = fixture.Host.CreateClientFor(user);
-        var won = Won(user);
+        var won = SalesMessages.Won(user);
 
         // Each is a new message for the inbox, so only the handler can recognize the sale.
-        await Task.WhenAll(Enumerable.Range(0, 8).Select(_ => SendAsync(won)));
-        await PlannedAsync(client, won.OpportunityId);
-        await SendAsync(won);
+        await Task.WhenAll(Enumerable.Range(0, 8).Select(_ => fixture.Host.SendAsync(won)));
+        await client.PlannedProjectAsync(won.OpportunityId);
+        await fixture.Host.SendAsync(won);
 
         // Every copy is dealt with, none of them as a failure.
         await using var session = fixture
@@ -85,44 +81,5 @@ public sealed class OpportunityWonTests(OperationsHostFixture fixture)
         );
         Assert.Equal(0, failed.Single());
         Assert.Single(await session.Events.FetchStreamAsync(won.OpportunityId));
-    }
-
-    private static OpportunityWon Won(TestUser user) =>
-        new(
-            Guid.CreateVersion7(),
-            user.OrganizationId.Value,
-            "Online shop",
-            new ClientSnapshot(Guid.NewGuid(), "Acme", null),
-            new UserRef(Guid.NewGuid(), "Seller"),
-            1,
-            PricingModel.TimeAndMaterials,
-            [
-                new WonOfferLine(WorkType.Development, 200, 180),
-                new WonOfferLine(WorkType.Testing, 60, 140),
-            ],
-            null,
-            Currency.PLN,
-            44_400m,
-            null,
-            DateTimeOffset.UtcNow
-        );
-
-    /// <summary>Through the broker, into the queue Sales' messages come to.</summary>
-    private async Task SendAsync(OpportunityWon message)
-    {
-        await using var scope = fixture.Host.Services.CreateAsyncScope();
-        await scope
-            .ServiceProvider.GetRequiredService<IMessageBus>()
-            .EndpointFor(new Uri($"rabbitmq://queue/{OpportunityWon.OperationsQueue}"))
-            .SendAsync(message);
-    }
-
-    private static async Task<JsonElement> PlannedAsync(HttpClient client, Guid id)
-    {
-        JsonElement project = default;
-        await Eventually.AssertAsync(async () =>
-            project = await client.GetFromJsonAsync<JsonElement>($"{Path}/{id}")
-        );
-        return project;
     }
 }

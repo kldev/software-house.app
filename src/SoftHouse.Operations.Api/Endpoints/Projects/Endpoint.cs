@@ -8,6 +8,12 @@ internal static class Endpoint
     {
         var group = endpoints.MapGroup(ApiEndpoints.Projects).WithTags("Projects");
 
+        MapList.Map(group);
         MapGet.Map(group);
+        MapAssignManager.Map(group);
+        MapStart.Map(group);
+        MapHold.Map(group);
+        MapResume.Map(group);
+        MapClose.Map(group);
     }
 }

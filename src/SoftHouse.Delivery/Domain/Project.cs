@@ -17,6 +17,9 @@ public sealed class Project : IOrganizationDomain
 
     public ProjectStatus Status { get; private set; }
 
+    /// <summary>Who runs the project; null until somebody is assigned.</summary>
+    public Guid? ManagerId { get; private set; }
+
     public static Project Create(ProjectPlanned @event) =>
         new()
         {
@@ -24,4 +27,14 @@ public sealed class Project : IOrganizationDomain
             OrganizationId = OrganizationId.From(@event.OrganizationId),
             Status = ProjectStatus.Planned,
         };
+
+    public void Apply(ProjectManagerAssigned @event) => ManagerId = @event.Manager.Id;
+
+    public void Apply(ProjectStarted _) => Status = ProjectStatus.Active;
+
+    public void Apply(ProjectPutOnHold _) => Status = ProjectStatus.OnHold;
+
+    public void Apply(ProjectResumed _) => Status = ProjectStatus.Active;
+
+    public void Apply(ProjectClosed _) => Status = ProjectStatus.Closed;
 }

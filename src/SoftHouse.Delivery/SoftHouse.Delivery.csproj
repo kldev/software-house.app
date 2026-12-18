@@ -11,6 +11,7 @@
     <PackageReference Include="Marten" />
     <PackageReference Include="Marten.EntityFrameworkCore" />
     <PackageReference Include="WolverineFx" />
+    <PackageReference Include="WolverineFx.Marten" />
   </ItemGroup>
 
   <PropertyGroup>

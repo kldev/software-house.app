@@ -1,0 +1,224 @@
+using System.Net;
+using System.Text.Json;
+using SoftHouse.Delivery.Application;
+using SoftHouse.Delivery.Application.AssignProjectManager;
+using SoftHouse.Delivery.Application.StartProject;
+using SoftHouse.IntegrationTests.Shared;
+using SoftHouse.IntegrationTests.Shared.Auth;
+using SoftHouse.IntegrationTests.Shared.Hosts;
+using SoftHouse.SharedKernel.Security;
+using SoftHouse.SharedKernel.Tenant;
+
+namespace SoftHouse.IntegrationTests.Operations.Projects;
+
+/// <summary>Running a project over HTTP, by people of the demo catalogue: only they can be assigned.</summary>
+public sealed class ProjectLifecycleTests(OperationsHostFixture fixture)
+    : IClassFixture<OperationsHostFixture>
+{
+    private const string Path = "/api/delivery/projects";
+
+    private static readonly TestUser Pat = new(
+        Guid.Parse("0f8b5a52-6c1e-4d7a-9b3e-2a1c5d7e9f04"),
+        "Pat Planner",
+        OrganizationId.From(Guid.Parse("5d2e7c10-3b4f-4a86-9c1d-7e0f2a6b8c01")),
+        [Roles.ProjectManager]
+    );
+
+    private static readonly Guid Developer = Guid.Parse("0f8b5a52-6c1e-4d7a-9b3e-2a1c5d7e9f05");
+    private static readonly Guid Outsider = Guid.Parse("0f8b5a52-6c1e-4d7a-9b3e-2a1c5d7e9f07");
+
+    [Fact]
+    public async Task From_planned_to_closed()
+    {
+        using var client = fixture.Host.CreateClientFor(Pat);
+        var id = await PlanAsync(client);
+
+        await AssertRefusedAsync(
+            HttpStatusCode.Forbidden,
+            await PostAsync(client, id, "start"),
+            DeliveryAccess.NotManagerMessage
+        );
+        await DoAsync(client, id, "manager", new { managerId = Pat.Id });
+        await DoAsync(client, id, "start");
+        await AssertListedAsync(client, id, "Active");
+
+        await DoAsync(client, id, "hold", new { reason = "Waiting for the client" });
+        var held = await DetailsAsync(client, id);
+        Assert.Equal("OnHold", held.GetProperty("status").GetString());
+        Assert.Equal("Waiting for the client", held.GetProperty("holdReason").GetString());
+        await AssertListedAsync(client, id, "OnHold");
+
+        await DoAsync(client, id, "resume");
+        await DoAsync(client, id, "close");
+        var closed = await DetailsAsync(client, id);
+        Assert.Equal("Closed", closed.GetProperty("status").GetString());
+        Assert.Equal(
+            "Pat Planner",
+            closed.GetProperty("manager").GetProperty("displayName").GetString()
+        );
+        Assert.Equal(JsonValueKind.String, closed.GetProperty("startedAt").ValueKind);
+        Assert.Equal(JsonValueKind.String, closed.GetProperty("closedAt").ValueKind);
+        Assert.Equal(JsonValueKind.Null, closed.GetProperty("holdReason").ValueKind);
+        await AssertListedAsync(client, id, "Closed");
+
+        await AssertRefusedAsync(
+            HttpStatusCode.BadRequest,
+            await PostAsync(client, id, "resume"),
+            DeliveryAccess.ClosedMessage
+        );
+    }
+
+    [Fact]
+    public async Task Only_a_project_manager_of_the_organization_can_be_assigned()
+    {
+        using var client = fixture.Host.CreateClientFor(Pat);
+        var id = await PlanAsync(client);
+
+        await AssertRefusedAsync(
+            HttpStatusCode.BadRequest,
+            await PostAsync(client, id, "manager", new { managerId = Developer }),
+            AssignProjectManagerHandler.NotAManagerMessage
+        );
+        var outsider = await PostAsync(client, id, "manager", new { managerId = Outsider });
+        Assert.Equal(HttpStatusCode.NotFound, outsider.StatusCode);
+    }
+
+    [Theory]
+    [InlineData("manager")]
+    [InlineData("start")]
+    [InlineData("hold")]
+    [InlineData("resume")]
+    [InlineData("close")]
+    public async Task Other_roles_are_refused_and_other_organizations_find_nothing(string operation)
+    {
+        using var manager = fixture.Host.CreateClientFor(Pat);
+        var id = await PlanAsync(manager);
+        await DoAsync(manager, id, "manager", new { managerId = Pat.Id });
+        using var developer = fixture.Host.CreateClientFor(Pat with { Roles = [Roles.Developer] });
+        using var stranger = fixture.Host.CreateClientFor(TestUser.With(Roles.ProjectManager));
+        var body = new { managerId = Pat.Id, reason = "Because" };
+
+        var byDeveloper = await PostAsync(developer, id, operation, body);
+        var byStranger = await PostAsync(stranger, id, operation, body);
+
+        Assert.Equal(HttpStatusCode.Forbidden, byDeveloper.StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, byStranger.StatusCode);
+    }
+
+    [Fact]
+    public async Task Of_simultaneous_starts_one_succeeds()
+    {
+        using var client = fixture.Host.CreateClientFor(Pat);
+        var id = await PlanAsync(client);
+        await DoAsync(client, id, "manager", new { managerId = Pat.Id });
+
+        // ReSharper disable once AccessToDisposedClosure - every request is awaited before the client is disposed
+        var responses = await Task.WhenAll(
+            Enumerable.Range(0, 6).Select(_ => PostAsync(client, id, "start"))
+        );
+
+        Assert.Single(responses, r => r.StatusCode == HttpStatusCode.OK);
+        foreach (var refused in responses.Where(r => r.StatusCode != HttpStatusCode.OK))
+            await AssertRefusedAsync(
+                HttpStatusCode.BadRequest,
+                refused,
+                StartProjectHandler.NotPlannedMessage
+            );
+    }
+
+    [Fact]
+    public async Task List_shows_only_the_organization_by_page_the_last_sold_first()
+    {
+        using var client = fixture.Host.CreateClientFor(TestUser.With(Roles.Sales));
+        using var other = fixture.Host.CreateClientFor(Pat);
+        var user = TestUser.With(Roles.Developer);
+        using var reader = fixture.Host.CreateClientFor(user);
+        // The later sale has the older id: the order must come from the sale.
+        var older = SalesMessages.Won(user);
+        var newer = SalesMessages.Won(user);
+        await fixture.Host.SendAsync(newer);
+        await reader.PlannedProjectAsync(newer.OpportunityId);
+        await fixture.Host.SendAsync(older);
+
+        await Eventually.AssertAsync(async () =>
+        {
+            // ReSharper disable AccessToDisposedClosure - awaited before the client is disposed
+            var first = await reader.GetFromJsonAsync<JsonElement>($"{Path}?size=1");
+            var second = await reader.GetFromJsonAsync<JsonElement>($"{Path}?size=1&page=2");
+            // ReSharper restore AccessToDisposedClosure
+            Assert.Equal(older.OpportunityId, Assert.Single(Ids(first)));
+            Assert.True(first.GetProperty("hasMore").GetBoolean());
+            Assert.Equal(newer.OpportunityId, Assert.Single(Ids(second)));
+            Assert.False(second.GetProperty("hasMore").GetBoolean());
+        });
+        Assert.Empty(Ids(await client.GetFromJsonAsync<JsonElement>(Path)));
+        Assert.DoesNotContain(
+            older.OpportunityId,
+            Ids(await other.GetFromJsonAsync<JsonElement>($"{Path}?size=200"))
+        );
+    }
+
+    private async Task<Guid> PlanAsync(HttpClient client)
+    {
+        var won = SalesMessages.Won(Pat);
+        await fixture.Host.SendAsync(won);
+        await client.PlannedProjectAsync(won.OpportunityId);
+        return won.OpportunityId;
+    }
+
+    private static Task AssertListedAsync(HttpClient client, Guid id, string status) =>
+        Eventually.AssertAsync(async () =>
+        {
+            var list = await client.GetFromJsonAsync<JsonElement>(
+                $"{Path}?status={status}&managerId={Pat.Id}&size=200"
+            );
+            Assert.Contains(id, Ids(list));
+            Assert.All(list.GetProperty("content").EnumerateArray(), row =>
+                Assert.Equal(status, row.GetProperty("status").GetString())
+            );
+        });
+
+    private static IReadOnlyList<Guid> Ids(JsonElement list) =>
+        [
+            .. list.GetProperty("content")
+                .EnumerateArray()
+                .Select(row => row.GetProperty("id").GetGuid()),
+        ];
+
+    private static Task<JsonElement> DetailsAsync(HttpClient client, Guid id) =>
+        client.GetFromJsonAsync<JsonElement>($"{Path}/{id}");
+
+    private static async Task DoAsync(
+        HttpClient client,
+        Guid id,
+        string operation,
+        object? body = null
+    )
+    {
+        var response = await PostAsync(client, id, operation, body);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+    }
+
+    private static Task<HttpResponseMessage> PostAsync(
+        HttpClient client,
+        Guid id,
+        string operation,
+        object? body = null
+    ) =>
+        body is null
+            ? client.PostAsync($"{Path}/{id}/{operation}", null)
+            : client.PostAsJsonAsync($"{Path}/{id}/{operation}", body);
+
+    private static async Task AssertRefusedAsync(
+        HttpStatusCode status,
+        HttpResponseMessage response,
+        string message
+    )
+    {
+        var problem = await response.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal(
+            (status, message),
+            (response.StatusCode, problem.GetProperty("detail").GetString())
+        );
+    }
+}

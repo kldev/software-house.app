@@ -1,11 +1,31 @@
+using JasperFx.Events.Projections;
 using Marten;
 using SoftHouse.Delivery.Events;
+using SoftHouse.Delivery.Projections;
 
 namespace SoftHouse.Delivery.Infrastructure.Configuration;
 
-/// <summary>What projects put in the store.</summary>
+/// <summary>What projects put in the store. Every index starts with the organization.</summary>
 internal static class ProjectsConfiguration
 {
-    public static void Configure(StoreOptions options) =>
+    public static void Configure(StoreOptions options)
+    {
         options.Events.AddEventType<ProjectPlanned>();
+        options.Events.AddEventType<ProjectManagerAssigned>();
+        options.Events.AddEventType<ProjectStarted>();
+        options.Events.AddEventType<ProjectPutOnHold>();
+        options.Events.AddEventType<ProjectResumed>();
+        options.Events.AddEventType<ProjectClosed>();
+
+        options.Projections.Snapshot<ProjectProjection>(SnapshotLifecycle.Async);
+        // One per filter of the list.
+        options
+            .Schema.For<ProjectProjection>()
+            .DatabaseSchemaName(DeliveryModule.Schema)
+            .Index(p => new { p.OrganizationId, p.Status })
+            .Index(
+                p => new { p.OrganizationId, p.Manager!.Id },
+                index => index.Name = "idx_project_manager"
+            );
+    }
 }
