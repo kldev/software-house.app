@@ -139,12 +139,13 @@ public sealed record OfferVersion(
     DateTimeOffset DraftedAt
 );
 
+/// <param name="ScheduledBy">Null when the system did, because of the project's budget.</param>
 /// <param name="CompletedAt">Null while it is still to be done.</param>
 public sealed record FollowUp(
     Guid Id,
     FollowUpKind Kind,
     DateTimeOffset DueAt,
     string Note,
-    UserRef ScheduledBy,
+    UserRef? ScheduledBy,
     DateTimeOffset? CompletedAt
 );

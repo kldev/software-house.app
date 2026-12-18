@@ -1,9 +1,11 @@
 using JasperFx;
 using Marten;
+using SoftHouse.Delivery.Contracts;
 using SoftHouse.Delivery.Domain;
 using SoftHouse.Delivery.Events;
 using SoftHouse.SharedKernel.Tenant;
 using SoftHouse.Timesheets.Contracts;
+using Wolverine;
 using Wolverine.ErrorHandling;
 using Wolverine.Runtime.Handlers;
 
@@ -27,12 +29,14 @@ public static class TimesheetApprovedHandler
                 TimeSpan.FromSeconds(5)
             );
 
-    public static async Task HandleAsync(
+    /// <summary>The returned messages tell Sales about every budget threshold the hours have reached.</summary>
+    public static async Task<OutgoingMessages> HandleAsync(
         TimesheetApproved message,
         IDocumentSession session,
         CancellationToken ct
     )
     {
+        var messages = new OutgoingMessages();
         foreach (var lines in message.Lines.GroupBy(line => line.ProjectId))
         {
             var stream = await session.Events.FetchForWriting<Project>(lines.Key, ct);
@@ -56,6 +60,33 @@ public static class TimesheetApprovedHandler
                     message.OccurredAt
                 )
             );
+
+            var hours = lines.Sum(line => line.Hours);
+            if (project.ThresholdReachedWith(hours) is not { } threshold)
+                continue;
+            var reached = new BudgetThresholdReached(
+                project.Id,
+                message.OrganizationId,
+                threshold,
+                project.UsedHours + hours,
+                project.BudgetHours,
+                message.OccurredAt
+            );
+            stream.AppendOne(reached);
+            messages.Add(
+                new ProjectBudgetThresholdReached(
+                    project.Id,
+                    project.OpportunityId,
+                    message.OrganizationId,
+                    project.Name,
+                    threshold,
+                    reached.UsedHours,
+                    reached.BudgetHours,
+                    reached.OccurredAt
+                )
+            );
         }
+
+        return messages;
     }
 }

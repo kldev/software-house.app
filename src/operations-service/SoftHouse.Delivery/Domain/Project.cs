@@ -10,13 +10,23 @@ namespace SoftHouse.Delivery.Domain;
 /// </summary>
 public sealed class Project : IOrganizationDomain
 {
+    /// <summary>In percent of the sold hours, the highest first.</summary>
+    private static readonly int[] BudgetThresholds = [100, 80];
+
     private readonly HashSet<Guid> _bookedTimesheets = [];
+
+    private int _reportedThreshold;
 
     private Project() { }
 
     public Guid Id { get; private set; }
 
     public OrganizationId OrganizationId { get; private set; }
+
+    /// <summary>The sale the project comes from.</summary>
+    public Guid OpportunityId { get; private set; }
+
+    public string Name { get; private set; } = "";
 
     public ProjectStatus Status { get; private set; }
 
@@ -26,6 +36,12 @@ public sealed class Project : IOrganizationDomain
     /// <summary>The kinds of work that were sold.</summary>
     public IReadOnlyList<WorkType> BudgetedWork { get; private set; } = [];
 
+    /// <summary>All the hours sold.</summary>
+    public decimal BudgetHours { get; private set; }
+
+    /// <summary>All the approved hours.</summary>
+    public decimal UsedHours { get; private set; }
+
     public IReadOnlyList<TeamMember> Team { get; private set; } = [];
 
     public static Project Create(ProjectPlanned @event) =>
@@ -33,11 +49,27 @@ public sealed class Project : IOrganizationDomain
         {
             Id = @event.ProjectId,
             OrganizationId = OrganizationId.From(@event.OrganizationId),
+            OpportunityId = @event.OpportunityId,
+            Name = @event.Name,
             Status = ProjectStatus.Planned,
+            BudgetHours = @event.Budget.Sum(line => line.Hours),
             BudgetedWork = [.. @event.Budget.Select(line => line.WorkType)],
         };
 
     public bool HasBooked(Guid timesheetId) => _bookedTimesheets.Contains(timesheetId);
+
+    /// <summary>
+    /// The threshold these hours reach, if nobody was told about it yet. Only the higher one when they pass both: there
+    /// is one thing to talk about, not two.
+    /// </summary>
+    public int? ThresholdReachedWith(decimal hours)
+    {
+        var used = UsedHours + hours;
+        var reached = BudgetThresholds.FirstOrDefault(percent =>
+            used * 100 >= percent * BudgetHours
+        );
+        return reached > _reportedThreshold ? reached : null;
+    }
 
     public void Apply(ProjectManagerAssigned @event) => ManagerId = @event.Manager.Id;
 
@@ -54,5 +86,12 @@ public sealed class Project : IOrganizationDomain
 
     public void Apply(TeamMemberRemoved @event) => Team = Team.Without(@event.UserId, @event.From);
 
-    public void Apply(HoursBooked @event) => _bookedTimesheets.Add(@event.TimesheetId);
+    public void Apply(HoursBooked @event)
+    {
+        _bookedTimesheets.Add(@event.TimesheetId);
+        UsedHours += @event.Lines.Sum(line => line.Hours);
+    }
+
+    public void Apply(BudgetThresholdReached @event) =>
+        _reportedThreshold = @event.ThresholdPercent;
 }

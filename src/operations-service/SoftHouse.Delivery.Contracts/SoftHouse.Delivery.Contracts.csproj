@@ -3,6 +3,11 @@
     <ProjectReference Include="..\..\shared-kernel\SoftHouse.SharedKernel\SoftHouse.SharedKernel.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- Only for [MessageIdentity]: the name a message travels under. -->
+    <PackageReference Include="WolverineFx" />
+  </ItemGroup>
+
   <PropertyGroup>
     <TargetFramework>net11.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>

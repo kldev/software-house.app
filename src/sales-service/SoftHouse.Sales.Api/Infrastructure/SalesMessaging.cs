@@ -1,3 +1,4 @@
+using SoftHouse.Delivery.Contracts;
 using SoftHouse.Sales.Contracts;
 using SoftHouse.Seed;
 using Wolverine;
@@ -20,6 +21,9 @@ public static class SalesMessaging
             .ToRabbitExchange(OpportunityWon.Exchange, exchange =>
                 exchange.BindQueue(OpportunityWon.OperationsQueue)
             );
+
+        // Bound to its exchange by Operations, before Operations sends the first message.
+        options.ListenToRabbitQueue(ProjectBudgetThresholdReached.SalesQueue);
 
         if (seedEnabled)
             options

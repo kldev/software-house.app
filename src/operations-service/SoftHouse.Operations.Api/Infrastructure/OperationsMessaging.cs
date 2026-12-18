@@ -1,4 +1,5 @@
 using SoftHouse.Delivery;
+using SoftHouse.Delivery.Contracts;
 using SoftHouse.Operations.Seed;
 using SoftHouse.Sales.Contracts;
 using SoftHouse.Seed;
@@ -21,6 +22,12 @@ public static class OperationsMessaging
 
         // Bound to its exchange by Sales, before Sales sends the first message.
         options.ListenToRabbitQueue(OpportunityWon.OperationsQueue);
+
+        options
+            .PublishMessage<ProjectBudgetThresholdReached>()
+            .ToRabbitExchange(ProjectBudgetThresholdReached.Exchange, exchange =>
+                exchange.BindQueue(ProjectBudgetThresholdReached.SalesQueue)
+            );
 
         // The handler is always known, because an image has its code generated before any setting is; without the
         // queue nothing ever reaches it.

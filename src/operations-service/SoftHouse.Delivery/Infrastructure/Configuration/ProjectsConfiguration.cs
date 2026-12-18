@@ -19,6 +19,7 @@ internal static class ProjectsConfiguration
         options.Events.AddEventType<TeamMemberAdded>();
         options.Events.AddEventType<TeamMemberRemoved>();
         options.Events.AddEventType<HoursBooked>();
+        options.Events.AddEventType<BudgetThresholdReached>();
 
         options.Projections.Snapshot<ProjectProjection>(SnapshotLifecycle.Async);
         // One per filter of the list.

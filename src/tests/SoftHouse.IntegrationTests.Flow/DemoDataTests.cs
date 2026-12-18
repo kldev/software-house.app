@@ -60,6 +60,7 @@ public sealed class DemoDataTests(TestInfrastructure infrastructure)
         await AssertProjectsAsync(manager);
         await AssertDatesFollowTheStoryAsync(seller, manager);
         await AssertHoursAsync(operations);
+        await AssertFollowUpFromBudgetAsync(seller);
     }
 
     [Fact]
@@ -208,6 +209,19 @@ public sealed class DemoDataTests(TestInfrastructure infrastructure)
         var waiting = Assert.Single(await ListAsync(pat, "/api/timesheets/to-approve"));
         Assert.Equal(DemoPeople.Dev, waiting.GetProperty("person").GetProperty("id").GetGuid());
     }
+
+    /// <summary>The finished project used more than 80% of its hours, and Sales heard about it.</summary>
+    private static Task AssertFollowUpFromBudgetAsync(HttpClient seller) =>
+        Eventually.AssertAsync(async () =>
+        {
+            var booking = (await ListAsync(seller, "/api/sales/opportunities")).Last();
+            var sale = await seller.GetFromJsonAsync<JsonElement>(
+                $"/api/sales/opportunities/{booking.GetProperty("id").GetGuid()}"
+            );
+            var followUp = Assert.Single(sale.GetProperty("followUps").EnumerateArray());
+            Assert.StartsWith("Appointment booking: ", Text(followUp, "note"));
+            Assert.Equal(JsonValueKind.Null, followUp.GetProperty("scheduledBy").ValueKind);
+        });
 
     private static async Task<IReadOnlyList<JsonElement>> ListAsync(HttpClient client, string path)
     {

@@ -121,6 +121,18 @@ public sealed class TimeEntryHandlersTests
         Assert.NotEqual(id, TimesheetId.For(Guid.NewGuid(), Dev.Id, new DateOnly(2026, 3, 1)));
     }
 
+    /// <summary>Stored months are found by it: if this fails, the rule changed and they are lost.</summary>
+    [Fact]
+    public void The_id_of_a_month_never_changes() =>
+        Assert.Equal(
+            Guid.Parse("ab50348d-dc97-8e8d-ba50-31db0afacecb"),
+            TimesheetId.For(
+                Guid.Parse("11111111-1111-1111-1111-111111111111"),
+                Guid.Parse("22222222-2222-2222-2222-222222222222"),
+                new DateOnly(2026, 3, 1)
+            )
+        );
+
     [Fact]
     public async Task Every_invalid_field_is_reported_at_once()
     {
