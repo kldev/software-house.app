@@ -12,7 +12,7 @@ internal static class MapGet
         group
             .MapGet("/{opportunityId:guid}", Handler)
             .WithName("GetOpportunity")
-            .WithSummary("One opportunity with every version of its offer")
+            .WithSummary("One opportunity with every version of its offer and its follow-ups")
             .ProducesStandardErrors()
             .Produces<OpportunityDetails>();
 

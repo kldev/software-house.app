@@ -9,6 +9,9 @@ namespace SoftHouse.Sales.Domain;
 /// </summary>
 public sealed class Opportunity : IOrganizationDomain
 {
+    /// <summary>Every follow-up, and whether it is done.</summary>
+    private readonly Dictionary<Guid, bool> _followUps = [];
+
     private Opportunity() { }
 
     public Guid Id { get; private set; }
@@ -26,6 +29,10 @@ public sealed class Opportunity : IOrganizationDomain
 
     /// <summary>0 while there is no offer.</summary>
     public int LatestOfferVersion => LatestOffer?.Version ?? 0;
+
+    public bool HasFollowUp(Guid followUpId) => _followUps.ContainsKey(followUpId);
+
+    public bool IsFollowUpCompleted(Guid followUpId) => _followUps.GetValueOrDefault(followUpId);
 
     public static Opportunity Create(OpportunityOpened @event) =>
         new()
@@ -46,4 +53,8 @@ public sealed class Opportunity : IOrganizationDomain
     public void Apply(OpportunityClosedAsWon _) => Stage = OpportunityStage.Won;
 
     public void Apply(OpportunityClosedAsLost _) => Stage = OpportunityStage.Lost;
+
+    public void Apply(FollowUpScheduled @event) => _followUps[@event.FollowUpId] = false;
+
+    public void Apply(FollowUpCompleted @event) => _followUps[@event.FollowUpId] = true;
 }

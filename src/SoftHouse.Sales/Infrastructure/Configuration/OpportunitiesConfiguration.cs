@@ -16,6 +16,8 @@ internal static class OpportunitiesConfiguration
         options.Events.AddEventType<OfferAccepted>();
         options.Events.AddEventType<OpportunityClosedAsWon>();
         options.Events.AddEventType<OpportunityClosedAsLost>();
+        options.Events.AddEventType<FollowUpScheduled>();
+        options.Events.AddEventType<FollowUpCompleted>();
 
         options.Projections.Snapshot<OpportunityProjection>(SnapshotLifecycle.Async);
         // One per filter of the list.

@@ -16,5 +16,7 @@ internal static class Endpoint
         MapAcceptOffer.Map(group);
         MapWin.Map(group);
         MapLose.Map(group);
+        MapScheduleFollowUp.Map(group);
+        MapCompleteFollowUp.Map(group);
     }
 }

@@ -6,7 +6,7 @@ using SoftHouse.SharedKernel.Snapshots;
 namespace SoftHouse.Sales.Projections;
 
 /// <summary>
-/// One opportunity with every version of its offer. Built from the stream on each read, never stored: whoever has just
+/// One opportunity with every version of its offer and its follow-ups. Built from the stream on each read, never stored: whoever has just
 /// changed something sees it.
 /// </summary>
 public sealed record OpportunityDetails(
@@ -24,7 +24,8 @@ public sealed record OpportunityDetails(
     int? AcceptedOfferVersion,
     IReadOnlyList<OfferVersion> Offers,
     DateTimeOffset? ClosedAt,
-    string? LostReason
+    string? LostReason,
+    IReadOnlyList<FollowUp> FollowUps
 )
 {
     public static OpportunityDetails Create(OpportunityOpened @event) =>
@@ -43,7 +44,8 @@ public sealed record OpportunityDetails(
             null,
             [],
             null,
-            null
+            null,
+            []
         );
 
     public OpportunityDetails Apply(OpportunityStageChanged @event) =>
@@ -91,6 +93,39 @@ public sealed record OpportunityDetails(
             ClosedAt = @event.OccurredAt,
             LostReason = @event.Reason,
         };
+
+    public OpportunityDetails Apply(FollowUpScheduled @event) =>
+        this with
+        {
+            FollowUps =
+            [
+                .. FollowUps,
+                new FollowUp(
+                    @event.FollowUpId,
+                    @event.Kind,
+                    @event.DueAt,
+                    @event.Note,
+                    @event.ScheduledBy,
+                    null
+                ),
+            ],
+        };
+
+    public OpportunityDetails Apply(FollowUpCompleted @event) =>
+        this with
+        {
+            FollowUps =
+            [
+                .. FollowUps.Select(followUp =>
+                    followUp.Id == @event.FollowUpId
+                        ? followUp with
+                        {
+                            CompletedAt = @event.OccurredAt,
+                        }
+                        : followUp
+                ),
+            ],
+        };
 }
 
 public sealed record OfferVersion(
@@ -102,4 +137,14 @@ public sealed record OfferVersion(
     decimal Total,
     UserRef DraftedBy,
     DateTimeOffset DraftedAt
+);
+
+/// <param name="CompletedAt">Null while it is still to be done.</param>
+public sealed record FollowUp(
+    Guid Id,
+    FollowUpKind Kind,
+    DateTimeOffset DueAt,
+    string Note,
+    UserRef ScheduledBy,
+    DateTimeOffset? CompletedAt
 );

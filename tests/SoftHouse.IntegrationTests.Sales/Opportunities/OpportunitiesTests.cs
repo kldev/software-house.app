@@ -203,6 +203,53 @@ public sealed class OpportunitiesTests(SalesHostFixture fixture) : IClassFixture
     }
 
     [Fact]
+    public async Task Follow_up_is_planned_and_completed()
+    {
+        using var client = fixture.Host.CreateClientFor(TestUser.With(Roles.Sales));
+        var id = await OpenAsync(client, await RegisterClientAsync(client, "Acme"));
+        var dueAt = DateTimeOffset.UtcNow.AddDays(3);
+
+        var scheduled = await client.PostAsJsonAsync(
+            $"{Path}/{id}/follow-ups",
+            new
+            {
+                kind = "PhoneCall",
+                dueAt,
+                note = "Ask about the budget",
+            }
+        );
+        Assert.Equal(HttpStatusCode.Created, scheduled.StatusCode);
+        var followUpId = (await ReadAsync(scheduled)).GetProperty("followUpId").GetGuid();
+
+        var planned = await FollowUpAsync();
+        Assert.Equal(followUpId, planned.GetProperty("id").GetGuid());
+        Assert.Equal("PhoneCall", planned.GetProperty("kind").GetString());
+        Assert.Equal(dueAt, planned.GetProperty("dueAt").GetDateTimeOffset());
+        Assert.Equal("Ask about the budget", planned.GetProperty("note").GetString());
+        Assert.Equal(JsonValueKind.Null, planned.GetProperty("completedAt").ValueKind);
+
+        var complete = $"{Path}/{id}/follow-ups/{followUpId}/complete";
+        Assert.Equal(HttpStatusCode.OK, (await client.PostAsync(complete, null)).StatusCode);
+        Assert.Equal(
+            HttpStatusCode.BadRequest,
+            (await client.PostAsync(complete, null)).StatusCode
+        );
+        Assert.Equal(
+            JsonValueKind.String,
+            (await FollowUpAsync()).GetProperty("completedAt").ValueKind
+        );
+        return;
+
+        async Task<JsonElement> FollowUpAsync() =>
+            Assert.Single(
+                // ReSharper disable once AccessToDisposedClosure - called only before the client is disposed
+                (await client.GetFromJsonAsync<JsonElement>($"{Path}/{id}"))
+                    .GetProperty("followUps")
+                    .EnumerateArray()
+            );
+    }
+
+    [Fact]
     public async Task Details_of_another_organizations_opportunity_are_not_found()
     {
         using var ours = fixture.Host.CreateClientFor(TestUser.With(Roles.Sales));
@@ -251,6 +298,12 @@ public sealed class OpportunitiesTests(SalesHostFixture fixture) : IClassFixture
         var drafted = await PostOfferAsync(client, Guid.NewGuid(), 0);
         var accepted = await client.PostAsync($"{Path}/{Guid.NewGuid()}/offers/1/accept", null);
 
+        var followUps = $"{Path}/{Guid.NewGuid()}/follow-ups";
+        var scheduled = await client.PostAsJsonAsync(followUps, new { note = "x" });
+        var completed = await client.PostAsync($"{followUps}/{Guid.NewGuid()}/complete", null);
+
+        Assert.Equal(HttpStatusCode.Forbidden, scheduled.StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, completed.StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, drafted.StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, accepted.StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, opened.StatusCode);

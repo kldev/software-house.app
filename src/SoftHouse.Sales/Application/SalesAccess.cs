@@ -15,11 +15,24 @@ public static class SalesAccess
     public const string ClosedMessage =
         "The opportunity is closed; nothing about it can change any more.";
 
-    /// <summary>The first line of every handler that changes an opportunity.</summary>
+    /// <summary>The first line of a handler that changes an opportunity: the actor's, and still open.</summary>
+    /// <exception cref="BusinessRuleException">It is already won or lost.</exception>
+    /// <inheritdoc cref="OpportunityOfActor"/>
+    public static Opportunity OpportunityToChange(
+        Opportunity? opportunity,
+        Guid opportunityId,
+        Guid organizationId,
+        SalesActor actor
+    )
+    {
+        var found = OpportunityOfActor(opportunity, opportunityId, organizationId, actor);
+        return found.Stage.IsOpen() ? found : throw new BusinessRuleException(ClosedMessage);
+    }
+
+    /// <summary>The same for the few things possible on a closed opportunity too.</summary>
     /// <exception cref="NotFoundException">It does not exist or is another organization's.</exception>
     /// <exception cref="ForbiddenException">It is led by somebody else and the caller is not a manager.</exception>
-    /// <exception cref="BusinessRuleException">It is already won or lost.</exception>
-    public static Opportunity OpportunityToChange(
+    public static Opportunity OpportunityOfActor(
         Opportunity? opportunity,
         Guid opportunityId,
         Guid organizationId,
@@ -34,7 +47,7 @@ public static class SalesAccess
         );
         if (!actor.IsManager && found.Opening.Salesperson.Id != actor.User.Id)
             throw new ForbiddenException(NotYoursMessage);
-        return found.Stage.IsOpen() ? found : throw new BusinessRuleException(ClosedMessage);
+        return found;
     }
 
     /// <summary>The client with this id, as it is now.</summary>
