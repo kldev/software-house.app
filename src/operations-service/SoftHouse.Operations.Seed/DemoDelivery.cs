@@ -1,8 +1,10 @@
 using Marten;
+using SoftHouse.Delivery.Application.AddMilestone;
 using SoftHouse.Delivery.Application.AddTeamMember;
 using SoftHouse.Delivery.Application.AssignProjectManager;
 using SoftHouse.Delivery.Application.CloseProject;
 using SoftHouse.Delivery.Application.HoldProject;
+using SoftHouse.Delivery.Application.ReachMilestone;
 using SoftHouse.Delivery.Application.StartProject;
 using SoftHouse.Delivery.Domain;
 using SoftHouse.Delivery.Events;
@@ -90,6 +92,20 @@ internal sealed class DemoDelivery(
                     );
             }
 
+            foreach (var (name, dueDay, _) in PlanOf(sale))
+                if (project.Milestones.All(milestone => milestone.Name != name))
+                    await AfterAsync<MilestoneAdded>(
+                        sale,
+                        2,
+                        new AddMilestone(
+                            project.Id,
+                            story.OrganizationId,
+                            name,
+                            DateOnly.FromDateTime(sale.WonAt.UtcDateTime).AddDays(dueDay),
+                            manager
+                        )
+                    );
+
             if (project.Status == ProjectStatus.Planned)
                 await AfterAsync<ProjectStarted>(
                     sale,
@@ -104,7 +120,20 @@ internal sealed class DemoDelivery(
     {
         foreach (var sale in Delivered)
         {
-            var status = (await ProjectAsync(sale)).Status;
+            var project = await ProjectAsync(sale);
+            var status = project.Status;
+            foreach (var (name, _, reachedDay) in PlanOf(sale))
+                if (
+                    reachedDay is { } day
+                    && project.Milestones.First(milestone => milestone.Name == name)
+                        is { ReachedAt: null } open
+                )
+                    await AfterAsync<MilestoneReached>(
+                        sale,
+                        day,
+                        new ReachMilestone(project.Id, story.OrganizationId, open.Id, manager)
+                    );
+
             if (sale.Course == DeliveryCourse.OnHold && status == ProjectStatus.Active)
                 await AfterAsync<ProjectPutOnHold>(
                     sale,
@@ -124,6 +153,22 @@ internal sealed class DemoDelivery(
                 );
         }
     }
+
+    /// <summary>The milestones of a project: the day each is due and the day it was reached, if it was.</summary>
+    private static (string Name, int DueDay, int? ReachedDay)[] PlanOf(DemoSale sale) =>
+        sale.Course switch
+        {
+            DeliveryCourse.Finished => [("First version", 45, 47), ("Handover", 118, 117)],
+            // The second one is a week late today: the sale was 98 days ago.
+            DeliveryCourse.Running =>
+            [
+                ("First version", 40, 43),
+                ("Test with real customers", 91, null),
+                ("Launch", 130, null),
+            ],
+            DeliveryCourse.OnHold => [("Clickable design", 25, 27), ("First release", 90, null)],
+            _ => [],
+        };
 
     private async Task<ProjectDetails> ProjectAsync(DemoSale sale) =>
         await session.Events.AggregateStreamAsync<ProjectDetails>(sale.OpportunityId, token: ct)

@@ -138,6 +138,18 @@ public sealed class DemoDataTests(TestInfrastructure infrastructure)
                     )
                 )
         );
+        Assert.Equal(
+            [("First version", won.AddDays(47)), ("Handover", won.AddDays(117))],
+            project
+                .GetProperty("milestones")
+                .EnumerateArray()
+                .Select(milestone =>
+                    (
+                        Text(milestone, "name"),
+                        milestone.GetProperty("reachedAt").GetDateTimeOffset()
+                    )
+                )
+        );
         Assert.Equal(won.AddDays(120), project.GetProperty("closedAt").GetDateTimeOffset());
     }
 
