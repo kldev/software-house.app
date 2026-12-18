@@ -26,6 +26,9 @@ salesperson is told to call the client. Two event-sourced services, one message 
   other works: a test wins a deal before Operations has ever started, and the project still appears.
 - **A message is never sent without its change, or the other way round.** The event and the outgoing message are saved
   in one transaction (Wolverine's outbox) and sent after the commit.
+- **A failure delays a message, it does not lose it.** Tests stop the broker, stop the other host and abandon a message
+  in the outbox, and the project still appears. A short database failure is tried again; a message that keeps failing is
+  put aside in the host's own database, from where it can be replayed.
 - **A message delivered twice does nothing the second time.** A project has the id of the sale it comes from, a month
   of work is booked once per project, and the id of a planned call is computed from the project and the threshold.
 - **Handlers are plain static functions.** They take the command and the current state and return an event. Most rules
@@ -38,7 +41,7 @@ salesperson is told to call the client. Two event-sourced services, one message 
   `aspire publish` turns the same code into a Docker Compose file with health checks and a starting order.
 - **Personal data is not an event.** The name, address and number of a contact person are a plain document, so they can
   be corrected and deleted for good. The history of an opportunity holds only an id.
-- **419 tests**, 167 of them against real PostgreSQL and RabbitMQ containers or a running host.
+- **425 tests**, 173 of them against real PostgreSQL and RabbitMQ containers or a running host.
 
 ## Architecture
 
@@ -244,7 +247,7 @@ sign-in is off there, and the web has no other yet.
 | Rules of Sales, Delivery and Timesheets (`*.Domain.Tests`) | 182 | no |
 | Each host over HTTP, the gateway, the store and the migrator (`IntegrationTests.*`) | 163 | yes |
 | The web: signing in, dates and times, the calendar, offers, the month of hours (`Web.Tests`) | 70 | no |
-| Both hosts with a broker between them (`IntegrationTests.Flow`) | 4 | yes |
+| Both hosts with a broker between them (`IntegrationTests.Flow`) | 10 | yes |
 
 ```bash
 dotnet test src/sales-service/SoftHouse.Sales.Domain.Tests
