@@ -1,0 +1,277 @@
+<div align="center">
+
+# SoftHouse
+
+**The backend of a fictional software house: from the first talk with a client to the last approved hour.**
+
+A salesperson wins a deal, the deal becomes a project, the team books hours on it, and when the sold hours run out the
+salesperson is told to call the client. Two event-sourced services, one message broker between them.
+
+![.NET 11](https://img.shields.io/badge/.NET-11-512BD4?logo=dotnet&logoColor=white)
+![PostgreSQL 18](https://img.shields.io/badge/PostgreSQL-18-4169E1?logo=postgresql&logoColor=white)
+![RabbitMQ 4](https://img.shields.io/badge/RabbitMQ-4-FF6600?logo=rabbitmq&logoColor=white)
+![Marten 10](https://img.shields.io/badge/Marten-10-2E7D32)
+![Wolverine 7](https://img.shields.io/badge/Wolverine-7-455A64)
+![Aspire 17](https://img.shields.io/badge/Aspire-17-512BD4)
+![License: MIT](https://img.shields.io/badge/License-MIT-green)
+
+</div>
+
+---
+
+## Why it is interesting
+
+- **Two modular monoliths, not ten microservices.** `Sales.Api` and `Operations.Api` each have their own database and
+  never call each other over HTTP. Between them there are only events on RabbitMQ, so either one can be down while the
+  other works: a test wins a deal before Operations has ever started, and the project still appears.
+- **A message is never sent without its change, or the other way round.** The event and the outgoing message are saved
+  in one transaction (Wolverine's outbox) and sent after the commit.
+- **A message delivered twice does nothing the second time.** A project has the id of the sale it comes from, a month
+  of work is booked once per project, and the id of a planned call is computed from the project and the threshold.
+- **Handlers are plain static functions.** They take the command and the current state and return an event. Most rules
+  are tested without a database, a broker or a host.
+- **The same events feed different reads.** Details are rebuilt from the stream on each read, so you see your own
+  change at once. Lists are documents kept by a background projection. The budget report is plain SQL tables, filled
+  through EF Core, that any reporting tool can query.
+- **Another organization's data does not exist.** Asking for it gives 404, not 403, which would confirm the id.
+- **One description runs development and makes production.** `aspire run` starts everything locally, and
+  `aspire publish` turns the same code into a Docker Compose file with health checks and a starting order.
+- **314 tests**, 155 of them against real PostgreSQL and RabbitMQ containers or a running host.
+
+## Architecture
+
+```mermaid
+flowchart TB
+    client["👤 Sales, managers, developers"]
+    subgraph gw["Gateway · YARP"]
+        proxy["routes, demo tokens, API docs"]
+    end
+    subgraph s["Sales.Api"]
+        sales["<b>Sales</b><br/>clients, opportunities, offers, follow-ups"]
+    end
+    subgraph o["Operations.Api"]
+        delivery["<b>Delivery</b><br/>projects, teams, budgets"]
+        timesheets["<b>Timesheets</b><br/>hours, months, approvals"]
+        reports["<b>Reports</b><br/>plain SQL tables"]
+    end
+    mq{{"RabbitMQ"}}
+    sdb[("softhouse_sales")]
+    odb[("softhouse_operations")]
+
+    client -->|"HTTP + JWT"| proxy
+    proxy --> sales
+    proxy --> delivery
+    proxy --> timesheets
+    sales <-->|"events"| mq
+    mq <-->|"events"| delivery
+    timesheets -->|"TimesheetApproved<br/>durable local queue"| delivery
+    delivery -->|"projection"| reports
+    sales --> sdb
+    delivery --> odb
+    timesheets --> odb
+
+    classDef proc fill:#eef4ff,stroke:#1e4f91,color:#0b1f3a
+    class proxy,sales,delivery,timesheets,reports proc
+```
+
+Every host checks the token itself instead of trusting the gateway. Modules inside one host do not reference each other
+either: they know only each other's `*.Contracts` projects and small ports in `SharedKernel`.
+
+### One request
+
+Winning an opportunity, and how it becomes a project in the other service:
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor S as Salesperson
+    participant G as Gateway
+    participant A as Sales.Api
+    participant D as Sales database
+    participant Q as RabbitMQ
+    participant O as Operations.Api
+    S->>G: POST /api/sales/opportunities/{id}/win
+    G->>A: forward with the token
+    A->>D: read the opportunity's events
+    alt no accepted offer or already closed
+        A-->>S: 400 with the reason
+    else won
+        A->>D: one transaction · event and outgoing message
+        A-->>S: 200
+        A->>Q: OpportunityWon
+        Q->>O: OpportunityWon
+        O->>O: plan the project unless it exists
+    end
+```
+
+## Flows
+
+### From a sale back to the salesperson
+
+```mermaid
+flowchart TB
+    won["Opportunity won"]
+    won --> m1(["OpportunityWon"])
+    m1 --> planned["Project planned<br/>with the sold hours"]
+    planned --> started["Project started<br/>team added"]
+    started --> hours["Hours booked<br/>month submitted"]
+    hours --> approved["Hours approved<br/>by each project's manager"]
+    approved --> m2(["TimesheetApproved"])
+    m2 ==> budget["Budget used"]
+    budget -->|"80% or 100%"| m3(["ProjectBudgetThresholdReached"])
+    m3 --> call["Phone call planned<br/>for the salesperson"]
+
+    classDef msg fill:#fff4e0,stroke:#b26a00,color:#3a2400
+    classDef heart fill:#e6f4ea,stroke:#2e7d32,color:#10331a
+    class m1,m2,m3 msg
+    class budget heart
+```
+
+The orange ones are messages. `TimesheetApproved` stays inside Operations; the other two cross between the services.
+
+### Life of an opportunity
+
+```mermaid
+stateDiagram-v2
+    direction LR
+    state "Lead · Qualified · Proposal · Negotiation" as InProgress
+    [*] --> InProgress : open
+    InProgress --> Won : win
+    InProgress --> Lost : lose
+    Won --> [*]
+    Lost --> [*]
+```
+
+While it is open it can move between any two of the four stages, also back. Winning needs an accepted offer, losing
+needs a reason, and both are final.
+
+### Life of a project
+
+```mermaid
+stateDiagram-v2
+    direction LR
+    [*] --> Planned : the sale was won
+    Planned --> Active : start
+    Active --> OnHold : hold - with a reason
+    OnHold --> Active : resume
+    Active --> Closed : close
+    OnHold --> Closed : close
+    Closed --> [*]
+```
+
+### Life of a month of work
+
+```mermaid
+stateDiagram-v2
+    direction LR
+    [*] --> Open : first hours booked
+    Open --> Submitted : submit
+    Submitted --> Approved : every project's manager approved
+    Submitted --> Rejected : a manager rejected - with a reason
+    Rejected --> Submitted : correct and submit again
+    Approved --> [*]
+```
+
+## Run it
+
+You need Docker, the [.NET 11 SDK](https://dotnet.microsoft.com/download) and the Aspire CLI
+(`dotnet tool install --global Aspire.Cli`).
+
+```bash
+aspire run
+```
+
+That starts PostgreSQL, RabbitMQ, the migrations, both hosts and the gateway, with logs and traces in one dashboard.
+
+| What | Where |
+|---|---|
+| Gateway | http://localhost:5113 |
+| API docs, with "Try it" | http://localhost:5113/scalar |
+| Aspire dashboard | the address `aspire run` prints |
+
+### Demo data
+
+Get a token for a demo user, then fill both services with one call. It works once per database.
+
+```bash
+token() {
+  curl -s http://localhost:5113/api/auth/token \
+    -H 'Content-Type: application/json' -d "{\"userName\":\"$1\"}" | jq -r .accessToken
+}
+
+curl -X POST http://localhost:5113/api/sales/demo-data -H "Authorization: Bearer $(token mia)"
+curl http://localhost:5113/api/reports/project-budget -H "Authorization: Bearer $(token pat)" | jq
+```
+
+The seed plays a story of five clients and nine opportunities through the same commands the API uses: four are won and
+become projects, with teams and approved hours. The report fills in a few seconds later. `mia` is a sales manager and
+`pat` a project manager; `GET /api/auth/demo-users` lists everybody.
+
+### Databases and broker only
+
+To run the hosts from an IDE, `infrastructure/start.sh` (or `start.ps1`) starts just the infrastructure and the
+migrations in Docker Compose:
+
+```bash
+cd infrastructure
+./start.sh --init-env   # once
+./start.sh
+```
+
+### Production compose file
+
+```bash
+aspire publish -o artifacts/production
+```
+
+This writes `docker-compose.yaml` and an `.env` to fill in with passwords and image names. The images are built
+separately from the four `Dockerfile.*` files. Put a proxy with HTTPS in front of the gateway.
+
+## Tests
+
+| Tests | Number | Need Docker |
+|---|---|---|
+| Rules of Sales, Delivery and Timesheets (`*.Domain.Tests`) | 159 | no |
+| Each host over HTTP, the gateway, the store and the migrator (`IntegrationTests.*`) | 151 | yes |
+| Both hosts with a broker between them (`IntegrationTests.Flow`) | 4 | yes |
+
+```bash
+dotnet test src/sales-service/SoftHouse.Sales.Domain.Tests
+dotnet test src/tests/SoftHouse.IntegrationTests.Flow
+```
+
+## Stack
+
+| Area | Choice |
+|---|---|
+| Runtime | .NET 11, ASP.NET Core minimal APIs |
+| Events and documents | Marten on PostgreSQL 18 |
+| Messaging | Wolverine with RabbitMQ, durable outbox and inbox |
+| Report tables | EF Core, written by a Marten projection |
+| Gateway | YARP |
+| Local run and deployment | Aspire, Docker Compose |
+| Observability | OpenTelemetry, Serilog |
+| API docs | OpenAPI, Scalar |
+| Tests | xUnit, NSubstitute, Testcontainers |
+
+## Where things are
+
+| Path | What is in it |
+|---|---|
+| [`src/sales-service/`](src/sales-service) | `Sales.Api`, the Sales module, its contracts, seed and tests |
+| [`src/operations-service/`](src/operations-service) | `Operations.Api`, Delivery, Timesheets, the report tables and tests |
+| [`src/gateway/`](src/gateway) | the gateway and its tests |
+| [`src/shared-kernel/`](src/shared-kernel) | what every module may use |
+| [`src/platform/`](src/platform) | host setup, observability, the migrator and the Aspire AppHost |
+| [`src/tests/`](src/tests) | tests of several services together |
+| [`CLAUDE.md`](CLAUDE.md) | working rules of the repository, also for AI agents |
+| [`wolverine-handlers.md`](.claude/rules/wolverine-handlers.md) | how a handler is written, and the traps of Wolverine and Marten |
+
+## Status
+
+A portfolio project: the flow above works from end to end. There is no front end, and the only login is the demo
+token, which is off in production. Not built yet: contact people of a client, cancelling a planned project, milestones.
+
+## License
+
+[MIT](LICENSE)
