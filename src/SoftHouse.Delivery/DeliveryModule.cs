@@ -1,4 +1,8 @@
 using Marten;
+using Microsoft.Extensions.DependencyInjection;
+using SoftHouse.Delivery.Application.Port;
+using SoftHouse.Delivery.Infrastructure.Configuration;
+using SoftHouse.Delivery.Infrastructure.Query;
 using Wolverine;
 
 namespace SoftHouse.Delivery;
@@ -12,10 +16,11 @@ public static class DeliveryModule
     /// <summary>The module's documents live in this schema of the host's database.</summary>
     public const string Schema = "delivery";
 
-    public static void ConfigureMarten(StoreOptions options)
-    {
-        // Documents, projections and event types of the module come with its first aggregate.
-    }
+    public static void AddDeliveryModule(this IServiceCollection services) =>
+        services.AddScoped<IProjectQueries, ProjectQueries>();
+
+    public static void ConfigureMarten(StoreOptions options) =>
+        ProjectsConfiguration.Configure(options);
 
     public static void ConfigureWolverine(WolverineOptions options) =>
         options.Discovery.IncludeAssembly(typeof(DeliveryModule).Assembly);

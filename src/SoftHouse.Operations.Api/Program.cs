@@ -1,4 +1,5 @@
 using JasperFx;
+using SoftHouse.Delivery;
 using SoftHouse.Hosting.Auth;
 using SoftHouse.Hosting.Database;
 using SoftHouse.Hosting.Errors;
@@ -7,6 +8,7 @@ using SoftHouse.Hosting.Messaging;
 using SoftHouse.Hosting.OpenApi;
 using SoftHouse.Hosting.Users;
 using SoftHouse.Observability;
+using SoftHouse.Operations.Api.Endpoints;
 using SoftHouse.Operations.Api.Infrastructure;
 using SoftHouse.SharedKernel.Time;
 
@@ -27,6 +29,7 @@ var builder = WebApplication.CreateBuilder(args);
         OperationsMessaging.ServiceName,
         OperationsMessaging.Configure
     );
+    builder.Services.AddDeliveryModule();
     builder.Services.AddJwtAuthentication();
     builder.Services.AddUserCatalogue(builder.Configuration);
     builder.Services.AddAppOpenApi();
@@ -55,6 +58,7 @@ var app = builder.Build();
     app.UseAuthorization();
     app.MapApiDocs();
     app.MapHealthEndpoints();
+    app.MapOperationsEndpoints();
 
     app.Logger.LogInformation(
         "Operations API starting in {Environment}",

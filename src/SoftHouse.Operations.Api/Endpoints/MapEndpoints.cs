@@ -1,0 +1,7 @@
+namespace SoftHouse.Operations.Api.Endpoints;
+
+public static class MapEndpoints
+{
+    public static void MapOperationsEndpoints(this IEndpointRouteBuilder endpoints) =>
+        Projects.Endpoint.Map(endpoints);
+}

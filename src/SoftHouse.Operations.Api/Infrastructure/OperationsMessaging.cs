@@ -1,6 +1,8 @@
 using SoftHouse.Delivery;
+using SoftHouse.Sales.Contracts;
 using SoftHouse.Timesheets;
 using Wolverine;
+using Wolverine.RabbitMQ;
 
 namespace SoftHouse.Operations.Api.Infrastructure;
 
@@ -14,5 +16,8 @@ public static class OperationsMessaging
     {
         DeliveryModule.ConfigureWolverine(options);
         TimesheetsModule.ConfigureWolverine(options);
+
+        // Bound to its exchange by Sales, before Sales sends the first message.
+        options.ListenToRabbitQueue(OpportunityWon.OperationsQueue);
     }
 }
