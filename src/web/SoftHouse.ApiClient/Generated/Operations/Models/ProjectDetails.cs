@@ -67,6 +67,14 @@ namespace SoftHouse.ApiClient.Operations.Models
 #else
         public global::SoftHouse.ApiClient.Operations.Models.UserRef Manager { get; set; }
 #endif
+        /// <summary>The milestones property</summary>
+#if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
+#nullable enable
+        public List<global::SoftHouse.ApiClient.Operations.Models.Milestone>? Milestones { get; set; }
+#nullable restore
+#else
+        public List<global::SoftHouse.ApiClient.Operations.Models.Milestone> Milestones { get; set; }
+#endif
         /// <summary>The name property</summary>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable
@@ -147,6 +155,7 @@ namespace SoftHouse.ApiClient.Operations.Models
                 { "holdReason", n => { HoldReason = n.GetStringValue(); } },
                 { "id", n => { Id = n.GetGuidValue(); } },
                 { "manager", n => { Manager = n.GetObjectValue<global::SoftHouse.ApiClient.Operations.Models.UserRef>(global::SoftHouse.ApiClient.Operations.Models.UserRef.CreateFromDiscriminatorValue); } },
+                { "milestones", n => { Milestones = n.GetCollectionOfObjectValues<global::SoftHouse.ApiClient.Operations.Models.Milestone>(global::SoftHouse.ApiClient.Operations.Models.Milestone.CreateFromDiscriminatorValue)?.AsList(); } },
                 { "name", n => { Name = n.GetStringValue(); } },
                 { "organizationId", n => { OrganizationId = n.GetGuidValue(); } },
                 { "plannedAt", n => { PlannedAt = n.GetDateTimeOffsetValue(); } },
@@ -180,6 +189,7 @@ namespace SoftHouse.ApiClient.Operations.Models
             writer.WriteStringValue("holdReason", HoldReason);
             writer.WriteGuidValue("id", Id);
             writer.WriteObjectValue<global::SoftHouse.ApiClient.Operations.Models.UserRef>("manager", Manager);
+            writer.WriteCollectionOfObjectValues<global::SoftHouse.ApiClient.Operations.Models.Milestone>("milestones", Milestones);
             writer.WriteStringValue("name", Name);
             writer.WriteGuidValue("organizationId", OrganizationId);
             writer.WriteDateTimeOffsetValue("plannedAt", PlannedAt);

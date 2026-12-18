@@ -7,6 +7,7 @@ using SoftHouse.ApiClient.Operations.Api.Delivery.Projects.Item.Cancel;
 using SoftHouse.ApiClient.Operations.Api.Delivery.Projects.Item.Close;
 using SoftHouse.ApiClient.Operations.Api.Delivery.Projects.Item.Hold;
 using SoftHouse.ApiClient.Operations.Api.Delivery.Projects.Item.Manager;
+using SoftHouse.ApiClient.Operations.Api.Delivery.Projects.Item.Milestones;
 using SoftHouse.ApiClient.Operations.Api.Delivery.Projects.Item.Resume;
 using SoftHouse.ApiClient.Operations.Api.Delivery.Projects.Item.Start;
 using SoftHouse.ApiClient.Operations.Api.Delivery.Projects.Item.Team;
@@ -43,6 +44,11 @@ namespace SoftHouse.ApiClient.Operations.Api.Delivery.Projects.Item
         public global::SoftHouse.ApiClient.Operations.Api.Delivery.Projects.Item.Manager.ManagerRequestBuilder Manager
         {
             get => new global::SoftHouse.ApiClient.Operations.Api.Delivery.Projects.Item.Manager.ManagerRequestBuilder(PathParameters, RequestAdapter);
+        }
+        /// <summary>The milestones property</summary>
+        public global::SoftHouse.ApiClient.Operations.Api.Delivery.Projects.Item.Milestones.MilestonesRequestBuilder Milestones
+        {
+            get => new global::SoftHouse.ApiClient.Operations.Api.Delivery.Projects.Item.Milestones.MilestonesRequestBuilder(PathParameters, RequestAdapter);
         }
         /// <summary>The resume property</summary>
         public global::SoftHouse.ApiClient.Operations.Api.Delivery.Projects.Item.Resume.ResumeRequestBuilder Resume
