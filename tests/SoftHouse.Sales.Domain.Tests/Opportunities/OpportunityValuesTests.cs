@@ -17,16 +17,19 @@ public sealed class OpportunityValuesTests
         );
     }
 
-    [Fact]
-    public void Currency_is_upper_case_without_spaces() =>
-        Assert.Equal("EUR", Currency.TryCreate(" eur ").Value?.Code);
+    [Theory]
+    [InlineData(" eur ", "EUR")]
+    [InlineData("PLN", "PLN")]
+    public void Currency_is_euro_or_zloty(string written, string code) =>
+        Assert.Equal(code, Currency.TryCreate(written).Value?.Code);
 
     [Theory]
     [InlineData(null)]
-    [InlineData("EU")]
+    [InlineData("")]
     [InlineData("EURO")]
-    [InlineData("E1R")]
-    public void Currency_of_another_shape_is_refused(string? value) =>
+    [InlineData("USD")]
+    [InlineData("GBP")]
+    public void Any_other_currency_is_refused(string? value) =>
         Assert.Equal((null, Currency.InvalidMessage), Currency.TryCreate(value));
 
     [Theory]

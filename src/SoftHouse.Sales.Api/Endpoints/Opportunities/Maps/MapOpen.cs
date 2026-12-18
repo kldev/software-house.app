@@ -40,7 +40,7 @@ internal static class MapOpen
         [property: Description("What the client would buy.")] ServiceKind? ServiceKind,
         [property: Description("Expected worth, positive, up to two decimal places.")]
             decimal? EstimatedValue,
-        [property: Description("Three-letter currency code, such as EUR.")] string? Currency,
+        [property: Description("EUR or PLN.")] string? Currency,
         [property: Description("When the work could start, when known.")]
             DateOnly? PlannedStart = null
     )
