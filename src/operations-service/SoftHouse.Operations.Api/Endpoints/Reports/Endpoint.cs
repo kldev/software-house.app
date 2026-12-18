@@ -16,5 +16,6 @@ internal static class Endpoint
             );
 
         MapProjectBudget.Map(group);
+        MapPersonHours.Map(group);
     }
 }

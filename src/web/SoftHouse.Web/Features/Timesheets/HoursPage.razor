@@ -1,0 +1,79 @@
+@page "/hours"
+@page "/hours/{Year:int}/{Month:int}"
+@attribute [Authorize(Roles = "ProjectManager")]
+@inject AppClock Clock
+@inject OperationsClient Operations
+<PageTitle>Hours in @Format.Month(_month) · SoftHouse</PageTitle>
+<PageHeader Section="Delivery" Title="@($"Hours in {Format.Month(_month)}")" Description="Everybody who booked something this month, on any project. Approved hours are the ones that count in the budgets.">
+    <Actions>
+        <a class="button button--secondary button--icon-only" href="@Address(_month.AddMonths(-1))" aria-label="Previous month"><Icon Name="chevron-left" /></a>
+        @if (_month < Clock.Today.FirstOfMonth())
+        {
+            <a class="button button--secondary button--icon-only" href="@Address(_month.AddMonths(1))" aria-label="Next month"><Icon Name="chevron-right" /></a>
+            <a class="button button--secondary" href="hours">This month</a>
+        }
+    </Actions>
+</PageHeader>
+<SliceTable TRow="PersonHoursItem" Load="LoadAsync" Filter="_month" Empty="Nobody has booked hours in this month.">
+    <Head>
+        <th>Person</th>
+        <th>Month</th>
+        <th class="num">Booked</th>
+        <th class="num">Approved</th>
+    </Head>
+    <Row>
+        @{
+            var open = _open == context.PersonId;
+        }
+        <tr @key="context.PersonId">
+            <td>
+                <button type="button" class="row-open flex items-center gap-2" aria-expanded="@(open ? "true" : "false")" @onclick="() => _open = open ? null : context.PersonId">
+                    <Icon Name="@(open ? "chevron-down" : "chevron-right")" />
+                    <span>@context.PersonName</span>
+                </button>
+            </td>
+            <td><StatusChip Value="context.Status" /></td>
+            <td class="num">@Format.Number(context.BookedHours)</td>
+            <td class="num">@Format.Number(context.ApprovedHours)</td>
+        </tr>
+        @if (open)
+        {
+            @foreach (var project in context.Projects ?? [])
+            {
+                <tr @key="(context.PersonId, project.ProjectId)" class="data-table__detail">
+                    <td colspan="2">@project.ProjectName <span class="text-muted">· @project.ClientName</span></td>
+                    <td class="num">@Format.Number(project.BookedHours)</td>
+                    <td class="num">@Format.Number(project.ApprovedHours)</td>
+                </tr>
+            }
+        }
+    </Row>
+</SliceTable>
+
+@code {
+    private DateOnly _month;
+    private Guid? _open;
+
+    [Parameter]
+    public int? Year { get; set; }
+
+    [Parameter]
+    public int? Month { get; set; }
+
+    protected override void OnParametersSet()
+    {
+        var month = Clock.Today.MonthOr(Year, Month);
+        if (month == _month)
+            return;
+        _month = month;
+        _open = null;
+    }
+
+    private async Task<Slice<PersonHoursItem>> LoadAsync(int page, CancellationToken ct)
+    {
+        var slice = await Operations.Api.Reports.PersonHours[_month.Year][_month.Month].GetAsync(request => request.QueryParameters.Page = page, ct);
+        return Slice<PersonHoursItem>.Of(slice?.Content, slice?.HasMore);
+    }
+
+    private static string Address(DateOnly month) => $"hours/{month.Year}/{month.Month}";
+}

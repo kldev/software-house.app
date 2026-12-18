@@ -21,6 +21,8 @@ public sealed record Person(Guid Id, string Name, IReadOnlyList<string> Roles)
 
     public bool SeesBudgets => Roles.Contains(ProjectManager) || Roles.Contains(SalesManager);
 
+    public bool SeesHours => Roles.Contains(ProjectManager);
+
     public bool SeesFunnel => Roles.Contains(SalesManager);
 
     public string RoleNames => string.Join(", ", Roles.Select(Format.Words));

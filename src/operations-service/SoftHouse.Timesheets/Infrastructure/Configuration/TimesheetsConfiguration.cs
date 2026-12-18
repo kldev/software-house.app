@@ -1,5 +1,6 @@
 using JasperFx.Events.Projections;
 using Marten;
+using Marten.EntityFrameworkCore;
 using SoftHouse.Timesheets.Events;
 using SoftHouse.Timesheets.Projections;
 
@@ -25,5 +26,7 @@ internal static class TimesheetsConfiguration
             .Schema.For<SubmittedTimesheet>()
             .DatabaseSchemaName(TimesheetsModule.Schema)
             .Index(t => new { t.OrganizationId, t.SubmittedAt });
+
+        options.Add(new PersonMonthProjection(), ProjectionLifecycle.Async);
     }
 }

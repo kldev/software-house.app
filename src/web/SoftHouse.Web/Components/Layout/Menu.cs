@@ -22,6 +22,7 @@ public static class Menu
         new("Sales", "funnel", "funnel", "Funnel", person => person.SeesFunnel),
         new("Delivery", "projects", "folder-kanban", "Projects", _ => true),
         new("Delivery", "approvals", "calendar-check", "Approvals", person => person.ApprovesHours),
+        new("Delivery", "hours", "clock", "Hours", person => person.SeesHours),
         new("Delivery", "budgets", "chart-column", "Budgets", person => person.SeesBudgets),
     ];
 

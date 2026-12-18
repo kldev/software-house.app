@@ -140,10 +140,7 @@ else
 
     protected override async Task OnParametersSetAsync()
     {
-        // Anything that is not a month is this month.
-        var month = Year is >= 2000 and <= 2100 && Month is >= 1 and <= 12
-            ? new DateOnly(Year.Value, Month.Value, 1)
-            : ThisMonth;
+        var month = Clock.Today.MonthOr(Year, Month);
         if (month == _month)
             return;
         _month = month;

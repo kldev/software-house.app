@@ -1,5 +1,8 @@
 using Marten;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Npgsql;
+using SoftHouse.Reports.ReadModel;
 using SoftHouse.Timesheets.Application.Port;
 using SoftHouse.Timesheets.Infrastructure.Configuration;
 using SoftHouse.Timesheets.Infrastructure.Query;
@@ -16,8 +19,16 @@ public static class TimesheetsModule
     /// <summary>The module's documents live in this schema of the host's database.</summary>
     public const string Schema = "timesheets";
 
-    public static void AddTimesheetsModule(this IServiceCollection services) =>
+    public static void AddTimesheetsModule(this IServiceCollection services)
+    {
         services.AddScoped<ITimesheetQueries, TimesheetQueries>();
+        services.AddScoped<IPersonHoursReport, PersonHoursReport>();
+        // On the host's pool, not on one of its own.
+        services.AddDbContext<PersonMonthDbContext>(
+            (provider, options) =>
+                options.UseNpgsql(provider.GetRequiredService<NpgsqlDataSource>())
+        );
+    }
 
     public static void ConfigureMarten(StoreOptions options) =>
         TimesheetsConfiguration.Configure(options);

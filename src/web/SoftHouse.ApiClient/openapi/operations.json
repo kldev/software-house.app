@@ -2625,6 +2625,133 @@
           }
         ]
       }
+    },
+    "/api/reports/person-hours/{year}/{month}": {
+      "get": {
+        "tags": [
+          "Reports"
+        ],
+        "summary": "Booked and approved hours of every person in a month",
+        "description": "Only people who booked something in it. A change made a moment ago may appear with a short delay.",
+        "operationId": "GetPersonHoursReport",
+        "parameters": [
+          {
+            "name": "year",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "maximum": 2100,
+              "minimum": 2000,
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "month",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "maximum": 12,
+              "minimum": 1,
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "description": "From 1.",
+            "schema": {
+              "type": [
+                "integer"
+              ],
+              "format": "int32",
+              "default": 1
+            }
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "description": "Rows per page, up to 200.",
+            "schema": {
+              "type": [
+                "integer"
+              ],
+              "format": "int32",
+              "default": 20
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SliceOfPersonHoursItem"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BadRequestDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
     }
   },
   "components": {
@@ -3108,6 +3235,81 @@
             "items": {
               "type": "string"
             }
+          }
+        }
+      },
+      "PersonHoursItem": {
+        "required": [
+          "personId",
+          "personName",
+          "status",
+          "bookedHours",
+          "approvedHours",
+          "projects"
+        ],
+        "type": "object",
+        "properties": {
+          "personId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "personName": {
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/TimesheetStatus"
+          },
+          "bookedHours": {
+            "type": [
+              "number"
+            ],
+            "format": "decimal"
+          },
+          "approvedHours": {
+            "type": [
+              "number"
+            ],
+            "format": "decimal"
+          },
+          "projects": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PersonHoursProject"
+            }
+          }
+        }
+      },
+      "PersonHoursProject": {
+        "required": [
+          "projectId",
+          "projectName",
+          "clientName",
+          "bookedHours",
+          "approvedHours"
+        ],
+        "type": "object",
+        "properties": {
+          "projectId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "projectName": {
+            "type": "string"
+          },
+          "clientName": {
+            "type": "string"
+          },
+          "bookedHours": {
+            "type": [
+              "number"
+            ],
+            "format": "decimal"
+          },
+          "approvedHours": {
+            "type": [
+              "number"
+            ],
+            "format": "decimal"
           }
         }
       },
@@ -3926,6 +4128,24 @@
             ],
             "description": "The first day they are no longer on the team.",
             "format": "date"
+          }
+        }
+      },
+      "SliceOfPersonHoursItem": {
+        "required": [
+          "content",
+          "hasMore"
+        ],
+        "type": "object",
+        "properties": {
+          "content": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PersonHoursItem"
+            }
+          },
+          "hasMore": {
+            "type": "boolean"
           }
         }
       },

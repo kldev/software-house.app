@@ -40,8 +40,8 @@ salesperson is told to call the client. Two event-sourced services, one message 
 - **Handlers are plain static functions.** They take the command and the current state and return an event. Most rules
   are tested without a database, a broker or a host.
 - **The same events feed different reads.** Details are rebuilt from the stream on each read, so you see your own
-  change at once. Lists are documents kept by a background projection. The budget report and the sales funnel are
-  plain SQL tables, filled through EF Core, that any reporting tool can query.
+  change at once. Lists are documents kept by a background projection. The reports (budgets, the sales funnel,
+  people's hours) are plain SQL tables, filled through EF Core, that any reporting tool can query.
 - **Another organization's data does not exist.** Asking for it gives 404, not 403, which would confirm the id.
 - **One description runs development and makes production.** `aspire run` starts everything locally, and
   `aspire publish` turns the same code into a Docker Compose file with health checks and a starting order.
@@ -50,7 +50,7 @@ salesperson is told to call the client. Two event-sourced services, one message 
 - **Lists made for many clients.** Nothing loads all of them: a client is picked from the 25 newest or found by typing a
   part of the name or the tax ID. Trigram indexes of PostgreSQL keep a search at a few milliseconds, measured with
   20,000 clients and 40,000 opportunities.
-- **475 tests**, 185 of them against real PostgreSQL and RabbitMQ containers or a running host.
+- **484 tests**, 190 of them against real PostgreSQL and RabbitMQ containers or a running host.
 
 ## Screenshots
 
@@ -68,8 +68,8 @@ Taken from the running system with the demo data below; nothing on them is a moc
 | **My month**: projects down, days across. Closed squares are days that cannot be booked. | **Approval**: the manager approves the hours or sends them back with a reason. |
 | <img src="docs/screens/09-budgets.png" alt="The budget report" /> | <img src="docs/screens/01-today.png" alt="The start page of a sales manager" /> |
 | **Budgets**: sold and approved hours, and what they are worth. | **Today**: open deals by stage and how much of each budget is used. |
-| <img src="docs/screens/15-funnel.png" alt="The sales funnel" /> | |
-| **The funnel**: how far opportunities get and where they are lost. For sales managers. | |
+| <img src="docs/screens/15-funnel.png" alt="The sales funnel" /> | <img src="docs/screens/16-hours.png" alt="Hours of every person in a month" /> |
+| **The funnel**: how far opportunities get and where they are lost. For sales managers. | **Hours**: what everybody booked in a month, and how much of it is approved. For project managers. |
 
 The same pages on a phone:
 
@@ -110,6 +110,7 @@ flowchart TB
     mq <-->|"events"| delivery
     timesheets -->|"TimesheetApproved<br/>durable local queue"| delivery
     delivery -->|"projection"| reports
+    timesheets -->|"projection"| reports
     sales --> sdb
     delivery --> odb
     timesheets --> odb
@@ -287,8 +288,8 @@ sign-in is off there, and the web has no other yet.
 | Tests | Number | Need Docker |
 |---|---|---|
 | Rules of Sales, Delivery and Timesheets (`*.Domain.Tests`) | 202 | no |
-| Each host over HTTP, the gateway, the store and the migrator (`IntegrationTests.*`) | 175 | yes |
-| The web: signing in, dates and times, the calendar, offers, the month of hours, suggestions and filters (`Web.Tests`) | 88 | no |
+| Each host over HTTP, the gateway, the store and the migrator (`IntegrationTests.*`) | 180 | yes |
+| The web: signing in, dates and times, the calendar, offers, the month of hours, suggestions and filters (`Web.Tests`) | 92 | no |
 | Both hosts with a broker between them (`IntegrationTests.Flow`) | 10 | yes |
 
 ```bash

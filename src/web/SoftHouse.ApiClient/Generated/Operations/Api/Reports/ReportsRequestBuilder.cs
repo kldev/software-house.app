@@ -2,6 +2,7 @@
 #pragma warning disable CS0618
 using Microsoft.Kiota.Abstractions.Extensions;
 using Microsoft.Kiota.Abstractions;
+using SoftHouse.ApiClient.Operations.Api.Reports.PersonHours;
 using SoftHouse.ApiClient.Operations.Api.Reports.ProjectBudget;
 using System.Collections.Generic;
 using System.IO;
@@ -15,6 +16,11 @@ namespace SoftHouse.ApiClient.Operations.Api.Reports
     [global::System.CodeDom.Compiler.GeneratedCode("Kiota", "1.0.0")]
     public partial class ReportsRequestBuilder : BaseRequestBuilder
     {
+        /// <summary>The personHours property</summary>
+        public global::SoftHouse.ApiClient.Operations.Api.Reports.PersonHours.PersonHoursRequestBuilder PersonHours
+        {
+            get => new global::SoftHouse.ApiClient.Operations.Api.Reports.PersonHours.PersonHoursRequestBuilder(PathParameters, RequestAdapter);
+        }
         /// <summary>The projectBudget property</summary>
         public global::SoftHouse.ApiClient.Operations.Api.Reports.ProjectBudget.ProjectBudgetRequestBuilder ProjectBudget
         {
