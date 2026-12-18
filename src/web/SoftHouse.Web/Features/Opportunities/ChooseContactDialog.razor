@@ -1,0 +1,66 @@
+@inherits ApiComponent
+@inject SalesClient Sales
+<Dialog Title="Contact person" Description="New people are added on the client's page." OnClose="OnClose">
+    <ErrorList Messages="Errors" />
+    <EditForm Model="_form" OnSubmit="SaveAsync" class="grid gap-4">
+        <div class="field">
+            <label class="label" for="contact">Person</label>
+            <InputSelect id="contact" class="input" @bind-Value="_form.ContactId">
+                <option value="">Nobody</option>
+                @foreach (var person in People)
+                {
+                    <option value="@person.Id">@person.Name</option>
+                }
+            </InputSelect>
+        </div>
+        <div class="flex justify-end gap-2">
+            <button type="button" class="button button--ghost" @onclick="OnClose">Cancel</button>
+            <button type="submit" class="button button--primary" disabled="@_saving">Save</button>
+        </div>
+    </EditForm>
+</Dialog>
+
+@code {
+    private readonly Form _form = new();
+    private bool _saving;
+
+    [Parameter, EditorRequired]
+    public OpportunityDetails Deal { get; set; } = null!;
+
+    [Parameter, EditorRequired]
+    public IReadOnlyList<ContactPerson> People { get; set; } = [];
+
+    [Parameter, EditorRequired]
+    public Guid? Chosen { get; set; }
+
+    /// <summary>Saved or not: a refusal may mean that the page is out of date.</summary>
+    [Parameter, EditorRequired]
+    public EventCallback OnClose { get; set; }
+
+    protected override void OnInitialized() => _form.ContactId = Chosen;
+
+    private async Task SaveAsync()
+    {
+        _saving = true;
+        try
+        {
+            var saved = await CallAsync(ct =>
+                Sales.Api.Sales.Opportunities[Deal.Id.GetValueOrDefault()].Contact.PostAsync(
+                    new ChooseContactRequest { ContactId = _form.ContactId },
+                    cancellationToken: ct
+                )
+            );
+            if (saved)
+                await OnClose.InvokeAsync();
+        }
+        finally
+        {
+            _saving = false;
+        }
+    }
+
+    private sealed class Form
+    {
+        public Guid? ContactId { get; set; }
+    }
+}

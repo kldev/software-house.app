@@ -1,0 +1,67 @@
+@inherits ApiComponent
+@inject SalesClient Sales
+<Card Title="Contact person" Description="@($"Whom to talk to at {Deal.Client?.Name}.")">
+    <Actions>
+        @if (CanChange && _client is not null)
+        {
+            <button type="button" class="button button--secondary button--sm" @onclick="() => _choosing = true">@(Contact is null ? "Choose" : "Change")</button>
+        }
+    </Actions>
+    <ChildContent>
+        <ErrorList Messages="Errors" />
+        @if (Contact is { } contact)
+        {
+            <p class="font-medium">@contact.Name</p>
+            <ul class="mt-2 space-y-1 text-sm">
+                @if (contact.Email is { } email)
+                {
+                    <li class="flex items-center gap-2 break-all"><Icon Name="mail" /><a class="underline" href="mailto:@email">@email</a></li>
+                }
+                @if (contact.Phone is { } phone)
+                {
+                    <li class="flex items-center gap-2"><Icon Name="phone" /><a class="underline" href="tel:@Format.Dial(phone)">@phone</a></li>
+                }
+            </ul>
+        }
+        else if (_client is not null)
+        {
+            <p class="text-sm text-muted">Nobody chosen.</p>
+        }
+        <p class="mt-4 text-sm"><a class="underline" href="clients/@ClientId">All people at this client</a></p>
+    </ChildContent>
+</Card>
+@if (_choosing && _client is not null)
+{
+    <ChooseContactDialog Deal="Deal" People="_client.Contacts ?? []" Chosen="Contact?.Id" OnClose="ClosedAsync" />
+}
+
+@code {
+    private ClientDetails? _client;
+    private bool _choosing;
+
+    [Parameter, EditorRequired]
+    public OpportunityDetails Deal { get; set; } = null!;
+
+    [Parameter, EditorRequired]
+    public bool CanChange { get; set; }
+
+    /// <summary>The deal may be different now, also after a refusal.</summary>
+    [Parameter, EditorRequired]
+    public EventCallback OnChanged { get; set; }
+
+    private Guid ClientId => Deal.Client?.Id ?? Guid.Empty;
+
+    /// <summary>Null also when the chosen person was removed from the client since.</summary>
+    private ContactPerson? Contact => Deal.ContactId is { } id ? _client?.Contacts?.FirstOrDefault(person => person.Id == id) : null;
+
+    protected override Task OnInitializedAsync() => ReadAsync();
+
+    private Task ReadAsync() => CallAsync(async ct => _client = await Sales.Api.Sales.Clients[ClientId].GetAsync(cancellationToken: ct));
+
+    private async Task ClosedAsync()
+    {
+        _choosing = false;
+        await ReadAsync();
+        await OnChanged.InvokeAsync();
+    }
+}

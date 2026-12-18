@@ -62,28 +62,34 @@ else
                 </ChildContent>
             </Card>
         </div>
-        <Card Title="About">
-            <dl class="facts">
-                <dt>Salesperson</dt>
-                <dd>@_deal.Salesperson?.DisplayName</dd>
-                <dt>Estimated value</dt>
-                <dd class="font-mono">@Format.Money(_deal.EstimatedValue, _deal.Currency)</dd>
-                <dt>Planned start</dt>
-                <dd>@(_deal.PlannedStart is { } start ? Format.Day(start.ToDay()) : "Not known")</dd>
-                <dt>Opened</dt>
-                <dd>@(_deal.OpenedAt is { } opened ? Format.Day(Clock.ToLocal(opened)) : "")</dd>
-                @if (_deal.ClosedAt is { } closed)
-                {
-                    <dt>Closed</dt>
-                    <dd>@Format.Day(Clock.ToLocal(closed))</dd>
-                }
-                @if (_deal.LostReason is not null)
-                {
-                    <dt>Why lost</dt>
-                    <dd>@_deal.LostReason</dd>
-                }
-            </dl>
-        </Card>
+        <div class="space-y-5">
+            @if (_person?.SellsDeals == true)
+            {
+                <ContactCard Deal="_deal" CanChange="CanChange && IsOpen" OnChanged="ReloadAsync" />
+            }
+            <Card Title="About">
+                <dl class="facts">
+                    <dt>Salesperson</dt>
+                    <dd>@_deal.Salesperson?.DisplayName</dd>
+                    <dt>Estimated value</dt>
+                    <dd class="font-mono">@Format.Money(_deal.EstimatedValue, _deal.Currency)</dd>
+                    <dt>Planned start</dt>
+                    <dd>@(_deal.PlannedStart is { } start ? Format.Day(start.ToDay()) : "Not known")</dd>
+                    <dt>Opened</dt>
+                    <dd>@(_deal.OpenedAt is { } opened ? Format.Day(Clock.ToLocal(opened)) : "")</dd>
+                    @if (_deal.ClosedAt is { } closed)
+                    {
+                        <dt>Closed</dt>
+                        <dd>@Format.Day(Clock.ToLocal(closed))</dd>
+                    }
+                    @if (_deal.LostReason is not null)
+                    {
+                        <dt>Why lost</dt>
+                        <dd>@_deal.LostReason</dd>
+                    }
+                </dl>
+            </Card>
+        </div>
     </div>
     @if (_scheduling)
     {

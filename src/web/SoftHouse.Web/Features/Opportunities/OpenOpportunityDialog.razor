@@ -10,7 +10,7 @@
         </div>
         <div class="field">
             <label class="label" for="client">Client</label>
-            <InputSelect id="client" class="input" @bind-Value="_form.ClientId">
+            <InputSelect id="client" class="input" @bind-Value="_form.ClientId" @bind-Value:after="ReadPeopleAsync">
                 <option value="">Choose</option>
                 @foreach (var client in _clients)
                 {
@@ -19,6 +19,16 @@
             </InputSelect>
         </div>
         <div class="field">
+            <label class="label" for="contact">Contact person</label>
+            <InputSelect id="contact" class="input" disabled="@(_people.Count == 0)" @bind-Value="_form.ContactId">
+                <option value="">@(_form.ClientId is null || _people.Count > 0 ? "Not known yet" : "Nobody at this client yet")</option>
+                @foreach (var person in _people)
+                {
+                    <option value="@person.Id">@person.Name</option>
+                }
+            </InputSelect>
+        </div>
+        <div class="field sm:col-span-2">
             <label class="label" for="service">Service</label>
             <InputSelect id="service" class="input" @bind-Value="_form.Service">
                 <option value="">Choose</option>
@@ -54,6 +64,7 @@
 @code {
     private readonly Form _form = new();
     private IReadOnlyList<ClientListItem> _clients = [];
+    private IReadOnlyList<ContactPerson> _people = [];
     private bool _saving;
 
     [Parameter, EditorRequired]
@@ -67,6 +78,21 @@
             _clients = (await Sales.Api.Sales.Clients.GetAsync(request => request.QueryParameters.Size = 200, ct))?.Content ?? []
         );
 
+    private async Task ReadPeopleAsync()
+    {
+        _people = [];
+        _form.ContactId = null;
+        if (_form.ClientId is not { } clientId)
+            return;
+        await CallAsync(async ct =>
+        {
+            var client = await Sales.Api.Sales.Clients[clientId].GetAsync(cancellationToken: ct);
+            // Another client may have been picked in the meantime.
+            if (_form.ClientId == clientId)
+                _people = client?.Contacts ?? [];
+        });
+    }
+
     private async Task SaveAsync()
     {
         _saving = true;
@@ -79,6 +105,7 @@
                     {
                         Title = _form.Title,
                         ClientId = _form.ClientId ?? Guid.Empty,
+                        ContactId = _form.ContactId,
                         ServiceKind = _form.Service,
                         EstimatedValue = _form.Value,
                         Currency = _form.Currency,
@@ -101,6 +128,8 @@
         public string? Title { get; set; }
 
         public Guid? ClientId { get; set; }
+
+        public Guid? ContactId { get; set; }
 
         public ServiceKind? Service { get; set; }
 
