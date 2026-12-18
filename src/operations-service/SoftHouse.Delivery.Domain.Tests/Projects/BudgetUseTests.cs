@@ -80,6 +80,7 @@ public sealed class BudgetUseTests
             Id,
             Organization,
             Guid.NewGuid(),
+            1,
             new UserRef(Guid.NewGuid(), "Dev"),
             new DateOnly(2026, 3, 1),
             [.. lines.Select(line => new BookedHours(line.WorkType, line.Hours))],

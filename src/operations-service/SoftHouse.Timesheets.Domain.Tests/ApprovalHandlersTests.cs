@@ -7,6 +7,7 @@ using SoftHouse.SharedKernel.Time;
 using SoftHouse.Timesheets.Application;
 using SoftHouse.Timesheets.Application.ApproveProjectHours;
 using SoftHouse.Timesheets.Application.ChangeTimeEntry;
+using SoftHouse.Timesheets.Application.CorrectTimesheet;
 using SoftHouse.Timesheets.Application.LogTime;
 using SoftHouse.Timesheets.Application.RejectTimesheet;
 using SoftHouse.Timesheets.Application.RemoveTimeEntry;
@@ -304,6 +305,129 @@ public sealed class ApprovalHandlersTests
         }
     }
 
+    [Fact]
+    public async Task Only_an_approved_month_is_corrected_and_with_a_reason()
+    {
+        NotApproved(null);
+        Book(Shop, 8);
+        NotApproved(_timesheet);
+        Submit();
+        NotApproved(_timesheet);
+        await ApproveAsync(Shop, Pat);
+
+        var missing = Assert.Throws<ValidationException>(() => Correct(" "));
+        var tooLong = Assert.Throws<ValidationException>(() =>
+            Correct(new string('a', CorrectionReason.MaxLength + 1))
+        );
+        Assert.Equal([CorrectionReason.RequiredMessage], missing.Errors);
+        Assert.Equal([CorrectionReason.TooLongMessage], tooLong.Errors);
+
+        Assert.Equal(
+            new TimesheetCorrectionStarted(
+                _timesheet.Id,
+                Organization,
+                Dev,
+                "Wrong project",
+                Clock.UtcNow
+            ),
+            Correct(" Wrong project ")
+        );
+        Assert.True(_timesheet.CanBeChanged);
+        NotApproved(_timesheet);
+        return;
+
+        static void NotApproved(Timesheet? timesheet) =>
+            Assert.Equal(
+                CorrectTimesheetHandler.NotApprovedMessage,
+                Assert
+                    .Throws<BusinessRuleException>(() =>
+                        CorrectTimesheetHandler.Handle(
+                            new CorrectTimesheet(Organization, Dev, March, "Why"),
+                            timesheet,
+                            Clock
+                        )
+                    )
+                    .Message
+            );
+    }
+
+    [Fact]
+    public async Task A_correction_sends_only_the_difference()
+    {
+        Book(Shop, 8);
+        var mistake = Book(Portal, 4);
+        Submit();
+        await ApproveAsync(Shop, Pat);
+        await ApproveAsync(Portal, Ola);
+        Correct("Not on the portal");
+        Remove(mistake);
+        Book(Shop, 1.5m);
+        Book(Shop, 2, WorkType.Testing);
+
+        // Ola approves that her project has lost its hours.
+        Assert.Equal(
+            [new ProjectHours(Shop, 11.5m), new ProjectHours(Portal, 0)],
+            Submit().Projects
+        );
+        await ApproveAsync(Shop, Pat, 2);
+        Assert.Single(_sent);
+        await ApproveAsync(Portal, Ola, 2);
+
+        var message = Assert.IsType<TimesheetApproved>(_sent[^1]);
+        Assert.Equal((2, 2), (_sent.Count, message.Submission));
+        Assert.Equal(
+            [
+                new ApprovedHours(Shop.Id, WorkType.Development, 1.5m),
+                new ApprovedHours(Shop.Id, WorkType.Testing, 2),
+                new ApprovedHours(Portal.Id, WorkType.Development, -4),
+            ],
+            message.Lines
+        );
+    }
+
+    [Fact]
+    public async Task The_next_correction_starts_from_the_last_one()
+    {
+        Book(Shop, 8);
+        var mistake = Book(Portal, 4);
+        Submit();
+        await ApproveAsync(Shop, Pat);
+        await ApproveAsync(Portal, Ola);
+        Correct("Not on the portal");
+        Remove(mistake);
+        Submit();
+        await ApproveAsync(Shop, Pat, 2);
+        await ApproveAsync(Portal, Ola, 2);
+
+        Correct("Nothing after all");
+        Assert.Equal([new ProjectHours(Shop, 8)], Submit().Projects);
+        await ApproveAsync(Shop, Pat, 3);
+
+        Assert.Equal(TimesheetStatus.Approved, _timesheet.Status);
+        Assert.Equal(2, _sent.Count);
+    }
+
+    [Fact]
+    public async Task A_rejected_correction_is_still_compared_with_what_was_approved()
+    {
+        Book(Shop, 8);
+        Submit();
+        await ApproveAsync(Shop, Pat);
+        Correct("Two hours more");
+        var tooMuch = Book(Shop, 4);
+        Submit();
+        await RejectAsync(Shop, Pat, "It was two", 2);
+        Remove(tooMuch);
+        Book(Shop, 2);
+        Submit();
+        await ApproveAsync(Shop, Pat, 3);
+
+        Assert.Equal(
+            [new ApprovedHours(Shop.Id, WorkType.Development, 2)],
+            Assert.IsType<TimesheetApproved>(_sent[^1]).Lines
+        );
+    }
+
     private static async Task NotWaitingAsync(Func<Task> decide) =>
         Assert.Equal(
             ApprovalRules.NotWaitingMessage,
@@ -337,6 +461,23 @@ public sealed class ApprovalHandlersTests
             new TimeEntryLogged(_timesheet.Id, Organization, Dev, entry, Clock.UtcNow)
         );
         return entry.Id;
+    }
+
+    private void Remove(Guid entryId) =>
+        _timesheet.Apply(
+            new TimeEntryRemoved(_timesheet.Id, Organization, Dev, entryId, Clock.UtcNow)
+        );
+
+    private TimesheetCorrectionStarted Correct(string reason)
+    {
+        var (reply, stored) = CorrectTimesheetHandler.Handle(
+            new CorrectTimesheet(Organization, Dev, March, reason),
+            _timesheet,
+            Clock
+        );
+        Assert.Same(reply, Assert.Single(stored));
+        _timesheet.Apply(reply);
+        return reply;
     }
 
     private TimesheetSubmitted Submit()
@@ -376,12 +517,13 @@ public sealed class ApprovalHandlersTests
     private async Task<TimesheetRejected> RejectAsync(
         ProjectRef project,
         UserRef manager,
-        string reason
+        string reason,
+        int submission = 1
     )
     {
         var (reply, stored) = await RejectTimesheetHandler.HandleAsync(
             new RejectTimesheet(
-                new Decision(_timesheet.Id, project.Id, Organization, 1, manager),
+                new Decision(_timesheet.Id, project.Id, Organization, submission, manager),
                 reason
             ),
             _timesheet,

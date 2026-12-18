@@ -161,6 +161,7 @@ public sealed class ApprovalTests(OperationsHostFixture fixture) : TimesheetsTes
                 .InvokeAsync(
                     new TimesheetApproved(
                         april,
+                        1,
                         DemoUsers.Dev.OrganizationId.Value,
                         new UserRef(DemoUsers.Dev.Id, "Dev Builder"),
                         new DateOnly(2026, 4, 1),
@@ -184,6 +185,65 @@ public sealed class ApprovalTests(OperationsHostFixture fixture) : TimesheetsTes
             Assert.Equal(28, row.GetProperty("usedHours").GetDecimal());
             Assert.Equal(10.8m, row.GetProperty("usedPercent").GetDecimal());
         });
+    }
+
+    [Fact]
+    public async Task A_corrected_month_changes_the_budgets_by_the_difference()
+    {
+        using var client = Host.CreateClientFor(DemoUsers.Dev);
+        using var manager = Host.CreateClientFor(DemoUsers.Pat);
+        var shop = await StartProjectAsync();
+        var portal = await StartProjectAsync();
+        var kept = await LogAsync(client, shop, "2026-06-01", 8);
+        var mistake = await LogAsync(client, portal, "2026-06-02", 4);
+        var id = await SubmitAsync(client, 6);
+        Assert.Equal(HttpStatusCode.BadRequest, (await CorrectAsync("Too early")).StatusCode);
+        await ApproveBothAsync(1);
+        await UsedAsync(manager, shop, 8);
+        await UsedAsync(manager, portal, 4);
+
+        Assert.Equal(HttpStatusCode.OK, (await CorrectAsync("Not on the portal")).StatusCode);
+        var part = $"{Path}/to-approve/{id}/projects/{shop}";
+        Assert.Equal(HttpStatusCode.NotFound, (await manager.GetAsync(part)).StatusCode);
+        var entries = $"{Path}/2026/6/entries";
+        (
+            await client.PostAsJsonAsync($"{entries}/{kept}/change", Entry(shop, "2026-06-01", 6))
+        ).EnsureSuccessStatusCode();
+        (await client.PostAsync($"{entries}/{mistake}/remove", null)).EnsureSuccessStatusCode();
+        var month = await MonthAsync(client, 6);
+        Assert.Equal("Correcting", month.GetProperty("status").GetString());
+        Assert.Equal(
+            [8m, 4m],
+            month
+                .GetProperty("correction")
+                .GetProperty("approved")
+                .EnumerateArray()
+                .Select(project => project.GetProperty("hours").GetDecimal())
+        );
+
+        await SubmitAsync(client, 6);
+        var correction = (await manager.GetFromJsonAsync<JsonElement>(part)).GetProperty(
+            "correction"
+        );
+        Assert.Equal("Not on the portal", correction.GetProperty("reason").GetString());
+        Assert.Equal(8, correction.GetProperty("approvedHours").GetDecimal());
+        Assert.Equal(8, (await ProjectAsync(manager, shop)).GetProperty("usedHours").GetDecimal());
+        await ApproveBothAsync(2);
+
+        await UsedAsync(manager, shop, 6);
+        await UsedAsync(manager, portal, 0);
+        return;
+
+        // ReSharper disable AccessToDisposedClosure - both run only inside the test
+        Task<HttpResponseMessage> CorrectAsync(string reason) =>
+            client.PostAsJsonAsync($"{Path}/2026/6/correct", new { reason });
+
+        async Task ApproveBothAsync(int submission)
+        {
+            foreach (var project in new[] { shop, portal })
+                (await ApproveAsync(manager, id, project, submission)).EnsureSuccessStatusCode();
+        }
+        // ReSharper restore AccessToDisposedClosure
     }
 
     private static Task<JsonElement> ProjectAsync(HttpClient client, Guid project) =>

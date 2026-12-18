@@ -58,6 +58,15 @@ public sealed class BudgetThresholdTests
         Assert.Null(Book(1));
     }
 
+    [Fact]
+    public void A_correction_back_and_forth_does_not_reach_it_again()
+    {
+        Assert.Equal(80, Book(210));
+        Assert.Null(Book(-10));
+        Assert.Equal(200, _project.UsedHours);
+        Assert.Null(Book(10));
+    }
+
     private int? Book(decimal hours)
     {
         var threshold = _project.ThresholdReachedWith(hours);
@@ -66,6 +75,7 @@ public sealed class BudgetThresholdTests
                 Id,
                 Organization,
                 Guid.NewGuid(),
+                1,
                 new UserRef(Guid.NewGuid(), "Dev"),
                 new DateOnly(2026, 3, 1),
                 [new BookedHours(WorkType.Development, hours)],

@@ -8,8 +8,9 @@ namespace SoftHouse.Timesheets.Projections;
 /// <param name="Month">Its first day.</param>
 /// <param name="Submission">How many times it was sent for approval.</param>
 /// <param name="Entries">In the order they were booked.</param>
-/// <param name="Projects">What was sent for approval the last time; empty after a rejection.</param>
+/// <param name="Projects">What was sent for approval the last time; empty while the person is changing it again.</param>
 /// <param name="Rejection">Why it came back; null once it is sent again.</param>
+/// <param name="Correction">Why an approved month was opened again; null once it is approved again.</param>
 public sealed record TimesheetDetails(
     Guid Id,
     Guid OrganizationId,
@@ -19,7 +20,8 @@ public sealed record TimesheetDetails(
     int Submission,
     IReadOnlyList<TimeEntry> Entries,
     IReadOnlyList<ProjectApproval> Projects,
-    Rejection? Rejection
+    Rejection? Rejection,
+    Correction? Correction
 )
 {
     public decimal TotalHours => Entries.Sum(entry => entry.Hours);
@@ -32,7 +34,7 @@ public sealed record TimesheetDetails(
         Guid organizationId,
         UserRef person,
         DateOnly month
-    ) => new(id, organizationId, person, month, TimesheetStatus.Open, 0, [], [], null);
+    ) => new(id, organizationId, person, month, TimesheetStatus.Open, 0, [], [], null, null);
 
     public TimesheetDetails Apply(TimeEntryLogged @event) =>
         this with
@@ -93,6 +95,18 @@ public sealed record TimesheetDetails(
         this with
         {
             Status = TimesheetStatus.Approved,
+            Correction = null,
+        };
+
+    public TimesheetDetails Apply(TimesheetCorrectionStarted @event) =>
+        this with
+        {
+            Status = TimesheetStatus.Correcting,
+            Projects = [],
+            Correction = new Correction(
+                @event.Reason,
+                [.. Projects.Select(part => new ProjectHours(part.Project, part.Hours))]
+            ),
         };
 
     public TimesheetDetails Apply(TimesheetRejected @event) =>
@@ -113,3 +127,6 @@ public sealed record ProjectApproval(
 );
 
 public sealed record Rejection(ProjectRef Project, string Reason, UserRef RejectedBy);
+
+/// <param name="Approved">The hours before the correction. The budgets keep them until it is approved.</param>
+public sealed record Correction(string Reason, IReadOnlyList<ProjectHours> Approved);

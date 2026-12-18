@@ -13,7 +13,7 @@ public sealed class Project : IOrganizationDomain
     /// <summary>In percent of the sold hours, the highest first.</summary>
     private static readonly int[] BudgetThresholds = [100, 80];
 
-    private readonly HashSet<Guid> _bookedTimesheets = [];
+    private readonly HashSet<(Guid TimesheetId, int Submission)> _bookedTimesheets = [];
 
     private int _reportedThreshold;
 
@@ -59,7 +59,8 @@ public sealed class Project : IOrganizationDomain
             BudgetedWork = [.. @event.Budget.Select(line => line.WorkType)],
         };
 
-    public bool HasBooked(Guid timesheetId) => _bookedTimesheets.Contains(timesheetId);
+    public bool HasBooked(Guid timesheetId, int submission) =>
+        _bookedTimesheets.Contains((timesheetId, submission));
 
     /// <summary>
     /// The threshold these hours reach, if nobody was told about it yet. Only the higher one when they pass both: there
@@ -104,7 +105,7 @@ public sealed class Project : IOrganizationDomain
 
     public void Apply(HoursBooked @event)
     {
-        _bookedTimesheets.Add(@event.TimesheetId);
+        _bookedTimesheets.Add((@event.TimesheetId, @event.Submission));
         UsedHours += @event.Lines.Sum(line => line.Hours);
     }
 

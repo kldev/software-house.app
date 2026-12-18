@@ -12,8 +12,9 @@ using Wolverine.Runtime.Handlers;
 namespace SoftHouse.Delivery.Integration;
 
 /// <summary>
-/// A month of somebody's work is final: its hours use up the budgets of the projects in it, all in one transaction. Also
-/// of a closed project, because the work was done before and is often approved after.
+/// A month of somebody's work is approved: its hours use up the budgets of the projects in it, all in one transaction. A
+/// corrected month brings only the difference. Also of a closed project, because the work was done before and is often
+/// approved after.
 /// </summary>
 public static class TimesheetApprovedHandler
 {
@@ -46,7 +47,7 @@ public static class TimesheetApprovedHandler
                 "Project",
                 lines.Key
             );
-            if (project.HasBooked(message.TimesheetId))
+            if (project.HasBooked(message.TimesheetId, message.Submission))
                 continue;
 
             stream.AppendOne(
@@ -54,6 +55,7 @@ public static class TimesheetApprovedHandler
                     project.Id,
                     message.OrganizationId,
                     message.TimesheetId,
+                    message.Submission,
                     message.Person,
                     message.Month,
                     [.. lines.Select(line => new BookedHours(line.WorkType, line.Hours))],

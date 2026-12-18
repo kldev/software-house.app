@@ -123,7 +123,15 @@ internal sealed class TimesheetQueries(IQuerySession session, IProjectSnapshotRe
                 timesheet.Status,
                 timesheet.Submission,
                 approval,
-                [.. timesheet.Entries.Where(entry => entry.Project.Id == projectId)]
+                [.. timesheet.Entries.Where(entry => entry.Project.Id == projectId)],
+                timesheet.Correction is { } correction
+                    ? new ProjectCorrection(
+                        correction.Reason,
+                        correction
+                            .Approved.Where(part => part.Project.Id == projectId)
+                            .Sum(part => part.Hours)
+                    )
+                    : null
             );
     }
 }

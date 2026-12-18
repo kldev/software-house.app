@@ -18,6 +18,7 @@ internal static class TimesheetsConfiguration
         options.Events.AddEventType<ProjectHoursApproved>();
         options.Events.AddEventType<TimesheetFullyApproved>();
         options.Events.AddEventType<TimesheetRejected>();
+        options.Events.AddEventType<TimesheetCorrectionStarted>();
 
         options.Projections.Snapshot<SubmittedTimesheet>(SnapshotLifecycle.Async);
         options

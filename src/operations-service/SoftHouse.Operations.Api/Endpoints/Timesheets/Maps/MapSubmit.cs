@@ -14,7 +14,7 @@ internal static class MapSubmit
             .WithName("SubmitTimesheet")
             .WithSummary("Send your month for approval")
             .WithDescription(
-                "The manager of each project approves its part. You can change the hours again only after a rejection."
+                "The manager of each project approves its part. You can change the hours again after a rejection, or after you start a correction of an approved month."
             )
             .ProducesStandardErrors()
             .Produces<TimesheetSubmitted>();

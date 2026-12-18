@@ -30,6 +30,7 @@ internal static class Endpoint
         MapChangeEntry.Map(group);
         MapRemoveEntry.Map(group);
         MapSubmit.Map(group);
+        MapCorrect.Map(group);
 
         var approvals = group
             .MapGroup("")

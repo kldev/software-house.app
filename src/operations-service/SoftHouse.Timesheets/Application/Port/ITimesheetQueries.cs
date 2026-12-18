@@ -43,8 +43,8 @@ public interface ITimesheetQueries
     );
 
     /// <summary>
-    /// One project's part of somebody's month, as of its last event. Null when it has not been sent for approval, or was
-    /// sent back: until then it is the person's draft.
+    /// One project's part of somebody's month, as of its last event. Null when it has not been sent for approval, was sent
+    /// back or is being corrected: until it is sent it is the person's draft.
     /// </summary>
     /// <exception cref="NotFoundException">There is no such project in this organization.</exception>
     /// <exception cref="ForbiddenException">Somebody else runs the project.</exception>
@@ -75,6 +75,7 @@ public sealed record TimesheetToApprove(
 );
 
 /// <param name="Submission">To send back with the decision.</param>
+/// <param name="Correction">When the month was approved before and is being corrected.</param>
 public sealed record ProjectMonth(
     Guid TimesheetId,
     UserRef Person,
@@ -82,5 +83,9 @@ public sealed record ProjectMonth(
     TimesheetStatus Status,
     int Submission,
     ProjectApproval Approval,
-    IReadOnlyList<TimeEntry> Entries
+    IReadOnlyList<TimeEntry> Entries,
+    ProjectCorrection? Correction
 );
+
+/// <param name="ApprovedHours">What this project had before; 0 when it is new in the month.</param>
+public sealed record ProjectCorrection(string Reason, decimal ApprovedHours);

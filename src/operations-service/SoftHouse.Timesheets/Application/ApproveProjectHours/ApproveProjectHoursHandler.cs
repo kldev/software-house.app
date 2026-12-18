@@ -20,7 +20,7 @@ public static class ApproveProjectHoursHandler
     public static void Configure(HandlerChain chain) =>
         chain.OnException<ConcurrencyException>().RetryOnce();
 
-    /// <summary>With the last approval the hours leave the module, in the same transaction.</summary>
+    /// <summary>With the last approval the hours the budgets do not know yet leave the module, in the same transaction.</summary>
     [AggregateHandler]
     public static async Task<(
         ProjectHoursApproved,
@@ -61,12 +61,17 @@ public static class ApproveProjectHoursHandler
             found.Submission,
             now
         );
+        var lines = found.HoursSinceApproval();
+        if (lines.Count == 0)
+            return (approved, [approved, completed], []);
+
         var message = new TimesheetApproved(
             found.Id,
+            found.Submission,
             found.OrganizationId.Value,
             found.Person,
             found.Month,
-            found.HoursPerWorkType(),
+            lines,
             now
         );
         return (approved, [approved, completed], [message]);

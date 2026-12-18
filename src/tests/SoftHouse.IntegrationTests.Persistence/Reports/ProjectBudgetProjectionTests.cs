@@ -165,5 +165,5 @@ public sealed class ProjectBudgetProjectionTests(TestInfrastructure infrastructu
         );
 
     private static HoursBooked Hours(Guid project, params BookedHours[] lines) =>
-        new(project, Organization, Guid.NewGuid(), Pat, new DateOnly(2026, 3, 1), lines, Sold);
+        new(project, Organization, Guid.NewGuid(), 1, Pat, new DateOnly(2026, 3, 1), lines, Sold);
 }

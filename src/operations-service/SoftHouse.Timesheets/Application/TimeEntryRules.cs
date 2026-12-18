@@ -33,7 +33,7 @@ public static class TimeEntryRules
     public const string NotOnTeamMessage = "You are not on the team of this project on that day.";
 
     public const string NotEditableMessage =
-        "This month was sent for approval; its hours cannot be changed unless a manager rejects it.";
+        "This month was sent for approval. Its hours can be changed after a manager rejects it or, once it is approved, after you start a correction.";
 
     public static string WorkTypeNotYoursMessage(WorkType workType) =>
         $"On this project you cannot book {workType} on that day.";
