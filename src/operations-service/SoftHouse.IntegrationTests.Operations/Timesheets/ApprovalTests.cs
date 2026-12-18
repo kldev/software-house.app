@@ -31,18 +31,20 @@ public sealed class ApprovalTests(OperationsHostFixture fixture) : TimesheetsTes
         Assert.Equal("2026-01-01", row.GetProperty("month").GetString());
         var part = Assert.Single(row.GetProperty("projects").EnumerateArray());
         Assert.Equal(12, part.GetProperty("hours").GetDecimal());
-        var seen = await manager.GetFromJsonAsync<JsonElement>($"{Path}/{id}/projects/{project}");
+        var seen = await manager.GetFromJsonAsync<JsonElement>(
+            $"{Path}/to-approve/{id}/projects/{project}"
+        );
         Assert.Equal(
             entry,
             Assert.Single(seen.GetProperty("entries").EnumerateArray()).GetProperty("id").GetGuid()
         );
 
         var rejected = await manager.PostAsJsonAsync(
-            $"{Path}/{id}/projects/{project}/reject",
+            $"{Path}/to-approve/{id}/projects/{project}/reject",
             new { submission = 1, reason = "It was 8 hours" }
         );
         Assert.Equal(HttpStatusCode.OK, rejected.StatusCode);
-        var draft = await manager.GetAsync($"{Path}/{id}/projects/{project}");
+        var draft = await manager.GetAsync($"{Path}/to-approve/{id}/projects/{project}");
         Assert.Equal(HttpStatusCode.NotFound, draft.StatusCode);
         var month = await MonthAsync(client, 1);
         Assert.Equal("Rejected", month.GetProperty("status").GetString());
@@ -87,7 +89,7 @@ public sealed class ApprovalTests(OperationsHostFixture fixture) : TimesheetsTes
         await WaitingRowAsync(manager, id, 1);
 
         Assert.Empty(await ToApproveAsync(other));
-        var read = await other.GetAsync($"{Path}/{id}/projects/{project}");
+        var read = await other.GetAsync($"{Path}/to-approve/{id}/projects/{project}");
         Assert.Equal(HttpStatusCode.Forbidden, read.StatusCode);
         Assert.Equal(
             HttpStatusCode.Forbidden,
@@ -214,7 +216,7 @@ public sealed class ApprovalTests(OperationsHostFixture fixture) : TimesheetsTes
         int? submission
     ) =>
         client.PostAsJsonAsync(
-            $"{Path}/{timesheet}/projects/{project}/approve",
+            $"{Path}/to-approve/{timesheet}/projects/{project}/approve",
             new { submission }
         );
 

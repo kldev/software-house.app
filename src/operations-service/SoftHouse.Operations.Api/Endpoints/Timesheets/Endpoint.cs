@@ -13,7 +13,7 @@ internal static class Endpoint
     public const string Month = "/{year:int:range(2000,2100)}/{month:int:range(1,12)}";
 
     /// <summary>One project's part of somebody's month.</summary>
-    public const string ProjectPart = "/{timesheetId:guid}/projects/{projectId:guid}";
+    public const string ProjectPart = "/to-approve/{timesheetId:guid}/projects/{projectId:guid}";
 
     public static void Map(IEndpointRouteBuilder endpoints)
     {

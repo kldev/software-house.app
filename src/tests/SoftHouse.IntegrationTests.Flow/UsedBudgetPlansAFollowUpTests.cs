@@ -131,7 +131,7 @@ public sealed class UsedBudgetPlansAFollowUpTests(TestInfrastructure infrastruct
         var timesheet = sent.GetProperty("timesheetId").GetGuid();
         await PostAsync(
             manager,
-            $"/api/timesheets/{timesheet}/projects/{project}/approve",
+            $"/api/timesheets/to-approve/{timesheet}/projects/{project}/approve",
             new { submission = 1 }
         );
     }
