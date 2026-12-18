@@ -79,6 +79,15 @@ The same pages on a phone:
 | <img src="docs/screens/10-phone-today.png" width="260" alt="The start page on a phone" /> | <img src="docs/screens/11-phone-project.png" width="260" alt="A project on hold on a phone" /> | <img src="docs/screens/12-phone-month.png" width="260" alt="The month of hours on a phone" /> |
 | **Today** | **A project on hold**, with the reason | **My month**: the project stays in sight while the days scroll |
 
+What `aspire run` shows in its dashboard:
+
+| | |
+|---|---|
+| <img src="docs/screens/17-aspire-resources.png" alt="The resources of the system in the Aspire dashboard" /> | <img src="docs/screens/18-aspire-graph.png" alt="The graph of the resources" /> |
+| **Resources**: databases, broker, migrators and hosts, started in order by one command. | **The graph**: what depends on what. The web knows only the gateway. |
+| <img src="docs/screens/19-aspire-trace.png" alt="The trace of a won opportunity" /> | <img src="docs/screens/20-aspire-unhealthy.png" alt="A host reported as unhealthy" /> |
+| **One trace**: an opportunity is won in Sales, and the event reaches Operations through RabbitMQ. | **A stopped projection**, caused on purpose: `sales-api` is unhealthy but keeps answering. |
+
 ## Architecture
 
 ```mermaid
