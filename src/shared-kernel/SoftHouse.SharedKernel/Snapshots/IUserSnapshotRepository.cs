@@ -15,7 +15,7 @@ public interface IUserSnapshotRepository
         CancellationToken ct
     );
 
-    /// <summary>Everybody in this organization, by name.</summary>
+    /// <summary>Everybody who can be chosen in this organization, by name: without those who are blocked.</summary>
     Task<IReadOnlyList<UserSnapshot>> ListUsersAsync(
         OrganizationId organizationId,
         CancellationToken ct
@@ -23,11 +23,13 @@ public interface IUserSnapshotRepository
 }
 
 /// <param name="Roles">Names from <see cref="Security.Roles"/>.</param>
+/// <param name="IsBlocked">They can no longer sign in. What they did still names them.</param>
 public sealed record UserSnapshot(
     Guid Id,
     string DisplayName,
     string Email,
-    IReadOnlyList<string> Roles
+    IReadOnlyList<string> Roles,
+    bool IsBlocked = false
 )
 {
     public UserRef ToRef() => new(Id, DisplayName);

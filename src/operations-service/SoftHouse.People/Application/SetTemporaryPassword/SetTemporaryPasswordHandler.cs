@@ -7,8 +7,8 @@ namespace SoftHouse.People.Application.SetTemporaryPassword;
 
 public static class SetTemporaryPasswordHandler
 {
-    public const string NotManagedMessage =
-        "Passwords are not set here: this system does not manage the accounts.";
+    public const string BlockedMessage =
+        "This person is blocked. Unblock them before giving them a password.";
     public const string NoAccountMessage =
         "This person has no account yet. It is opened a moment after they are added.";
     public const string UnavailableMessage =
@@ -31,8 +31,9 @@ public static class SetTemporaryPasswordHandler
             command.OrganizationId,
             ct
         );
-        if (!accounts.AreManaged)
-            throw new ConflictException(NotManagedMessage);
+        PeopleAccess.AccountsAreManaged(accounts);
+        if (person.IsBlocked)
+            throw new BusinessRuleException(BlockedMessage);
 
         var password = RandomNumberGenerator.GetString(Alphabet, Length);
         try

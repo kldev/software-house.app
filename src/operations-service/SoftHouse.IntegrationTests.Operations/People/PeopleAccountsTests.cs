@@ -6,10 +6,12 @@ using SoftHouse.IntegrationTests.Shared;
 using SoftHouse.IntegrationTests.Shared.Auth;
 using SoftHouse.IntegrationTests.Shared.Hosts;
 using SoftHouse.People.Application;
+using SoftHouse.People.Application.BlockPerson;
 using SoftHouse.People.Application.ChangePerson;
 using SoftHouse.People.Application.Port;
 using SoftHouse.People.Application.RegisterOrganization;
 using SoftHouse.People.Application.SetTemporaryPassword;
+using SoftHouse.People.Application.UnblockPerson;
 using SoftHouse.People.Documents;
 using SoftHouse.SharedKernel.Security;
 using Wolverine;
@@ -148,12 +150,18 @@ public sealed class PeopleAccountsTests(TestInfrastructure infrastructure)
             Assert.Equal(expected, (await client.GetAsync($"{People}/{id}")).StatusCode);
             var password = await client.PostAsync($"{People}/{id}/temporary-password", null);
             Assert.Equal(expected, password.StatusCode);
+            foreach (var action in new[] { "block", "unblock" })
+                Assert.Equal(
+                    expected,
+                    (await client.PostAsync($"{People}/{id}/{action}", null)).StatusCode
+                );
         }
         Assert.Equal(
             HttpStatusCode.Forbidden,
             (await PostAsync(manager, "X", "x@example.com")).StatusCode
         );
         Assert.Empty(accounts.Passwords);
+        Assert.False(await IsBlockedAsync(owner, id));
     }
 
     [Fact]
@@ -199,6 +207,68 @@ public sealed class PeopleAccountsTests(TestInfrastructure infrastructure)
     }
 
     [Fact]
+    public async Task A_blocked_person_cannot_be_chosen_and_comes_back_as_they_were()
+    {
+        var accounts = new FakeAccounts();
+        await using var host = await HostAsync("accounts_block", accounts);
+        var admin = await AdministratorAsync(host);
+        using var client = host.CreateClientFor(admin);
+        var id = await AddAsync(client, "Bob Example", "bob@example.com");
+
+        var blocked = await client.PostAsync($"{People}/{id}/block", null);
+
+        Assert.Equal(HttpStatusCode.NoContent, blocked.StatusCode);
+        await Eventually.AssertAsync(async () =>
+        {
+            Assert.True(accounts.Known[id].IsBlocked);
+            Assert.Equal("Ready", await AccountAsync(client, id));
+        });
+        Assert.Empty((await client.GetFromJsonAsync<JsonElement[]>(People))!);
+        Assert.Single((await client.GetFromJsonAsync<JsonElement[]>($"{People}/details"))!);
+        var password = await client.PostAsync($"{People}/{id}/temporary-password", null);
+        Assert.Equal(HttpStatusCode.BadRequest, password.StatusCode);
+        Assert.Contains(
+            SetTemporaryPasswordHandler.BlockedMessage,
+            await password.Content.ReadAsStringAsync()
+        );
+        // A correction does not let them in again.
+        await ChangeAsync(client, id, "Bob Renamed", "bob@example.com", Roles.Developer);
+        Assert.True(await IsBlockedAsync(client, id));
+
+        var unblocked = await client.PostAsync($"{People}/{id}/unblock", null);
+
+        Assert.Equal(HttpStatusCode.NoContent, unblocked.StatusCode);
+        await Eventually.AssertAsync(() =>
+        {
+            Assert.False(accounts.Known[id].IsBlocked);
+            return Task.CompletedTask;
+        });
+        var listed = Assert.Single((await client.GetFromJsonAsync<JsonElement[]>(People))!);
+        Assert.Equal("Bob Renamed", listed.GetProperty("displayName").GetString());
+    }
+
+    [Fact]
+    public async Task Nobody_blocks_or_unblocks_themselves()
+    {
+        await using var host = await HostAsync("accounts_block_self", new FakeAccounts());
+        var admin = await AdministratorAsync(host);
+        using var client = host.CreateClientFor(admin);
+        var id = await AddAsync(client, "Bea Example", "bea@example.com", Roles.OrganizationAdmin);
+        using var added = host.CreateClientFor(admin with { Id = id });
+
+        var own = await added.PostAsync($"{People}/{id}/block", null);
+        Assert.Equal(HttpStatusCode.BadRequest, own.StatusCode);
+        Assert.Contains(BlockPersonHandler.SelfMessage, await own.Content.ReadAsStringAsync());
+
+        // Blocked by another one, with a token that is still good for some minutes.
+        await client.PostAsync($"{People}/{id}/block", null);
+        own = await added.PostAsync($"{People}/{id}/unblock", null);
+        Assert.Equal(HttpStatusCode.BadRequest, own.StatusCode);
+        Assert.Contains(UnblockPersonHandler.SelfMessage, await own.Content.ReadAsStringAsync());
+        Assert.True(await IsBlockedAsync(client, id));
+    }
+
+    [Fact]
     public async Task Without_a_secret_people_are_added_and_accounts_left_alone()
     {
         await using var host = await HostAsync("accounts_external", null);
@@ -209,10 +279,11 @@ public sealed class PeopleAccountsTests(TestInfrastructure infrastructure)
         Assert.Equal("External", await AccountAsync(client, id));
         var password = await client.PostAsync($"{People}/{id}/temporary-password", null);
         Assert.Equal(HttpStatusCode.Conflict, password.StatusCode);
-        Assert.Contains(
-            SetTemporaryPasswordHandler.NotManagedMessage,
-            await password.Content.ReadAsStringAsync()
-        );
+        Assert.Contains(PeopleAccess.NotManagedMessage, await password.Content.ReadAsStringAsync());
+        // Not "done" while they can still sign in.
+        var block = await client.PostAsync($"{People}/{id}/block", null);
+        Assert.Equal(HttpStatusCode.Conflict, block.StatusCode);
+        Assert.False(await IsBlockedAsync(client, id));
     }
 
     private async Task<OperationsHost> HostAsync(string database, FakeAccounts? accounts)
@@ -292,6 +363,11 @@ public sealed class PeopleAccountsTests(TestInfrastructure infrastructure)
         (await client.GetFromJsonAsync<JsonElement>($"{People}/{id}"))
             .GetProperty("account")
             .GetString();
+
+    private static async Task<bool> IsBlockedAsync(HttpClient client, Guid id) =>
+        (await client.GetFromJsonAsync<JsonElement>($"{People}/{id}"))
+            .GetProperty("isBlocked")
+            .GetBoolean();
 
     private sealed class FakeAccounts : IAccounts
     {

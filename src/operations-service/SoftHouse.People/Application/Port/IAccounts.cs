@@ -9,7 +9,8 @@ public interface IAccounts
     bool AreManaged { get; }
 
     /// <summary>
-    /// Makes the account the same as the person, and opens one when there is none. Doing it again changes nothing.
+    /// Makes the account the same as the person, and opens one when there is none. Doing it again changes nothing. Of a
+    /// blocked person the account is closed and the sessions end, also when the other values are refused.
     /// </summary>
     /// <exception cref="AccountRefusedException">The provider will not take these values, now or later.</exception>
     /// <exception cref="HttpRequestException">It could not be done now.</exception>

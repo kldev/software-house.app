@@ -83,6 +83,40 @@ public sealed class AccountsTests(LoginInfrastructure infrastructure)
     }
 
     [Fact]
+    public async Task A_blocked_person_cannot_sign_in_until_they_are_unblocked()
+    {
+        var bea = Somebody("Bea Example", Roles.Developer);
+        await Accounts.SynchronizeAsync(bea, CancellationToken.None);
+        await ChooseOwnPasswordAsync(bea.Id, "own-password");
+
+        await Accounts.SynchronizeAsync(bea with { IsBlocked = true }, CancellationToken.None);
+        var (status, answer) = await SignInAsync(bea.Email, "own-password");
+        Assert.Equal(HttpStatusCode.BadRequest, status);
+        Assert.Equal("Account disabled", answer.GetProperty("error_description").GetString());
+
+        await Accounts.SynchronizeAsync(bea, CancellationToken.None);
+        (status, answer) = await SignInAsync(bea.Email, "own-password");
+        Assert.Equal(HttpStatusCode.OK, status);
+        Assert.Equal([Roles.Developer], RolesIn(Read(answer, "access_token")));
+    }
+
+    [Fact]
+    public async Task Blocking_closes_the_account_even_when_the_other_values_are_refused()
+    {
+        var eve = Somebody("Eve Example", Roles.Developer);
+        await Accounts.SynchronizeAsync(eve, CancellationToken.None);
+        await ChooseOwnPasswordAsync(eve.Id, "own-password");
+
+        var blocked = eve with { Email = "mia.manager@example.com", IsBlocked = true };
+        await Assert.ThrowsAsync<AccountRefusedException>(() =>
+            Accounts.SynchronizeAsync(blocked, CancellationToken.None)
+        );
+
+        var (_, answer) = await SignInAsync(eve.Email, "own-password");
+        Assert.Equal("Account disabled", answer.GetProperty("error_description").GetString());
+    }
+
+    [Fact]
     public async Task An_account_of_the_realm_file_is_found_and_keeps_its_name()
     {
         var tess = new Person(

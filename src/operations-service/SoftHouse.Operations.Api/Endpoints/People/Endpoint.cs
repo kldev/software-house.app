@@ -14,5 +14,7 @@ internal static class Endpoint
         MapAdd.Map(group);
         MapChange.Map(group);
         MapSetTemporaryPassword.Map(group);
+        MapBlock.Map(group);
+        MapUnblock.Map(group);
     }
 }

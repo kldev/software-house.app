@@ -53,6 +53,34 @@ public sealed class PeopleStoreTests(TestInfrastructure infrastructure)
     }
 
     [Fact]
+    public async Task Somebody_saved_before_people_could_be_blocked_is_not_blocked()
+    {
+        await using var host = await HostAsync("people_old");
+        var organization = Guid.NewGuid();
+        await SendAsync(host, new RegisterOrganization(organization, "First House"));
+        var ada = Adding(organization, "Ada Example");
+        await SendAsync(host, ada);
+        await using (
+            var session = host.Services.GetRequiredService<IDocumentStore>().LightweightSession()
+        )
+        {
+            session.QueueSqlCommand("update people.mt_doc_person set data = data - 'IsBlocked'");
+            await session.SaveChangesAsync();
+            var left = await session.QueryAsync<bool>(
+                "select data -> 'IsBlocked' is not null from people.mt_doc_person"
+            );
+            Assert.False(Assert.Single(left));
+        }
+
+        using var scope = host.Services.CreateScope();
+        var listed = await scope
+            .ServiceProvider.GetRequiredService<IUserSnapshotRepository>()
+            .ListUsersAsync(OrganizationId.From(organization), CancellationToken.None);
+
+        Assert.False(Assert.Single(listed).IsBlocked);
+    }
+
+    [Fact]
     public async Task An_id_is_used_once_and_the_organization_has_to_exist()
     {
         await using var host = await HostAsync("people_rules");

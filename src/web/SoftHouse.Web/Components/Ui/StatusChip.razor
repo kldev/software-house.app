@@ -9,7 +9,7 @@
         Value?.ToString() switch
         {
             "Won" or "Active" or "Approved" or "Ready" => "good",
-            "Lost" or "Rejected" or "Refused" => "bad",
+            "Lost" or "Rejected" or "Refused" or "Blocked" => "bad",
             "OnHold" or "Negotiation" or "Submitted" or "Correcting" or "NoHours" or "Pending" => "warm",
             "Closed" or "Cancelled" or "External" => "quiet",
             _ => "cool",

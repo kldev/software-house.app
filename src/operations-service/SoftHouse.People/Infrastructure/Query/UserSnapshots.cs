@@ -34,11 +34,13 @@ public sealed class UserSnapshots(IDocumentSession session) : IUserSnapshotRepos
         return
         [
             .. people
+                // In the query it would lose those saved before there was such a value.
+                .Where(person => !person.IsBlocked)
                 .OrderBy(person => person.DisplayName, StringComparer.OrdinalIgnoreCase)
                 .Select(ToSnapshot),
         ];
     }
 
     private static UserSnapshot ToSnapshot(Person person) =>
-        new(person.Id, person.DisplayName, person.Email, person.Roles);
+        new(person.Id, person.DisplayName, person.Email, person.Roles, person.IsBlocked);
 }

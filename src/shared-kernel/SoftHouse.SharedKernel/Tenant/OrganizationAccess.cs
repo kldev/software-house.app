@@ -9,6 +9,8 @@ namespace SoftHouse.SharedKernel.Tenant;
 /// </summary>
 public static class OrganizationAccess
 {
+    public const string BlockedMessage = "This person is blocked and cannot be chosen.";
+
     /// <summary>
     /// The aggregate or document, when it exists and belongs to the caller's organization. The first line of a handler
     /// that changes something existing.
@@ -28,12 +30,16 @@ public static class OrganizationAccess
     /// A person named in a request - a new team member, another owner. Not for the caller, who comes from the token.
     /// </summary>
     /// <exception cref="NotFoundException">There is no such person in this organization.</exception>
+    /// <exception cref="BusinessRuleException">They are blocked.</exception>
     public static async Task<UserSnapshot> UserAsync(
         IUserSnapshotRepository users,
         Guid userId,
         OrganizationId organizationId,
         CancellationToken ct
-    ) =>
-        await users.GetUserAsync(userId, organizationId, ct)
-        ?? throw new NotFoundException("User", userId);
+    )
+    {
+        var user = await users.GetUserAsync(userId, organizationId, ct)
+            ?? throw new NotFoundException("User", userId);
+        return user.IsBlocked ? throw new BusinessRuleException(BlockedMessage) : user;
+    }
 }

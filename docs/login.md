@@ -126,6 +126,9 @@ sequenceDiagram
 - `External` means that this system has not touched the account, as with the demo people. Changing such a person updates
   their account too.
 - The temporary password is not stored or logged. Keycloak asks for an own one at the first sign-in.
+- **Blocking** somebody who leaves closes the account and ends its sessions. The person stays, because hours, projects
+  and opportunities name them, but nobody can choose them for anything new. Unblocking gives back the same password and
+  roles. Nobody blocks or unblocks themselves, so the last administrator cannot lock everybody out.
 - A change made in Keycloak's console is not brought back here, and the next change of the person overwrites it.
 
 Operations does this as the client `softhouse-accounts`, whose only right in Keycloak is `manage-users`. The code is
@@ -245,7 +248,7 @@ address of the description, with `/.well-known/openid-configuration`, into `Jwt:
 | **Sign out everywhere** | all browsers of the person: at once for a new page, within a minute for an open one |
 | Nobody asks the API for anything for an hour | with the next click |
 | 10 hours since signing in | with the next click |
-| An administrator ends the session or blocks the account in Keycloak | with the next renewal, after 10 minutes at most |
+| An administrator blocks the person, or ends the session in Keycloak | with the next renewal, after 10 minutes at most |
 | An administrator takes away a role | in the API after 10 minutes at most; the menu changes after signing in again |
 
 - An open page asks once a minute whether its session still exists
@@ -351,6 +354,8 @@ Sign in as `ada` and open **People** in the menu:
 2. **New password** next to them. It is shown once; give it to the person.
 3. They sign in with the e-mail and choose their own password.
 
+When they leave, **Block** in the same row stops them from signing in, and **Unblock** lets them in again.
+
 The same from the command line, with `token` from the recipe above:
 
 ```bash
@@ -364,7 +369,8 @@ curl -s "${as_ada[@]}" -X POST $people/$id/temporary-password   # give it to Bob
 ```
 
 Bob signs in with the e-mail. Keycloak has no volume in development, so after a restart his account is gone while the
-person stays; changing him (`PUT`, also with the same values) opens it again.
+person stays; changing him (`PUT`, also with the same values) opens it again. In the same way a blocked demo person can
+sign in again after a restart, until you save any change of them.
 
 ### Add a demo account
 

@@ -9,9 +9,17 @@ internal sealed record PersonDetails(
     string DisplayName,
     string Email,
     IReadOnlyList<string> Roles,
-    AccountState Account
+    AccountState Account,
+    bool IsBlocked
 )
 {
     public static PersonDetails Of(Person person) =>
-        new(person.Id, person.DisplayName, person.Email, person.Roles, person.Account);
+        new(
+            person.Id,
+            person.DisplayName,
+            person.Email,
+            person.Roles,
+            person.Account,
+            person.IsBlocked
+        );
 }

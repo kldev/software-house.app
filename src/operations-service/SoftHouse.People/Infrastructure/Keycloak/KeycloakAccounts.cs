@@ -43,6 +43,9 @@ public sealed class KeycloakAccounts(
                 ?? throw new HttpRequestException("Keycloak does not find the account it opened.");
         }
         else
+        {
+            if (person.IsBlocked)
+                await CloseAsync(http, account, ct);
             await WriteAsync(
                 http,
                 HttpMethod.Put,
@@ -50,6 +53,7 @@ public sealed class KeycloakAccounts(
                 Changed(account, person),
                 ct
             );
+        }
 
         await SetRolesAsync(http, account.Id!, person.Roles, ct);
     }
@@ -75,9 +79,30 @@ public sealed class KeycloakAccounts(
             ct
         );
         changed.EnsureSuccessStatusCode();
+        await EndSessionsAsync(http, account, ct);
+        return true;
+    }
+
+    /// <summary>Alone and before anything else: an e-mail that Keycloak refuses must not keep the account open.</summary>
+    private async Task CloseAsync(HttpClient http, Account account, CancellationToken ct)
+    {
+        await WriteAsync(
+            http,
+            HttpMethod.Put,
+            $"users/{account.Id}",
+            account with
+            {
+                Enabled = false,
+            },
+            ct
+        );
+        await EndSessionsAsync(http, account, ct);
+    }
+
+    private async Task EndSessionsAsync(HttpClient http, Account account, CancellationToken ct)
+    {
         using var ended = await http.PostAsync($"{Admin}/users/{account.Id}/logout", null, ct);
         ended.EnsureSuccessStatusCode();
-        return true;
     }
 
     /// <summary>A token for every use: people are changed rarely, and an old one would have to be noticed.</summary>
@@ -123,7 +148,7 @@ public sealed class KeycloakAccounts(
     }
 
     private static Account NewAccountOf(Person person) =>
-        Changed(new Account { Enabled = true, UserName = person.Email }, person);
+        Changed(new Account { UserName = person.Email }, person);
 
     private static Account Changed(Account account, Person person)
     {
@@ -131,6 +156,7 @@ public sealed class KeycloakAccounts(
         var split = person.DisplayName.LastIndexOf(' ');
         return account with
         {
+            Enabled = !person.IsBlocked,
             // The name they sign in with follows the e-mail, unless it is another one, as "pat".
             UserName =
                 account.UserName == account.Email?.ToLowerInvariant()

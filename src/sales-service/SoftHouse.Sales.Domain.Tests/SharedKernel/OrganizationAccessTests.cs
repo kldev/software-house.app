@@ -70,6 +70,23 @@ public sealed class OrganizationAccessTests
         Assert.Equal($"User {person.Id} was not found.", thrown.Message);
     }
 
+    [Fact]
+    public async Task A_blocked_person_is_refused()
+    {
+        var person = Person() with { IsBlocked = true };
+
+        var thrown = await Assert.ThrowsAsync<BusinessRuleException>(() =>
+            OrganizationAccess.UserAsync(
+                UsersWith(person, Ours),
+                person.Id,
+                Ours,
+                CancellationToken.None
+            )
+        );
+
+        Assert.Equal(OrganizationAccess.BlockedMessage, thrown.Message);
+    }
+
     private static UserSnapshot Person() =>
         new(Guid.NewGuid(), "Test Person", "person@example.com", [Roles.Sales]);
 

@@ -80,6 +80,45 @@ public sealed class WebSessionTests(LoginInfrastructure infrastructure) : IAsync
     }
 
     [Fact]
+    public async Task Blocking_somebody_ends_their_session_with_the_next_renewal()
+    {
+        var eli = new Person(
+            Guid.CreateVersion7(),
+            Guid.NewGuid(),
+            "Eli Example",
+            $"{Guid.NewGuid():N}@example.com",
+            [Roles.Developer]
+        );
+        await infrastructure.Accounts.SynchronizeAsync(eli, CancellationToken.None);
+        await infrastructure.Accounts.SetTemporaryPasswordAsync(
+            eli.Id,
+            "temporary",
+            CancellationToken.None
+        );
+        using var browser = new Browser(_web);
+        var page = await browser.SignInAsync(eli.Email, password: "temporary");
+        await browser.ChoosePasswordAsync(page.Body, "own-password");
+        var (id, ticket) = await OnlySessionAsync();
+
+        await infrastructure.Accounts.SynchronizeAsync(
+            eli with
+            {
+                IsBlocked = true,
+            },
+            CancellationToken.None
+        );
+        // Unblocking does not bring the old session back.
+        await infrastructure.Accounts.SynchronizeAsync(eli, CancellationToken.None);
+
+        Assert.Equal(HttpStatusCode.BadRequest, await RefreshAtKeycloakAsync(ticket));
+        _time.Move(TimeSpan.FromMinutes(9.5));
+        await Assert.ThrowsAsync<SessionEndedException>(() =>
+            Tokens.GetAccessTokenAsync(id, eli.Id.ToString(), CancellationToken.None)
+        );
+        Assert.Null(await Store.FindAsync(id));
+    }
+
+    [Fact]
     public async Task Signing_in_opens_the_page_that_was_asked_for()
     {
         using var browser = new Browser(_web);

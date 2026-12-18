@@ -3,7 +3,9 @@
 using Microsoft.Kiota.Abstractions.Extensions;
 using Microsoft.Kiota.Abstractions.Serialization;
 using Microsoft.Kiota.Abstractions;
+using SoftHouse.ApiClient.Operations.Api.Delivery.People.Item.Block;
 using SoftHouse.ApiClient.Operations.Api.Delivery.People.Item.TemporaryPassword;
+using SoftHouse.ApiClient.Operations.Api.Delivery.People.Item.Unblock;
 using SoftHouse.ApiClient.Operations.Models;
 using System.Collections.Generic;
 using System.IO;
@@ -18,10 +20,20 @@ namespace SoftHouse.ApiClient.Operations.Api.Delivery.People.Item
     [global::System.CodeDom.Compiler.GeneratedCode("Kiota", "1.0.0")]
     public partial class WithPersonItemRequestBuilder : BaseRequestBuilder
     {
+        /// <summary>The block property</summary>
+        public global::SoftHouse.ApiClient.Operations.Api.Delivery.People.Item.Block.BlockRequestBuilder Block
+        {
+            get => new global::SoftHouse.ApiClient.Operations.Api.Delivery.People.Item.Block.BlockRequestBuilder(PathParameters, RequestAdapter);
+        }
         /// <summary>The temporaryPassword property</summary>
         public global::SoftHouse.ApiClient.Operations.Api.Delivery.People.Item.TemporaryPassword.TemporaryPasswordRequestBuilder TemporaryPassword
         {
             get => new global::SoftHouse.ApiClient.Operations.Api.Delivery.People.Item.TemporaryPassword.TemporaryPasswordRequestBuilder(PathParameters, RequestAdapter);
+        }
+        /// <summary>The unblock property</summary>
+        public global::SoftHouse.ApiClient.Operations.Api.Delivery.People.Item.Unblock.UnblockRequestBuilder Unblock
+        {
+            get => new global::SoftHouse.ApiClient.Operations.Api.Delivery.People.Item.Unblock.UnblockRequestBuilder(PathParameters, RequestAdapter);
         }
         /// <summary>
         /// Instantiates a new <see cref="global::SoftHouse.ApiClient.Operations.Api.Delivery.People.Item.WithPersonItemRequestBuilder"/> and sets the default values.
