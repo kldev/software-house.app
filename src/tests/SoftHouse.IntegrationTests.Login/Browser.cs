@@ -54,6 +54,33 @@ public sealed partial class Browser(WebApplicationFactory<WebEntryPoint> web) : 
         );
     }
 
+    /// <summary>The names on the buttons of the demo accounts, under the sign-in form.</summary>
+    public async Task<IReadOnlyList<string>> DemoAccountsAsync() =>
+        [
+            .. DemoForm()
+                .Matches((await OpenAsync("/")).Body)
+                .Select(form => form.Groups["name"].Value),
+        ];
+
+    /// <summary>A click on one of them: what its form sends, as it is on the page.</summary>
+    public async Task<(Uri Address, HttpStatusCode Status, string Body)> ClickDemoAccountAsync(
+        string account
+    )
+    {
+        var form = DemoForm()
+            .Matches((await OpenAsync("/")).Body)
+            .Single(form => form.Groups["name"].Value == account);
+        return await FollowAsync(
+            new HttpRequestMessage(HttpMethod.Post, WebUtility.HtmlDecode(form.Groups["url"].Value))
+            {
+                Content = new FormUrlEncodedContent([
+                    new("username", account),
+                    new("password", WebUtility.HtmlDecode(form.Groups["password"].Value)),
+                ]),
+            }
+        );
+    }
+
     /// <summary>A button of the page: a form with the antiforgery token, unless another site made it.</summary>
     public async Task<(Uri Address, HttpStatusCode Status, string Body)> PressAsync(
         string path,
@@ -128,4 +155,11 @@ public sealed partial class Browser(WebApplicationFactory<WebEntryPoint> web) : 
 
     [GeneratedRegex("id=\"kc-form-login\"[^>]*action=\"(?<url>[^\"]+)\"")]
     private static partial Regex FormAction();
+
+    [GeneratedRegex(
+        "<form action=\"(?<url>[^\"]+)\" method=\"post\">\\s*"
+            + "<input type=\"hidden\" name=\"username\" value=\"(?<name>[^\"]+)\">\\s*"
+            + "<input type=\"hidden\" name=\"password\" value=\"(?<password>[^\"]+)\">"
+    )]
+    private static partial Regex DemoForm();
 }

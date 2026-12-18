@@ -53,7 +53,7 @@ salesperson is told to call the client. Two event-sourced services, one message 
 - **Lists made for many clients.** Nothing loads all of them: a client is picked from the 25 newest or found by typing a
   part of the name or the tax ID. Trigram indexes of PostgreSQL keep a search at a few milliseconds, measured with
   20,000 clients and 40,000 opportunities.
-- **496 tests**, 198 of them against real PostgreSQL, RabbitMQ, Keycloak and Redis containers or a running host.
+- **497 tests**, 199 of them against real PostgreSQL, RabbitMQ, Keycloak and Redis containers or a running host.
 
 ## Screenshots
 
@@ -259,7 +259,7 @@ traces in one dashboard.
 
 | What | Where |
 |---|---|
-| Web, sign in as `mia` with the password `demo` ([all accounts](docs/login.md#the-demo-accounts)) | http://localhost:5114 |
+| Web, click a person to sign in, or use `mia` with the password `demo` ([all accounts](docs/login.md#the-demo-accounts)) | http://localhost:5114 |
 | Keycloak, user and password `admin` | http://localhost:5115/admin |
 | Gateway | http://localhost:5113 |
 | API docs, with "Try it" | http://localhost:5113/scalar |
@@ -313,7 +313,7 @@ The demo Keycloak stays out: a deployment names its own identity provider
 |---|---|---|
 | Rules of Sales, Delivery and Timesheets (`*.Domain.Tests`) | 202 | no |
 | Each host over HTTP, the gateway, the store and the migrator (`IntegrationTests.*`) | 179 | yes |
-| Signing in with the real Keycloak and Redis: accounts, renewing tokens, signing out (`IntegrationTests.Login`) | 9 | yes |
+| Signing in with the real Keycloak and Redis: accounts, renewing tokens, signing out (`IntegrationTests.Login`) | 10 | yes |
 | The web: signing in, dates and times, the calendar, offers, the month of hours, suggestions and filters (`Web.Tests`) | 96 | no |
 | Both hosts with a broker between them (`IntegrationTests.Flow`) | 10 | yes |
 

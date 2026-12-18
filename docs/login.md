@@ -15,7 +15,8 @@ keeps their session in Redis, and each API checks every token by itself. The res
 
 ## The demo accounts
 
-Everybody is made up, and everybody has the same password: **`demo`**.
+Everybody is made up, and everybody has the same password: **`demo`**. The sign-in page lists them all, and a click on a
+person signs you in.
 
 | Name | Person | Organization | Roles | Good for seeing |
 |---|---|---|---|---|
@@ -33,7 +34,7 @@ from there. `aspire run` works without the file too and then uses `demo`, from
 [`appsettings.Development.json`](../src/platform/SoftHouse.AppHost/appsettings.Development.json).
 
 **A simple password in a public repository is fine only because this is a demo.** None of these accounts gets into the
-production compose file.
+production compose file, and the page lists them only where Keycloak has the variable `DEMO_USER_PASSWORD`.
 
 ## The addresses
 
@@ -130,10 +131,10 @@ The page is Keycloak's own with the look of the web, in
 
 | File | What is in it |
 |---|---|
-| `theme.properties` | which theme it is based on (`keycloak.v2`) |
+| `theme.properties` | which theme it is based on (`keycloak.v2`), and the list of the demo accounts |
 | `resources/css/softhouse.css` | colours, fonts, two columns |
 | `messages/messages_en.properties` | the texts |
-| `footer.ftl` | the line about the demo under the form |
+| `footer.ftl` | the demo accounts under the form, with their password |
 
 No page of Keycloak is copied, so its new version brings its own fixes. After a change reload the page: in development
 Keycloak reads the files again each time.
@@ -166,6 +167,7 @@ quotes or backslashes.
 2. Add them with the same `id` to `users` in the
    [realm file](../infrastructure/keycloak/softhouse-realm.json), and to the list in
    [`RealmTests`](../src/tests/SoftHouse.IntegrationTests.Login/RealmTests.cs).
+   For a button on the sign-in page, add them to `demoAccounts` in `theme.properties` as well.
 3. Run `dotnet test src/tests/SoftHouse.IntegrationTests.Login`. It fails when the two files differ.
 
 ### Something does not work

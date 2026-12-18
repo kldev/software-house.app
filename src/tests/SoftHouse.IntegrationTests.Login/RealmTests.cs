@@ -16,7 +16,7 @@ namespace SoftHouse.IntegrationTests.Login;
 [Collection(LoginCollection.Name)]
 public sealed class RealmTests(LoginInfrastructure infrastructure)
 {
-    private static readonly string[] Accounts = ["sam", "sky", "mia", "pat", "dev", "tess", "oli"];
+    public static readonly string[] Accounts = ["sam", "sky", "mia", "pat", "dev", "tess", "oli"];
 
     [Fact]
     public async Task Every_account_is_a_person_the_hosts_know_with_the_same_roles_and_organization()

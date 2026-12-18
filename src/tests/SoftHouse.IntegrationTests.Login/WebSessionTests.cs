@@ -62,6 +62,19 @@ public sealed class WebSessionTests(LoginInfrastructure infrastructure) : IAsync
     }
 
     [Fact]
+    public async Task One_click_on_a_demo_account_signs_that_person_in()
+    {
+        using var browser = new Browser(_web);
+        Assert.Equal(RealmTests.Accounts.Order(), (await browser.DemoAccountsAsync()).Order());
+
+        var page = await browser.ClickDemoAccountAsync("pat");
+
+        Assert.Equal(new Uri(LoginInfrastructure.WebAddress + "/"), page.Address);
+        var (_, ticket) = await OnlySessionAsync();
+        Assert.Equal("Pat Planner", ticket.Principal.Identity?.Name);
+    }
+
+    [Fact]
     public async Task The_browser_gets_a_secure_cookie_and_no_token_and_redis_nothing_readable()
     {
         using var browser = new Browser(_web);
