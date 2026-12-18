@@ -6,4 +6,6 @@ internal static class ApiEndpoints
     public const string Projects = "/api/delivery/projects";
 
     public const string Timesheets = "/api/timesheets";
+
+    public const string Reports = "/api/reports";
 }

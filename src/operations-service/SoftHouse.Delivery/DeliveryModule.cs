@@ -1,8 +1,11 @@
 using Marten;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Npgsql;
 using SoftHouse.Delivery.Application.Port;
 using SoftHouse.Delivery.Infrastructure.Configuration;
 using SoftHouse.Delivery.Infrastructure.Query;
+using SoftHouse.Reports.ReadModel;
 using SoftHouse.SharedKernel.Snapshots;
 using Wolverine;
 
@@ -21,6 +24,12 @@ public static class DeliveryModule
     {
         services.AddScoped<IProjectQueries, ProjectQueries>();
         services.AddScoped<IProjectSnapshotRepository, ProjectSnapshots>();
+        services.AddScoped<IProjectBudgetReport, ProjectBudgetReport>();
+        // On the host's pool, not on one of its own.
+        services.AddDbContext<ProjectBudgetDbContext>(
+            (provider, options) =>
+                options.UseNpgsql(provider.GetRequiredService<NpgsqlDataSource>())
+        );
     }
 
     public static void ConfigureMarten(StoreOptions options) =>

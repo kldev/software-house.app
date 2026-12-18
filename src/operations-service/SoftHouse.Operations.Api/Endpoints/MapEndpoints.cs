@@ -6,5 +6,6 @@ public static class MapEndpoints
     {
         Projects.Endpoint.Map(endpoints);
         Timesheets.Endpoint.Map(endpoints);
+        Reports.Endpoint.Map(endpoints);
     }
 }

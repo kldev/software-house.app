@@ -65,6 +65,16 @@ public sealed class UsedBudgetPlansAFollowUpTests(TestInfrastructure infrastruct
         var second = (await FollowUpsAsync(seller, id, 2))[1];
         Assert.StartsWith("Online shop: 101.9%", second.GetProperty("note").GetString());
 
+        await Eventually.AssertAsync(async () =>
+        {
+            var report = await manager.GetFromJsonAsync<JsonElement>("/api/reports/project-budget");
+            var row = Assert.Single(report.GetProperty("content").EnumerateArray());
+            Assert.Equal(id, row.GetProperty("id").GetGuid());
+            Assert.Equal(265, row.GetProperty("usedHours").GetDecimal());
+            Assert.Equal(101.9m, row.GetProperty("usedPercent").GetDecimal());
+            Assert.Equal(47_700, row.GetProperty("usedValue").GetDecimal());
+        });
+
         // The opportunity is closed, and still the salesperson can tick the call off.
         var done = await seller.PostAsync(
             $"/api/sales/opportunities/{id}/follow-ups/{first.GetProperty("id").GetGuid()}/complete",

@@ -1,5 +1,6 @@
 using JasperFx.Events.Projections;
 using Marten;
+using Marten.EntityFrameworkCore;
 using SoftHouse.Delivery.Events;
 using SoftHouse.Delivery.Projections;
 
@@ -31,5 +32,7 @@ internal static class ProjectsConfiguration
                 p => new { p.OrganizationId, p.Manager!.Id },
                 index => index.Name = "idx_project_manager"
             );
+
+        options.Add(new ProjectBudgetProjection(), ProjectionLifecycle.Async);
     }
 }
