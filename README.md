@@ -36,7 +36,9 @@ salesperson is told to call the client. Two event-sourced services, one message 
 - **Another organization's data does not exist.** Asking for it gives 404, not 403, which would confirm the id.
 - **One description runs development and makes production.** `aspire run` starts everything locally, and
   `aspire publish` turns the same code into a Docker Compose file with health checks and a starting order.
-- **387 tests**, 159 of them against real PostgreSQL and RabbitMQ containers or a running host.
+- **Personal data is not an event.** The name, address and number of a contact person are a plain document, so they can
+  be corrected and deleted for good. The history of an opportunity holds only an id.
+- **413 tests**, 165 of them against real PostgreSQL and RabbitMQ containers or a running host.
 
 ## Architecture
 
@@ -237,9 +239,9 @@ sign-in is off there, and the web has no other yet.
 
 | Tests | Number | Need Docker |
 |---|---|---|
-| Rules of Sales, Delivery and Timesheets (`*.Domain.Tests`) | 159 | no |
-| Each host over HTTP, the gateway, the store and the migrator (`IntegrationTests.*`) | 155 | yes |
-| The web: signing in, dates and times, the calendar, offers, the month of hours (`Web.Tests`) | 69 | no |
+| Rules of Sales, Delivery and Timesheets (`*.Domain.Tests`) | 178 | no |
+| Each host over HTTP, the gateway, the store and the migrator (`IntegrationTests.*`) | 161 | yes |
+| The web: signing in, dates and times, the calendar, offers, the month of hours (`Web.Tests`) | 70 | no |
 | Both hosts with a broker between them (`IntegrationTests.Flow`) | 4 | yes |
 
 ```bash
@@ -279,9 +281,9 @@ dotnet test src/tests/SoftHouse.IntegrationTests.Flow
 ## Status
 
 A portfolio project: the flow above works from end to end. The web covers opportunities from the first lead to won or
-lost, with offers and follow-ups, projects with their team and budget, hours and their approval. The only login is the
-demo token, which is off in production. Not built yet: contact people of a client, cancelling a planned project,
-milestones.
+lost, with offers, follow-ups and the contact people of the clients, projects with their team and budget, hours and
+their approval. The only login is the demo token, which is off in production. Not built yet: registering a client in the
+web, cancelling a planned project, milestones.
 
 ## License
 
