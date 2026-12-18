@@ -1,0 +1,113 @@
+@page "/people"
+@attribute [Authorize(Roles = "OrganizationAdmin")]
+@inherits ApiComponent
+@inject OperationsClient Operations
+<PageTitle>People · SoftHouse</PageTitle>
+<PageHeader Section="Organization" Title="People" Description="Who works here and what they may do. Open a person to change them.">
+    <Actions>
+        <button type="button" class="button button--primary" @onclick="() => _adding = true"><Icon Name="plus" />Add a person</button>
+    </Actions>
+</PageHeader>
+<SearchField Label="Name or e-mail" Value="@Search" />
+<ErrorList Messages="Errors" />
+<Table Busy="_people is null" Empty="@Nobody">
+    <Head>
+        <th>Person</th>
+        <th>E-mail</th>
+        <th>Roles</th>
+        <th>Account</th>
+        <th><span class="sr-only">Password</span></th>
+    </Head>
+    <ChildContent>
+        @foreach (var person in Found)
+        {
+            <tr @key="person.Id">
+                <td><button type="button" class="row-open" aria-label="Change @person.DisplayName" @onclick="() => _changing = person">@person.DisplayName</button></td>
+                <td>@person.Email</td>
+                <td>@string.Join(", ", (person.Roles ?? []).Select(Format.Words))</td>
+                <td><StatusChip Value="person.Account" /></td>
+                @* "relative": above the button that covers the row, so it does not open the person. *@
+                <td class="text-right">
+                    @if (person.Account is AccountState.Ready or AccountState.External)
+                    {
+                        <button type="button" class="button button--ghost button--sm relative" aria-label="New password for @person.DisplayName" @onclick="() => _password = person"><Icon Name="key-round" />New password</button>
+                    }
+                </td>
+            </tr>
+        }
+    </ChildContent>
+</Table>
+@if (_adding || _changing is not null)
+{
+    <PersonDialog Person="_changing" IsSelf="_changing is not null && _changing.Id == _self?.Id" OnClose="ClosedAsync" />
+}
+@if (_password is not null)
+{
+    <TemporaryPasswordDialog Person="_password" OnClose="() => _password = null" />
+}
+
+@code {
+    /// <summary>An account is usually ready within a second. After these tries it is left to the next visit.</summary>
+    private const int Tries = 15;
+
+    private static readonly TimeSpan Pause = TimeSpan.FromSeconds(1);
+
+    private IReadOnlyList<PersonDetails>? _people;
+    private Person? _self;
+    private bool _adding;
+    private PersonDetails? _changing;
+    private PersonDetails? _password;
+    private int _run;
+
+    [CascadingParameter]
+    private Task<AuthenticationState> Authentication { get; set; } = null!;
+
+    [SupplyParameterFromQuery]
+    private string? Search { get; set; }
+
+    private IReadOnlyList<PersonDetails> Found => [.. (_people ?? []).Where(Matches)];
+
+    private string? Nobody =>
+        _people is null ? (Errors.Count > 0 ? "Not available." : "Loading…")
+        : Found.Count > 0 ? null
+        : Search is null ? "Nobody yet."
+        : "Nobody matches.";
+
+    protected override async Task OnInitializedAsync()
+    {
+        _self = Person.From((await Authentication).User);
+        await ReadAsync();
+    }
+
+    private bool Matches(PersonDetails person) =>
+        string.IsNullOrWhiteSpace(Search)
+        || person.DisplayName?.Contains(Search.Trim(), StringComparison.OrdinalIgnoreCase) == true
+        || person.Email?.Contains(Search.Trim(), StringComparison.OrdinalIgnoreCase) == true;
+
+    /// <summary>Reads again while an account is being opened or changed, unless a newer reading has started.</summary>
+    private async Task ReadAsync()
+    {
+        var run = ++_run;
+        for (var i = 0; i < Tries; i++)
+        {
+            var read = await CallAsync(async ct =>
+            {
+                if (i > 0)
+                    await Task.Delay(Pause, ct);
+                var people = await Operations.Api.Delivery.People.Details.GetAsync(cancellationToken: ct);
+                if (run == _run)
+                    _people = people ?? [];
+            });
+            if (!read || run != _run || _people?.Any(person => person.Account == AccountState.Pending) != true)
+                return;
+            StateHasChanged();
+        }
+    }
+
+    private Task ClosedAsync()
+    {
+        _adding = false;
+        _changing = null;
+        return ReadAsync();
+    }
+}

@@ -1,7 +1,6 @@
 using SoftHouse.Hosting.Auth;
 using SoftHouse.Hosting.Errors;
 using SoftHouse.People.Application.Port;
-using SoftHouse.People.Documents;
 using SoftHouse.SharedKernel.Exceptions;
 using SoftHouse.SharedKernel.Security;
 
@@ -25,23 +24,6 @@ internal static class MapGet
         CancellationToken ct
     ) =>
         await people.GetAsync(personId, caller.OrganizationId, ct) is { } person
-            ? TypedResults.Ok(
-                new PersonDetails(
-                    person.Id,
-                    person.DisplayName,
-                    person.Email,
-                    person.Roles,
-                    person.Account
-                )
-            )
+            ? TypedResults.Ok(PersonDetails.Of(person))
             : throw new NotFoundException("Person", personId);
-
-    // ReSharper disable NotAccessedPositionalProperty.Local - read by the JSON serializer
-    private sealed record PersonDetails(
-        Guid Id,
-        string DisplayName,
-        string Email,
-        IReadOnlyList<string> Roles,
-        AccountState Account
-    );
 }

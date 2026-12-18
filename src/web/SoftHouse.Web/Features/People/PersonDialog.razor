@@ -1,0 +1,120 @@
+@inherits ApiComponent
+@inject OperationsClient Operations
+<Dialog Title="@(Person is null ? "Add a person" : $"Change {Person.DisplayName}")" Description="@Description" OnClose="OnClose">
+    @if (Person?.Account == AccountState.Refused)
+    {
+        <div class="alert alert--warning mb-4" role="status">
+            <Icon Name="triangle-alert" Class="mt-0.5 size-4" />
+            <p class="text-sm">Their account was refused, most often because another account has this e-mail. Correct it and save, or save again to retry.</p>
+        </div>
+    }
+    <ErrorList Messages="Errors" />
+    <EditForm Model="_form" OnSubmit="SaveAsync" class="grid gap-4">
+        <div class="field">
+            <label class="label" for="name">First and last name</label>
+            <InputText id="name" class="input" maxlength="200" autocomplete="off" @bind-Value="_form.Name" />
+        </div>
+        <div class="field">
+            <label class="label" for="email">E-mail, to sign in with</label>
+            <InputText id="email" class="input" inputmode="email" maxlength="254" autocomplete="off" @bind-Value="_form.Email" />
+        </div>
+        <fieldset>
+            <legend class="label mb-1.5">Roles</legend>
+            <div class="grid gap-2 text-sm">
+                @foreach (var (role, allows) in Common.Person.KnownRoles)
+                {
+                    <label @key="role" class="flex cursor-pointer items-start gap-2">
+                        <input type="checkbox" class="mt-0.5 size-4 accent-ink" checked="@_form.Roles.Contains(role)" disabled="@(IsSelf && role == Common.Person.OrganizationAdmin)" @onchange="change => Toggle(role, change.Value is true)" />
+                        <span>@Format.Words(role) <span class="text-muted">· @allows</span></span>
+                    </label>
+                }
+            </div>
+        </fieldset>
+        <div class="flex justify-end gap-2">
+            <button type="button" class="button button--ghost" @onclick="OnClose">Cancel</button>
+            <button type="submit" class="button button--primary" disabled="@_saving">@(Person is null ? "Add" : "Save")</button>
+        </div>
+    </EditForm>
+</Dialog>
+
+@code {
+    private readonly Form _form = new();
+    private bool _saving;
+
+    /// <summary>Who is changed; null for a new person.</summary>
+    [Parameter, EditorRequired]
+    public PersonDetails? Person { get; set; }
+
+    /// <summary>Whether they change themselves: nobody takes the administrator's role from themselves.</summary>
+    [Parameter, EditorRequired]
+    public bool IsSelf { get; set; }
+
+    /// <summary>Saved or not: a refusal may mean that the page is out of date.</summary>
+    [Parameter, EditorRequired]
+    public EventCallback OnClose { get; set; }
+
+    private string Description =>
+        Person is null
+            ? "Their account is opened in a moment. Then give them a password from the list."
+            : "New roles count after 10 minutes at most, in the menu after signing in again.";
+
+    protected override void OnInitialized()
+    {
+        _form.Name = Person?.DisplayName;
+        _form.Email = Person?.Email;
+        _form.Roles.UnionWith(Person?.Roles ?? []);
+    }
+
+    private void Toggle(string role, bool picked)
+    {
+        if (picked)
+            _form.Roles.Add(role);
+        else
+            _form.Roles.Remove(role);
+    }
+
+    private async Task SaveAsync()
+    {
+        _saving = true;
+        try
+        {
+            var people = Operations.Api.Delivery.People;
+            var saved = await CallAsync(ct =>
+                Person?.Id is { } id
+                    ? people[id].PutAsync(
+                        new ChangePersonRequest
+                        {
+                            DisplayName = _form.Name,
+                            Email = _form.Email,
+                            Roles = [.. _form.Roles],
+                        },
+                        cancellationToken: ct
+                    )
+                    : people.PostAsync(
+                        new AddPersonRequest
+                        {
+                            DisplayName = _form.Name,
+                            Email = _form.Email,
+                            Roles = [.. _form.Roles],
+                        },
+                        cancellationToken: ct
+                    )
+            );
+            if (saved)
+                await OnClose.InvokeAsync();
+        }
+        finally
+        {
+            _saving = false;
+        }
+    }
+
+    private sealed class Form
+    {
+        public string? Name { get; set; }
+
+        public string? Email { get; set; }
+
+        public HashSet<string> Roles { get; } = [];
+    }
+}

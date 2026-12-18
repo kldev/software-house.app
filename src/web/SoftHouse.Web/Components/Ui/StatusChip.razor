@@ -1,17 +1,17 @@
 <span class="status-chip status-chip--@Tone">@Format.Words(Value)</span>
 
 @code {
-    /// <summary>A stage or a status from the API, or "NoHours" for a person without any.</summary>
+    /// <summary>A stage, a status or the state of an account from the API, or "NoHours" for a person without any.</summary>
     [Parameter, EditorRequired]
     public object? Value { get; set; }
 
     private string Tone =>
         Value?.ToString() switch
         {
-            "Won" or "Active" or "Approved" => "good",
-            "Lost" or "Rejected" => "bad",
-            "OnHold" or "Negotiation" or "Submitted" or "Correcting" or "NoHours" => "warm",
-            "Closed" or "Cancelled" => "quiet",
+            "Won" or "Active" or "Approved" or "Ready" => "good",
+            "Lost" or "Rejected" or "Refused" => "bad",
+            "OnHold" or "Negotiation" or "Submitted" or "Correcting" or "NoHours" or "Pending" => "warm",
+            "Closed" or "Cancelled" or "External" => "quiet",
             _ => "cool",
         };
 }

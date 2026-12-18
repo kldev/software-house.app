@@ -24,6 +24,7 @@ public static class Menu
         new("Delivery", "approvals", "calendar-check", "Approvals", person => person.ApprovesHours),
         new("Delivery", "hours", "clock", "Hours", person => person.SeesHours),
         new("Delivery", "budgets", "chart-column", "Budgets", person => person.SeesBudgets),
+        new("Organization", "people", "users", "People", person => person.ManagesPeople),
     ];
 
     public static IEnumerable<MenuItem> For(Person person) =>

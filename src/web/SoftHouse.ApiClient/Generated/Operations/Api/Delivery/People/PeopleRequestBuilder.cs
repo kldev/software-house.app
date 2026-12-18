@@ -3,6 +3,7 @@
 using Microsoft.Kiota.Abstractions.Extensions;
 using Microsoft.Kiota.Abstractions.Serialization;
 using Microsoft.Kiota.Abstractions;
+using SoftHouse.ApiClient.Operations.Api.Delivery.People.Details;
 using SoftHouse.ApiClient.Operations.Api.Delivery.People.Item;
 using SoftHouse.ApiClient.Operations.Models;
 using System.Collections.Generic;
@@ -18,6 +19,11 @@ namespace SoftHouse.ApiClient.Operations.Api.Delivery.People
     [global::System.CodeDom.Compiler.GeneratedCode("Kiota", "1.0.0")]
     public partial class PeopleRequestBuilder : BaseRequestBuilder
     {
+        /// <summary>The details property</summary>
+        public global::SoftHouse.ApiClient.Operations.Api.Delivery.People.Details.DetailsRequestBuilder Details
+        {
+            get => new global::SoftHouse.ApiClient.Operations.Api.Delivery.People.Details.DetailsRequestBuilder(PathParameters, RequestAdapter);
+        }
         /// <summary>Gets an item from the SoftHouse.ApiClient.Operations.api.delivery.people.item collection</summary>
         /// <param name="position">Unique identifier of the item</param>
         /// <returns>A <see cref="global::SoftHouse.ApiClient.Operations.Api.Delivery.People.Item.WithPersonItemRequestBuilder"/></returns>

@@ -8,4 +8,7 @@ public interface IPeopleQueries
 {
     /// <summary>Null when they are not in this organization.</summary>
     Task<Person?> GetAsync(Guid personId, OrganizationId organizationId, CancellationToken ct);
+
+    /// <summary>Everybody in this organization, by name.</summary>
+    Task<IReadOnlyList<Person>> ListAsync(OrganizationId organizationId, CancellationToken ct);
 }

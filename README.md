@@ -53,7 +53,7 @@ salesperson is told to call the client. Two event-sourced services, one message 
 - **Lists made for many clients.** Nothing loads all of them: a client is picked from the 25 newest or found by typing a
   part of the name or the tax ID. Trigram indexes of PostgreSQL keep a search at a few milliseconds, measured with
   20,000 clients and 40,000 opportunities.
-- **518 tests**, 215 of them against real PostgreSQL, RabbitMQ, Keycloak and Redis containers or a running host.
+- **522 tests**, 216 of them against real PostgreSQL, RabbitMQ, Keycloak and Redis containers or a running host.
 
 ## Screenshots
 
@@ -73,6 +73,8 @@ Taken from the running system with the demo data below; nothing on them is a moc
 | **Budgets**: sold and approved hours, and what they are worth. | **Today**: open deals by stage and how much of each budget is used. |
 | <img src="docs/screens/15-funnel.png" alt="The sales funnel" /> | <img src="docs/screens/16-hours.png" alt="Hours of every person in a month" /> |
 | **The funnel**: how far opportunities get and where they are lost. For sales managers. | **Hours**: what everybody booked in a month, how much of it is approved, and who booked nothing. For project managers. |
+| <img src="docs/screens/22-people.png" alt="The people of an organization and their accounts" /> | <img src="docs/screens/23-add-person.png" alt="Adding a person with their roles" /> |
+| An administrator sees who works here and whose account is ready | A new person gets an account in Keycloak by itself |
 
 Signing in, on Keycloak's page in the look of the web:
 
@@ -315,9 +317,9 @@ The demo Keycloak stays out: a deployment names its own identity provider
 | Tests | Number | Need Docker |
 |---|---|---|
 | Rules of Sales, People, Delivery and Timesheets (`*.Domain.Tests`) | 207 | no |
-| Each host over HTTP, the gateway, the store and the migrator (`IntegrationTests.*`) | 189 | yes |
-| Signing in with the real Keycloak and Redis: accounts, renewing tokens, signing out (`IntegrationTests.Login`) | 16 | yes |
-| The web: signing in, dates and times, the calendar, offers, the month of hours, suggestions and filters (`Web.Tests`) | 96 | no |
+| Each host over HTTP, the gateway, the store and the migrator (`IntegrationTests.*`) | 190 | yes |
+| Signing in with the real Keycloak and Redis: accounts, renewing tokens, signing out (`IntegrationTests.Login`) | 17 | yes |
+| The web: signing in, dates and times, the calendar, offers, the month of hours, suggestions and filters (`Web.Tests`) | 98 | no |
 | Both hosts with a broker between them (`IntegrationTests.Flow`) | 10 | yes |
 
 ```bash

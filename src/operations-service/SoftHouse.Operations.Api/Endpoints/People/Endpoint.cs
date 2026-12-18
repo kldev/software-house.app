@@ -9,6 +9,7 @@ internal static class Endpoint
         var group = endpoints.MapGroup(ApiEndpoints.People).WithTags("People");
 
         MapList.Map(group);
+        MapListDetails.Map(group);
         MapGet.Map(group);
         MapAdd.Map(group);
         MapChange.Map(group);

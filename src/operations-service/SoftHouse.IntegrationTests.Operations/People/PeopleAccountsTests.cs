@@ -157,6 +157,31 @@ public sealed class PeopleAccountsTests(TestInfrastructure infrastructure)
     }
 
     [Fact]
+    public async Task The_list_has_everybody_of_the_organization_by_name()
+    {
+        await using var host = await HostAsync("accounts_list", new FakeAccounts());
+        using var owner = host.CreateClientFor(await AdministratorAsync(host));
+        using var stranger = host.CreateClientFor(await AdministratorAsync(host));
+        using var manager = host.CreateClientFor(TestUser.With(Roles.ProjectManager));
+        await AddAsync(owner, "cid Example", "cid@example.com");
+        await AddAsync(owner, "Bob Example", "bob@example.com", Roles.ProjectManager);
+        await AddAsync(stranger, "Ann Example", "ann@example.com");
+
+        var people = await owner.GetFromJsonAsync<JsonElement[]>($"{People}/details");
+
+        Assert.Equal(
+            ["bob@example.com", "cid@example.com"],
+            people!.Select(person => person.GetProperty("email").GetString())
+        );
+        Assert.Equal(Roles.ProjectManager, people![0].GetProperty("roles")[0].GetString());
+        Assert.True(people[0].TryGetProperty("account", out _));
+        Assert.Equal(
+            HttpStatusCode.Forbidden,
+            (await manager.GetAsync($"{People}/details")).StatusCode
+        );
+    }
+
+    [Fact]
     public async Task An_administrator_keeps_their_own_role()
     {
         await using var host = await HostAsync("accounts_own_role", new FakeAccounts());

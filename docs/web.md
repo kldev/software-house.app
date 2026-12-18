@@ -142,7 +142,7 @@ The rules are not repeated in the web. A form sends what was typed, and the API 
 
 | Folder | What is in it |
 |---|---|
-| `Features/` | the pages and dialogs, by area: clients, opportunities, projects, timesheets, approvals |
+| `Features/` | the pages and dialogs, by area: clients, opportunities, projects, timesheets, approvals, people |
 | `Components/Ui/` | what all pages are made of: tables, dialogs, fields, chips |
 | `Components/Layout/` | the frame, the menu and the person's button |
 | `Api/` | the clients and the errors |

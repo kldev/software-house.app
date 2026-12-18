@@ -31,7 +31,7 @@ person signs you in.
 | `dev` | Dev Builder | Demo Software House | Developer | booking hours |
 | `tess` | Tess Tester | Demo Software House | Developer | booking hours |
 | `oli` | Oli Outsider | Other Software House | Sales, SalesManager, ProjectManager | that another organization sees nothing of the first |
-| `ada` | Ada Admin | Demo Software House | OrganizationAdmin | [adding people](#add-a-person), so far only through the API |
+| `ada` | Ada Admin | Demo Software House | OrganizationAdmin | [adding people](#add-a-person) and giving roles |
 
 The password is `DemoUserPassword` in `infrastructure/.env`, copied from
 [`.env-sample`](../infrastructure/.env-sample) with `infrastructure/start.sh --init-env`. Both ways of running read it
@@ -345,7 +345,13 @@ quotes or backslashes.
 
 ### Add a person
 
-As `ada`, with `token` from the recipe above. The same four endpoints are in the API docs under People.
+Sign in as `ada` and open **People** in the menu:
+
+1. **Add a person**: name, e-mail and roles. Their account is `Pending` and turns `Ready` in a moment.
+2. **New password** next to them. It is shown once; give it to the person.
+3. They sign in with the e-mail and choose their own password.
+
+The same from the command line, with `token` from the recipe above:
 
 ```bash
 people=http://localhost:5113/api/delivery/people

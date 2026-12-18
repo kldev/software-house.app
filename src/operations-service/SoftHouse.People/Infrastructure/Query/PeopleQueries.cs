@@ -16,4 +16,17 @@ internal sealed class PeopleQueries(IQuerySession session) : IPeopleQueries
         && person.OrganizationId == organizationId.Value
             ? person
             : null;
+
+    public async Task<IReadOnlyList<Person>> ListAsync(
+        OrganizationId organizationId,
+        CancellationToken ct
+    )
+    {
+        var people = await session
+            .Query<Person>()
+            .Where(person => person.OrganizationId == organizationId.Value)
+            .ToListAsync(ct);
+        // Here and not in the query: the order does not depend on the collation of the database.
+        return [.. people.OrderBy(person => person.DisplayName, StringComparer.OrdinalIgnoreCase)];
+    }
 }
