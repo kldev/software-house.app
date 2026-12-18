@@ -1,5 +1,7 @@
 using SoftHouse.Sales.Application;
+using SoftHouse.Sales.Application.AddClientContact;
 using SoftHouse.Sales.Application.OpenOpportunity;
+using SoftHouse.Sales.Application.Port;
 using SoftHouse.Sales.Application.RegisterClient;
 using SoftHouse.Sales.Domain;
 using SoftHouse.Sales.Domain.ValueObjects;
@@ -36,19 +38,49 @@ public sealed class SalesSeeder(IMessageBus bus, IUserSnapshotRepository users)
         var opportunities = 0;
         var sales = new List<DemoSale>();
 
-        Guid bookshop;
+        DemoClient bookshop;
         try
         {
-            bookshop = await ClientAsync(sam, "Harbor Lane Books", "0000000001", Industry.Retail);
+            bookshop = await ClientAsync(
+                sam,
+                "Harbor Lane Books",
+                "0000000001",
+                Industry.Retail,
+                new DemoContact("Nora Finch", "nora.finch@example.com", "+1 202 555 0101")
+            );
         }
         catch (ConflictException)
         {
             throw new ConflictException(AlreadySeededMessage);
         }
-        var clinic = await ClientAsync(sky, "Blue Fern Clinic", "0000000002", Industry.Healthcare);
-        var freight = await ClientAsync(sam, "Cobalt Freight", "0000000003", Industry.Logistics);
-        var school = await ClientAsync(sky, "Juniper Learning", "0000000004", Industry.Education);
-        var bakery = await ClientAsync(sam, "Maple Street Bakery", null, Industry.Retail);
+        var clinic = await ClientAsync(
+            sky,
+            "Blue Fern Clinic",
+            "0000000002",
+            Industry.Healthcare,
+            new DemoContact("Theo Marsh", "theo.marsh@example.com", null)
+        );
+        var freight = await ClientAsync(
+            sam,
+            "Cobalt Freight",
+            "0000000003",
+            Industry.Logistics,
+            new DemoContact("Iris Vance", "iris.vance@example.com", "+1 202 555 0103")
+        );
+        var school = await ClientAsync(
+            sky,
+            "Juniper Learning",
+            "0000000004",
+            Industry.Education,
+            new DemoContact("Omar Wells", "omar.wells@example.com", null)
+        );
+        var bakery = await ClientAsync(
+            sam,
+            "Maple Street Bakery",
+            null,
+            Industry.Retail,
+            new DemoContact("Lena Frost", null, "+1 202 555 0105")
+        );
 
         // Delivered: a fixed price.
         var booking = await OpenAsync(
@@ -243,11 +275,12 @@ public sealed class SalesSeeder(IMessageBus bus, IUserSnapshotRepository users)
             return SalesActor.From(user.ToRef(), user.Roles);
         }
 
-        async Task<Guid> ClientAsync(
+        async Task<DemoClient> ClientAsync(
             SalesActor seller,
             string name,
             string? taxId,
-            Industry industry
+            Industry industry,
+            DemoContact person
         )
         {
             using (SeedClock.At(_now.AddDays(-210)))
@@ -256,15 +289,25 @@ public sealed class SalesSeeder(IMessageBus bus, IUserSnapshotRepository users)
                     new RegisterClient(organizationId.Value, name, taxId, industry, seller.User),
                     ct
                 );
+                var contact = await bus.InvokeAsync<ContactPerson>(
+                    new AddClientContact(
+                        registered.ClientId,
+                        organizationId.Value,
+                        person.Name,
+                        person.Email,
+                        person.Phone
+                    ),
+                    ct
+                );
                 clients++;
-                return registered.ClientId;
+                return new DemoClient(registered.ClientId, contact.Id);
             }
         }
 
         async Task<DemoDeal> OpenAsync(
             SalesActor seller,
             int daysAgo,
-            Guid clientId,
+            DemoClient client,
             string title,
             ServiceKind serviceKind,
             decimal estimatedValue,
@@ -277,12 +320,13 @@ public sealed class SalesSeeder(IMessageBus bus, IUserSnapshotRepository users)
                     new OpenOpportunity(
                         organizationId.Value,
                         title,
-                        clientId,
+                        client.Id,
                         serviceKind,
                         estimatedValue,
                         currency,
                         null,
-                        seller
+                        seller,
+                        client.ContactId
                     ),
                     ct
                 );
@@ -294,6 +338,11 @@ public sealed class SalesSeeder(IMessageBus bus, IUserSnapshotRepository users)
 
     private static OfferLineInput Work(WorkType type, decimal hours, decimal? hourlyRate = null) =>
         new(type, hours, hourlyRate);
+
+    /// <summary>A client and the person everybody there is told to talk to.</summary>
+    private sealed record DemoClient(Guid Id, Guid ContactId);
+
+    private sealed record DemoContact(string Name, string? Email, string? Phone);
 }
 
 /// <summary>What Sales added. The projects follow a moment later in Operations.</summary>
