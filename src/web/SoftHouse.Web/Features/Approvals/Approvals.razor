@@ -19,7 +19,7 @@
                 <td>@context.Person?.DisplayName</td>
                 <td>@(context.Month is { } month ? Format.Month(month.ToDay()) : "")</td>
                 <td class="day">@(context.SubmittedAt is { } sent ? Format.Time(Clock.ToLocal(sent)) : "")</td>
-                <td><a class="font-medium hover:underline" href="@($"approvals/{context.TimesheetId}/{part.Project?.Id}")">@part.Project?.Name</a> <span class="text-muted">· @part.Project?.ClientName</span></td>
+                <td><a class="row-open" href="@($"approvals/{context.TimesheetId}/{part.Project?.Id}")">@part.Project?.Name</a> <span class="text-muted">· @part.Project?.ClientName</span></td>
                 <td class="num">@Format.Number(part.Hours)</td>
             </tr>
         }

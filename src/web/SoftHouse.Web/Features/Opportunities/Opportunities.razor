@@ -25,7 +25,7 @@
     </Head>
     <Row>
         <tr @key="context.Id">
-            <td><a class="font-medium hover:underline" href="@($"opportunities/{context.Id}")">@(context.Title ?? "Untitled")</a></td>
+            <td><a class="row-open" href="@($"opportunities/{context.Id}")">@(context.Title ?? "Untitled")</a></td>
             <td>@context.Client?.Name</td>
             <td><StatusChip Value="context.Stage" /></td>
             <td>@context.Salesperson?.DisplayName</td>

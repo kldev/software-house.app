@@ -132,14 +132,50 @@ button:focus-visible,
     & td {
       @apply border-t border-border px-3 py-2.5;
     }
-    & td.pl-10 {
-      padding-left: 2.5rem;
+    /* Every other row, not counting the details opened under one: the stripes stay where they were. */
+    & tbody tr:nth-child(even of :not(.data-table__detail)) {
+      background: color-mix(in oklab, var(--surface-secondary) 40%, var(--surface));
+    }
+    & tbody tr:has(.row-open):hover {
+      background: color-mix(in oklch, var(--signal) 16%, var(--surface));
+    }
+    & tbody tr:has(.row-open) {
+      position: relative;
+    }
+    & .data-table__detail {
+      @apply text-muted;
+
+      & td:first-child {
+        padding-left: 2.5rem;
+      }
+    }
+    & tfoot :is(th, td) {
+      @apply border-t-2 border-accent/60 bg-surface-secondary font-medium;
     }
     & .num {
       @apply text-right whitespace-nowrap;
     }
     & td:is(.num, .day) {
       @apply font-mono text-xs whitespace-nowrap;
+    }
+  }
+
+  /* The link or button of a row that takes a click anywhere in it. A real link still opens in a new tab. */
+  .row-open {
+    @apply cursor-pointer text-left font-medium;
+
+    &::after {
+      position: absolute;
+      inset: 0;
+      content: "";
+    }
+    &:focus-visible {
+      outline: none;
+
+      &::after {
+        outline: 2px solid var(--focus);
+        outline-offset: -2px;
+      }
     }
   }
 

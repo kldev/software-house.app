@@ -19,7 +19,7 @@
         }
         <tr @key="context.Id">
             <td>
-                <button type="button" class="flex cursor-pointer items-center gap-2 text-left font-medium" aria-expanded="@(open ? "true" : "false")" @onclick="() => _open = open ? null : context.Id">
+                <button type="button" class="row-open flex items-center gap-2" aria-expanded="@(open ? "true" : "false")" @onclick="() => _open = open ? null : context.Id">
                     <Icon Name="@(open ? "chevron-down" : "chevron-right")" />
                     <span>@context.Name <span class="font-normal text-muted">· @context.ClientName</span></span>
                 </button>
@@ -34,10 +34,10 @@
         {
             @foreach (var line in context.Lines ?? [])
             {
-                <tr @key="(context.Id, line.WorkType)" class="text-muted">
-                    <td class="pl-10" colspan="2">@Format.Words(line.WorkType)</td>
+                <tr @key="(context.Id, line.WorkType)" class="data-table__detail">
+                    <td colspan="2">@Format.Words(line.WorkType)</td>
                     <td class="num">@Format.Number(line.UsedHours) / @Format.Number(line.BudgetHours)</td>
-                    <td colspan="3" class="font-mono text-xs">@(line.HourlyRate is null ? "" : $"{Format.Money(line.HourlyRate, context.Currency)} an hour")</td>
+                    <td colspan="3" class="day">@(line.HourlyRate is null ? "" : $"{Format.Money(line.HourlyRate, context.Currency)} an hour")</td>
                 </tr>
             }
         }
