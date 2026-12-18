@@ -1,0 +1,31 @@
+<Project Sdk="Microsoft.NET.Sdk.Worker">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\SoftHouse.Hosting\SoftHouse.Hosting.csproj" />
+    <ProjectReference Include="..\..\sales-service\SoftHouse.Sales\SoftHouse.Sales.csproj" />
+    <ProjectReference Include="..\..\operations-service\SoftHouse.Delivery\SoftHouse.Delivery.csproj" />
+    <ProjectReference Include="..\..\operations-service\SoftHouse.Timesheets\SoftHouse.Timesheets.csproj" />
+  </ItemGroup>
+
+  <!--
+    The hosts' store descriptions, compiled in from their source: one file per host, so a module a host adds to its
+    store is migrated too, without referencing the web projects (their settings and launch files would come along).
+  -->
+  <ItemGroup>
+    <Compile
+      Include="..\..\sales-service\SoftHouse.Sales.Api\Infrastructure\SalesStore.cs"
+      Link="Stores\SalesStore.cs"
+    />
+    <Compile
+      Include="..\..\operations-service\SoftHouse.Operations.Api\Infrastructure\OperationsStore.cs"
+      Link="Stores\OperationsStore.cs"
+    />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Update="appsettings*.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

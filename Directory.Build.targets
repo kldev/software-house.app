@@ -5,7 +5,7 @@
     build with Roslyn (WolverineFx.RuntimeCompilation) that writes the handler code to Internal/Generated. Then the
     static build restores without Roslyn and compiles that code in, so the host loads it by name.
 
-    Call it through the host project with its restore - `dotnet publish src/SoftHouse.Sales.Api -p:WolverineStaticCode=true` -
+    Call it through the host project with its restore - `dotnet publish src/sales-service/SoftHouse.Sales.Api -p:WolverineStaticCode=true` -
     never with no-restore and never through the solution (a solution restore skips this target).
 
     The codegen run opens no connection: the settings below only satisfy the configuration checks.

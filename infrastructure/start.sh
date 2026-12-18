@@ -8,7 +8,7 @@ set -euo pipefail
 # ================================ SETTINGS ================================
 TITLE="softhouse - local stack"
 DEFAULT_LOG_SERVICE="postgres"        # --logs without a service name
-ASPIRE_APPHOST="../src/SoftHouse.AppHost/SoftHouse.AppHost.csproj"
+ASPIRE_APPHOST="../src/platform/SoftHouse.AppHost/SoftHouse.AppHost.csproj"
 ASPIRE_VOLUME="softhouse-aspire-postgres"   # the name in AppHost.cs
 
 print_endpoints() {
@@ -18,7 +18,7 @@ print_endpoints() {
     echo "  RabbitMQ UI: http://127.0.0.1:${RabbitMqManagementPort:-15682}   (user: ${RabbitMqUser:-softhouse})"
     echo ""
     echo "Databases are migrated on up (sales-migrator, operations-migrator); again: ./start.sh --migrate [target]"
-    echo "Hosts run with dotnet run for now, e.g.: dotnet run --project ../src/SoftHouse.Sales.Api"
+    echo "Hosts run with dotnet run for now, e.g.: dotnet run --project ../src/sales-service/SoftHouse.Sales.Api"
 }
 # ==========================================================================
 

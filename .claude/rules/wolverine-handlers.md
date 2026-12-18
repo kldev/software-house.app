@@ -81,7 +81,7 @@ A handler that is not public fails the build (`WOLV0001`); do not suppress it.
 ## Check after adding or changing a handler or its dependencies
 
 ```bash
-dotnet run --project src/SoftHouse.Sales.Api -- codegen preview        # or SoftHouse.Operations.Api
+dotnet run --project src/sales-service/SoftHouse.Sales.Api -- codegen preview        # or SoftHouse.Operations.Api
 ```
 
 It must exit with 0 **and** print a class for the new handler. A missing class means Wolverine did not find it. It opens

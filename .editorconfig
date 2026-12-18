@@ -399,25 +399,25 @@ resharper_collection_never_updated_global_highlighting = none
 resharper_unused_member_global_highlighting = none
 
 # Read by the JSON serializer.
-[src/SoftHouse.Gateway/Auth/TokenEndpoint.cs]
+[src/gateway/SoftHouse.Gateway/Auth/TokenEndpoint.cs]
 resharper_not_accessed_positional_property_global_highlighting = none
 
-[src/SoftHouse.Hosting/Errors/BadRequestDetails.cs]
+[src/platform/SoftHouse.Hosting/Errors/BadRequestDetails.cs]
 resharper_unused_auto_property_accessor_global_highlighting = none
 
-[tests/SoftHouse.IntegrationTests.Sales/OpenApi/ApiDocsSetupTests.cs]
+[src/sales-service/SoftHouse.IntegrationTests.Sales/OpenApi/ApiDocsSetupTests.cs]
 resharper_unused_member_local_highlighting = none
 resharper_not_accessed_positional_property_local_highlighting = none
 
 # Wolverine finds handlers by convention: a public class ending in Handler with a public Handle. Only generated code
 # calls them, so "never used" is always wrong here. The glob is the convention: one handler, one *Handler.cs file.
-[src/**/*Handler.cs]
+[*Handler.cs]
 resharper_unused_type_global_highlighting = none
 resharper_unused_member_global_highlighting = none
 
 # State that Marten writes as JSON and reads back. With a private or missing setter the value is silently lost on the
 # way back, so "make it private / get-only" is a bug here, not a clean-up.
-[src/**/{Domain,Projections,Documents,Sagas}/**.cs]
+[**/{Domain,Projections,Documents,Sagas}/**.cs]
 resharper_member_can_be_private_global_highlighting = none
 resharper_property_can_be_made_init_only_global_highlighting = none
 resharper_property_can_be_made_init_only_local_highlighting = none
@@ -425,9 +425,9 @@ resharper_auto_property_can_be_made_get_only_global_highlighting = none
 resharper_unused_auto_property_accessor_global_highlighting = none
 
 # Commands, events and messages: read by Wolverine, Marten and the JSON serializer.
-[src/SoftHouse.{Sales,Delivery,Timesheets}{,.Contracts}/**.cs]
+[src/*-service/SoftHouse.{Sales,Delivery,Timesheets}{,.Contracts}/**.cs]
 resharper_not_accessed_positional_property_global_highlighting = none
 
 # Request records of the endpoints: created by the JSON deserializer.
-[src/SoftHouse.*.Api/Endpoints/**.cs]
+[src/*-service/SoftHouse.*.Api/Endpoints/**.cs]
 resharper_class_never_instantiated_local_highlighting = none

@@ -13,7 +13,7 @@ on .NET 11, Marten, Wolverine, PostgreSQL and RabbitMQ.
 
 ### Before every commit, in this order
 
-1. `dotnet csharpier format src tests`
+1. `dotnet csharpier format .`
 2. `dotnet build SoftHouse.slnx` - no warnings.
 3. `scripts/inspect-code.sh --no-build` - the JetBrains inspection (`jb`). **No commit without it.** Fix everything
    under "To fix" and look through "Not used yet" for code that really is dead. If `jb` is missing or fails, say so;
@@ -35,6 +35,21 @@ Read `.claude/rules/wolverine-handlers.md` before writing a handler, an aggregat
   `docker build -f Dockerfile.db-migrator .`
 - Change in a host's `Program.cs`, the gateway or the AppHost: start it for real with `aspire run` and call it through
   the gateway. Stop what you started.
+
+## Where things are
+
+Two levels only: a folder in `src/`, and the projects right in it. A service has its tests next to its code.
+
+| Folder in `src/` | What is in it |
+|---|---|
+| `sales-service/` | `Sales.Api`, the Sales module, its contracts, seed and tests |
+| `operations-service/` | `Operations.Api`, the Delivery and Timesheets modules, their contracts, seed and tests |
+| `gateway/` | the YARP gateway and its tests |
+| `shared-kernel/` | `SharedKernel`: what every module may use |
+| `platform/` | what hosts are built on or started with: `Hosting`, `Observability`, `DbMigrator`, `AppHost`, `Seed` |
+| `tests/` | only tests of several services together, and what all integration tests share |
+
+A new service is a new `<name>-service/` folder in `src/`.
 
 ## Run
 

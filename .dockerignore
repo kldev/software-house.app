@@ -23,5 +23,6 @@
 *.user
 
 # Not part of any image
-tests/
+src/tests/
+**/*Tests*/
 infrastructure/

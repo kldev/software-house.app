@@ -30,7 +30,7 @@ $ErrorActionPreference = 'Stop'
 # ================================ SETTINGS ================================
 $Title = 'softhouse - local stack'
 $DefaultLogService = 'postgres'
-$AspireAppHost = '../src/SoftHouse.AppHost/SoftHouse.AppHost.csproj'
+$AspireAppHost = '../src/platform/SoftHouse.AppHost/SoftHouse.AppHost.csproj'
 $AspireVolume = 'softhouse-aspire-postgres'   # the name in AppHost.cs
 
 function Show-Endpoints {
@@ -44,7 +44,7 @@ function Show-Endpoints {
     Write-Host "  RabbitMQ UI: http://127.0.0.1:$ui   (user: $($envFile['RabbitMqUser'] ?? 'softhouse'))"
     Write-Host ''
     Write-Host 'Databases are migrated on up (sales-migrator, operations-migrator); again: ./start.ps1 -Migrate [target]'
-    Write-Host 'Hosts run with dotnet run for now, e.g.: dotnet run --project ../src/SoftHouse.Sales.Api'
+    Write-Host 'Hosts run with dotnet run for now, e.g.: dotnet run --project ../src/sales-service/SoftHouse.Sales.Api'
 }
 # ==========================================================================
 
