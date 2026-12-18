@@ -16,7 +16,7 @@ public sealed record Person(Guid Id, string Name, IReadOnlyList<string> Roles)
 
     public bool BooksHours => Roles.Contains(Developer) || ApprovesHours;
 
-    private bool ApprovesHours => Roles.Contains(ProjectManager);
+    public bool ApprovesHours => Roles.Contains(ProjectManager);
 
     public bool SeesBudgets => Roles.Contains(ProjectManager) || Roles.Contains(SalesManager);
 

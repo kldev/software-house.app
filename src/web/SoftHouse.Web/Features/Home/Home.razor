@@ -21,6 +21,10 @@
     {
         <div class="mt-5 flex flex-wrap gap-2">
             <a class="button bg-signal text-ink" href="month"><Icon Name="table" />Open my month</a>
+            @if (_person.ApprovesHours)
+            {
+                <a class="button border border-white/20 bg-transparent text-white" href="approvals"><Icon Name="calendar-check" />Approvals</a>
+            }
         </div>
     }
 </section>

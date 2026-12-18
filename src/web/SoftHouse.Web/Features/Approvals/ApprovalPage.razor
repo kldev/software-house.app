@@ -1,0 +1,111 @@
+@page "/approvals/{TimesheetId:guid}/{ProjectId:guid}"
+@attribute [Authorize(Roles = "ProjectManager")]
+@inherits ApiComponent
+@inject OperationsClient Operations
+<PageTitle>Approval · SoftHouse</PageTitle>
+@if (_part is null)
+{
+    <PageHeader Section="Approval" Title="@(Errors.Count > 0 ? "Not waiting" : "Loading…")" Description="@(Errors.Count > 0 ? "The month may have been sent back already." : null)" />
+    <ErrorList Messages="Errors" />
+    <a class="button button--secondary" href="approvals">All approvals</a>
+}
+else
+{
+    <PageHeader Section="Approval" Title="@Title" Description="@Project">
+        <Actions>
+            @if (_sentBack)
+            {
+                <StatusChip Value="TimesheetStatus.Rejected" />
+            }
+            else if (_part.Approval?.ApprovedBy is not null)
+            {
+                <StatusChip Value="TimesheetStatus.Approved" />
+            }
+            else
+            {
+                <button type="button" class="button button--secondary" disabled="@_saving" @onclick="() => _rejecting = true"><Icon Name="undo-2" />Send back</button>
+                <button type="button" class="button button--primary" disabled="@_saving" @onclick="ApproveAsync"><Icon Name="check" />Approve @Format.Number(_part.Approval?.Hours) hours</button>
+            }
+        </Actions>
+    </PageHeader>
+    <ErrorList Messages="Errors" />
+    @if (Errors.Count > 0)
+    {
+        <button type="button" class="button button--secondary mb-4" @onclick="() => CallAsync(ReadAsync)">Read it again</button>
+    }
+    <div class="overflow-x-auto rounded-lg border border-border bg-surface">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Day</th>
+                    <th>Work</th>
+                    <th>What was done</th>
+                    <th class="text-right">Hours</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var entry in (_part.Entries ?? []).OrderBy(entry => entry.Day.GetValueOrDefault().ToDay()))
+                {
+                    <tr @key="entry.Id">
+                        <td class="font-mono text-xs whitespace-nowrap">@(entry.Day is { } day ? Format.Day(day.ToDay()) : "")</td>
+                        <td class="whitespace-nowrap">@Format.Words(entry.WorkType)</td>
+                        <td class="break-words">@entry.Description</td>
+                        <td class="text-right font-mono text-xs">@Format.Number(entry.Hours)</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+    <a class="button button--secondary mt-4" href="approvals">All approvals</a>
+    @if (_rejecting)
+    {
+        <RejectDialog Part="_part" OnClose="() => _rejecting = false" OnRejected="Rejected" />
+    }
+}
+
+@code {
+    private ProjectMonth? _part;
+    private bool _rejecting;
+    private bool _sentBack;
+    private bool _saving;
+
+    [Parameter]
+    public Guid TimesheetId { get; set; }
+
+    [Parameter]
+    public Guid ProjectId { get; set; }
+
+    private string Title => $"{_part?.Person?.DisplayName}, {Format.Month((_part?.Month).GetValueOrDefault().ToDay())}";
+
+    private string Project => $"{_part?.Approval?.Project?.Name} · {_part?.Approval?.Project?.ClientName}";
+
+    protected override Task OnInitializedAsync() => CallAsync(ReadAsync);
+
+    private async Task ReadAsync(CancellationToken ct) =>
+        _part = await Operations.Api.Timesheets.ToApprove[TimesheetId].Projects[ProjectId].GetAsync(cancellationToken: ct);
+
+    private async Task ApproveAsync()
+    {
+        _saving = true;
+        try
+        {
+            await CallAsync(async ct =>
+            {
+                // The submission on the screen: hours corrected since then are refused, not approved unseen.
+                await Operations.Api.Timesheets.ToApprove[TimesheetId].Projects[ProjectId].Approve.PostAsync(new ApproveProjectHoursRequest { Submission = _part?.Submission }, cancellationToken: ct);
+                await ReadAsync(ct);
+            });
+        }
+        finally
+        {
+            _saving = false;
+        }
+    }
+
+    // Not read again: what was sent back is the person's draft, and no longer ours to see.
+    private void Rejected()
+    {
+        _rejecting = false;
+        _sentBack = true;
+    }
+}

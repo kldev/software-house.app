@@ -1,0 +1,35 @@
+@page "/approvals"
+@attribute [Authorize(Roles = "ProjectManager")]
+@inject AppClock Clock
+@inject OperationsClient Operations
+<PageTitle>Approvals · SoftHouse</PageTitle>
+<PageHeader Section="Delivery" Title="Approvals" Description="Hours on your projects waiting for you, the longest waiting first. What you decided a moment ago may still be here." />
+<SliceTable TRow="TimesheetToApprove" Load="LoadAsync" Empty="Nothing is waiting for you.">
+    <Head>
+        <th>Person</th>
+        <th>Month</th>
+        <th>Sent</th>
+        <th>Project</th>
+        <th class="text-right">Hours</th>
+    </Head>
+    <Row>
+        @foreach (var part in context.Projects ?? [])
+        {
+            <tr @key="(context.TimesheetId, part.Project?.Id)">
+                <td>@context.Person?.DisplayName</td>
+                <td>@(context.Month is { } month ? Format.Month(month.ToDay()) : "")</td>
+                <td class="font-mono text-xs">@(context.SubmittedAt is { } sent ? Format.Time(Clock.ToLocal(sent)) : "")</td>
+                <td><a class="font-medium hover:underline" href="@($"approvals/{context.TimesheetId}/{part.Project?.Id}")">@part.Project?.Name</a> <span class="text-muted">· @part.Project?.ClientName</span></td>
+                <td class="text-right font-mono text-xs">@Format.Number(part.Hours)</td>
+            </tr>
+        }
+    </Row>
+</SliceTable>
+
+@code {
+    private async Task<Slice<TimesheetToApprove>> LoadAsync(int page, CancellationToken ct)
+    {
+        var slice = await Operations.Api.Timesheets.ToApprove.GetAsync(request => request.QueryParameters.Page = page, ct);
+        return Slice<TimesheetToApprove>.Of(slice?.Content, slice?.HasMore);
+    }
+}
