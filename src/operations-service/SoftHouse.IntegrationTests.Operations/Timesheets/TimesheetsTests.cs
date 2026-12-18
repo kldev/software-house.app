@@ -1,7 +1,10 @@
 using System.Net;
+using System.Text.Json;
+using SoftHouse.IntegrationTests.Shared;
 using SoftHouse.IntegrationTests.Shared.Auth;
 using SoftHouse.IntegrationTests.Shared.Hosts;
 using SoftHouse.SharedKernel.Security;
+using SoftHouse.SharedKernel.Tenant;
 using SoftHouse.Timesheets.Application;
 
 namespace SoftHouse.IntegrationTests.Operations.Timesheets;
@@ -58,6 +61,55 @@ public sealed class TimesheetsTests(OperationsHostFixture fixture) : TimesheetsT
 
         Assert.Equal(HttpStatusCode.BadRequest, refused.StatusCode);
         Assert.Equal([TimeEntryRules.NotOnTeamMessage], await ErrorsAsync(refused));
+    }
+
+    [Fact]
+    public async Task A_month_lists_the_projects_it_can_be_booked_on()
+    {
+        using var manager = Host.CreateClientFor(DemoUsers.Pat);
+        using var client = Host.CreateClientFor(DemoUsers.Dev);
+        using var stranger = Host.CreateClientFor(
+            DemoUsers.Dev with
+            {
+                OrganizationId = OrganizationId.New(),
+            }
+        );
+        var project = await StartProjectAsync();
+        var closed = await StartProjectAsync();
+        await Eventually.AssertAsync(async () =>
+        {
+            var ids = (await BookableAsync(client, 1)).Select(ProjectId).ToList();
+            Assert.Contains(project, ids);
+            Assert.Contains(closed, ids);
+        });
+
+        var left = await manager.PostAsJsonAsync(
+            $"/api/delivery/projects/{project}/team/{DemoUsers.Dev.Id}/remove",
+            new { from = "2026-02-10" }
+        );
+        left.EnsureSuccessStatusCode();
+        (
+            await manager.PostAsync($"/api/delivery/projects/{closed}/close", null)
+        ).EnsureSuccessStatusCode();
+
+        // At once: only who was ever on a team comes from a projection.
+        var february = await BookableAsync(client, 2);
+        var period = Assert.Single(
+            Assert
+                .Single(february, p => ProjectId(p) == project)
+                .GetProperty("periods")
+                .EnumerateArray()
+        );
+        Assert.Equal("2026-01-01", period.GetProperty("from").GetString());
+        Assert.Equal("2026-02-09", period.GetProperty("to").GetString());
+        Assert.Equal(
+            "Development",
+            Assert.Single(period.GetProperty("workTypes").EnumerateArray()).GetString()
+        );
+        Assert.DoesNotContain(closed, february.Select(ProjectId));
+        Assert.DoesNotContain(project, (await BookableAsync(client, 3)).Select(ProjectId));
+        Assert.Empty(await BookableAsync(stranger, 1));
+        Assert.Empty(await BookableAsync(manager, 1));
     }
 
     [Fact]
@@ -127,4 +179,17 @@ public sealed class TimesheetsTests(OperationsHostFixture fixture) : TimesheetsT
             (await MonthAsync(client, 6)).GetProperty("totalHours").GetDecimal()
         );
     }
+
+    private static async Task<IReadOnlyList<JsonElement>> BookableAsync(
+        HttpClient client,
+        int month
+    ) =>
+        [
+            .. (
+                await client.GetFromJsonAsync<JsonElement>($"{Path}/2026/{month}/projects")
+            ).EnumerateArray(),
+        ];
+
+    private static Guid ProjectId(JsonElement bookable) =>
+        bookable.GetProperty("project").GetProperty("id").GetGuid();
 }

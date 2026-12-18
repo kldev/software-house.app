@@ -41,6 +41,10 @@ public static class TimeEntryRules
     public static string DayTotalMessage(decimal total) =>
         FormattableString.Invariant($"That day would have {total} hours; it has only 24.");
 
+    /// <summary>Started and not closed. On hold too: work done before the break can still be booked.</summary>
+    public static bool IsInProgress(ProjectSnapshot project) =>
+        project.Status is ProjectSnapshotStatus.Active or ProjectSnapshotStatus.OnHold;
+
     /// <summary>
     /// The entry under <paramref name="entryId"/>, new or existing, when it may be booked. Without a
     /// <paramref name="timesheet"/> the person has no hours in that month yet.
@@ -76,10 +80,7 @@ public static class TimeEntryRules
 
         var project = await projects.GetProjectAsync(projectId, organizationId, ct)
             ?? throw new NotFoundException("Project", projectId);
-        errors.Require(
-            project.Status is ProjectSnapshotStatus.Active or ProjectSnapshotStatus.OnHold,
-            ProjectStatusMessage
-        );
+        errors.Require(IsInProgress(project), ProjectStatusMessage);
         var membership = project.Members.FirstOrDefault(member =>
             member.UserId == personId
             && member.From <= day

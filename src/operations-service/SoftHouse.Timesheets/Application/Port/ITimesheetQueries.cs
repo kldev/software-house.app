@@ -1,3 +1,4 @@
+using SoftHouse.SharedKernel;
 using SoftHouse.SharedKernel.Exceptions;
 using SoftHouse.SharedKernel.Paging;
 using SoftHouse.SharedKernel.Snapshots;
@@ -14,6 +15,18 @@ public interface ITimesheetQueries
     Task<TimesheetDetails> GetAsync(
         OrganizationId organizationId,
         UserRef person,
+        DateOnly month,
+        CancellationToken ct
+    );
+
+    /// <summary>
+    /// Where the person may book hours in this month, by name: projects in progress with them on the team for at least
+    /// one of its days. Somebody who joined a moment ago may not find the project here yet.
+    /// </summary>
+    /// <remarks><paramref name="month"/> is the first day of the month.</remarks>
+    Task<IReadOnlyList<BookableProject>> ListBookableAsync(
+        OrganizationId organizationId,
+        Guid personId,
         DateOnly month,
         CancellationToken ct
     );
@@ -43,6 +56,13 @@ public interface ITimesheetQueries
         CancellationToken ct
     );
 }
+
+/// <param name="Periods">When the person is on the team; somebody who came back has more than one.</param>
+public sealed record BookableProject(ProjectRef Project, IReadOnlyList<BookablePeriod> Periods);
+
+/// <param name="WorkTypes">What the person may book in this time.</param>
+/// <param name="To">The last day, included; null while it is open.</param>
+public sealed record BookablePeriod(IReadOnlyList<WorkType> WorkTypes, DateOnly From, DateOnly? To);
 
 /// <param name="Projects">Only those the asking manager runs and has not decided about.</param>
 public sealed record TimesheetToApprove(

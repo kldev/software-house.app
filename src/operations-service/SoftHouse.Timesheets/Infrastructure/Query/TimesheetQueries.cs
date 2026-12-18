@@ -25,6 +25,41 @@ internal sealed class TimesheetQueries(IQuerySession session, IProjectSnapshotRe
             ?? TimesheetDetails.Empty(id, organizationId.Value, person, month);
     }
 
+    public async Task<IReadOnlyList<BookableProject>> ListBookableAsync(
+        OrganizationId organizationId,
+        Guid personId,
+        DateOnly month,
+        CancellationToken ct
+    )
+    {
+        var lastDay = month.AddMonths(1).AddDays(-1);
+        return
+        [
+            .. (await projects.GetProjectsOfMemberAsync(personId, organizationId, ct))
+                .Where(TimeEntryRules.IsInProgress)
+                .Select(project => new BookableProject(
+                    project.ToRef(),
+                    [
+                        .. project
+                            .Members.Where(member =>
+                                member.UserId == personId
+                                && member.From <= lastDay
+                                && (member.To is null || month <= member.To)
+                            )
+                            .OrderBy(member => member.From)
+                            .Select(member => new BookablePeriod(
+                                member.WorkTypes,
+                                member.From,
+                                member.To
+                            )),
+                    ]
+                ))
+                .Where(project => project.Periods.Count > 0)
+                .OrderBy(project => project.Project.Name, StringComparer.OrdinalIgnoreCase)
+                .ThenBy(project => project.Project.Id),
+        ];
+    }
+
     public async Task<Slice<TimesheetToApprove>> ListToApproveAsync(
         OrganizationId organizationId,
         Guid managerId,

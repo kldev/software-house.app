@@ -26,6 +26,16 @@ public interface IProjectSnapshotRepository
         OrganizationId organizationId,
         CancellationToken ct
     );
+
+    /// <summary>
+    /// Every project this person is or was on the team of, also a closed one, each as of its last event. Somebody who
+    /// joined a moment ago may not find the project here yet.
+    /// </summary>
+    Task<IReadOnlyList<ProjectSnapshot>> GetProjectsOfMemberAsync(
+        Guid userId,
+        OrganizationId organizationId,
+        CancellationToken ct
+    );
 }
 
 /// <summary>

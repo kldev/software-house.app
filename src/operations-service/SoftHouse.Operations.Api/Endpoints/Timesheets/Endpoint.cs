@@ -25,6 +25,7 @@ internal static class Endpoint
             );
 
         MapGetMonth.Map(group);
+        MapListBookable.Map(group);
         MapLogTime.Map(group);
         MapChangeEntry.Map(group);
         MapRemoveEntry.Map(group);

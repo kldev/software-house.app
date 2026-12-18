@@ -33,6 +33,12 @@ internal static class ProjectsConfiguration
                 index => index.Name = "idx_project_manager"
             );
 
+        options.Projections.Snapshot<ProjectMembers>(SnapshotLifecycle.Async);
+        options
+            .Schema.For<ProjectMembers>()
+            .DatabaseSchemaName(DeliveryModule.Schema)
+            .Index(p => p.OrganizationId);
+
         options.Add(new ProjectBudgetProjection(), ProjectionLifecycle.Async);
     }
 }
