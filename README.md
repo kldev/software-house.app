@@ -15,6 +15,12 @@ salesperson is told to call the client. Two event-sourced services, one message 
 ![Aspire 17](https://img.shields.io/badge/Aspire-17-512BD4)
 ![License: MIT](https://img.shields.io/badge/License-MIT-green)
 
+<br />
+
+<img src="docs/screens/06-project.png" width="90%" alt="The page of a project: its status, team and budget by kind of work" />
+
+<sub>A running project with its team and budget - real screens with the demo data, all of them in <a href="docs/screens/"><code>docs/screens/</code></a>.</sub>
+
 </div>
 
 ---
@@ -42,6 +48,28 @@ salesperson is told to call the client. Two event-sourced services, one message 
 - **Personal data is not an event.** The name, address and number of a contact person are a plain document, so they can
   be corrected and deleted for good. The history of an opportunity holds only an id.
 - **425 tests**, 173 of them against real PostgreSQL and RabbitMQ containers or a running host.
+
+## Screenshots
+
+Taken from the running system with the demo data below; nothing on them is a mock-up.
+
+| | |
+|---|---|
+| <img src="docs/screens/02-opportunities.png" alt="The list of opportunities" /> | <img src="docs/screens/03-opportunity.png" alt="An opportunity in negotiation" /> |
+| **Opportunities**: what may be sold, by stage. | **An opportunity**: its stage, every version of the offer, follow-ups and whom to talk to. |
+| <img src="docs/screens/04-client.png" alt="A client with its contact people" /> | <img src="docs/screens/05-projects.png" alt="The list of projects" /> |
+| **A client**: the people there can be corrected and deleted for good. | **Projects**: each won opportunity becomes one. |
+| <img src="docs/screens/07-month.png" alt="The month of a developer" /> | <img src="docs/screens/08-approval.png" alt="Hours waiting for approval" /> |
+| **My month**: projects down, days across. Closed squares are days that cannot be booked. | **Approval**: the manager approves the hours or sends them back with a reason. |
+| <img src="docs/screens/09-budgets.png" alt="The budget report" /> | <img src="docs/screens/01-today.png" alt="The start page of a sales manager" /> |
+| **Budgets**: sold and approved hours, and what they are worth. | **Today**: open deals by stage and how much of each budget is used. |
+
+The same pages on a phone:
+
+| | | |
+|---|---|---|
+| <img src="docs/screens/10-phone-today.png" width="260" alt="The start page on a phone" /> | <img src="docs/screens/11-phone-project.png" width="260" alt="A project on hold on a phone" /> | <img src="docs/screens/12-phone-month.png" width="260" alt="The month of hours on a phone" /> |
+| **Today** | **A project on hold**, with the reason | **My month**: the project stays in sight while the days scroll |
 
 ## Architecture
 
@@ -280,6 +308,7 @@ dotnet test src/tests/SoftHouse.IntegrationTests.Flow
 | [`src/shared-kernel/`](src/shared-kernel) | what every module may use |
 | [`src/platform/`](src/platform) | host setup, observability, the migrator and the Aspire AppHost |
 | [`src/tests/`](src/tests) | tests of several services together |
+| [`docs/screens/`](docs/screens) | the screenshots |
 | [`CLAUDE.md`](CLAUDE.md) | working rules of the repository, also for AI agents |
 | [`wolverine-handlers.md`](.claude/rules/wolverine-handlers.md) | how a handler is written, and the traps of Wolverine and Marten |
 
