@@ -47,7 +47,7 @@ salesperson is told to call the client. Two event-sourced services, one message 
   `aspire publish` turns the same code into a Docker Compose file with health checks and a starting order.
 - **Personal data is not an event.** The name, address and number of a contact person are a plain document, so they can
   be corrected and deleted for good. The history of an opportunity holds only an id.
-- **433 tests**, 176 of them against real PostgreSQL and RabbitMQ containers or a running host.
+- **441 tests**, 177 of them against real PostgreSQL and RabbitMQ containers or a running host.
 
 ## Screenshots
 
@@ -208,8 +208,13 @@ stateDiagram-v2
     Submitted --> Approved : every project's manager approved
     Submitted --> Rejected : a manager rejected - with a reason
     Rejected --> Submitted : correct and submit again
+    Approved --> Correcting : correct - with a reason
+    Correcting --> Submitted : submit again
     Approved --> [*]
 ```
+
+A correction leaves the approved hours in the budgets until every manager approves the month again; then only the
+difference is booked, also a negative one. A manager whose project has lost all its hours approves that too.
 
 ## Run it
 
@@ -272,9 +277,9 @@ sign-in is off there, and the web has no other yet.
 
 | Tests | Number | Need Docker |
 |---|---|---|
-| Rules of Sales, Delivery and Timesheets (`*.Domain.Tests`) | 187 | no |
-| Each host over HTTP, the gateway, the store and the migrator (`IntegrationTests.*`) | 166 | yes |
-| The web: signing in, dates and times, the calendar, offers, the month of hours (`Web.Tests`) | 70 | no |
+| Rules of Sales, Delivery and Timesheets (`*.Domain.Tests`) | 192 | no |
+| Each host over HTTP, the gateway, the store and the migrator (`IntegrationTests.*`) | 167 | yes |
+| The web: signing in, dates and times, the calendar, offers, the month of hours (`Web.Tests`) | 72 | no |
 | Both hosts with a broker between them (`IntegrationTests.Flow`) | 10 | yes |
 
 ```bash
