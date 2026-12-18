@@ -208,6 +208,23 @@ button:focus-visible,
     @apply grid grid-cols-[1fr_1fr_auto] gap-2 sm:grid-cols-[minmax(0,1fr)_6.5rem_7.5rem_auto];
   }
 
+  /* The open stages of a deal, in order. */
+  .funnel {
+    @apply grid w-full grid-cols-2 overflow-hidden rounded-md border border-border sm:flex sm:w-auto;
+  }
+  .funnel__step {
+    @apply cursor-pointer border-border px-4 py-1.5 text-sm text-muted not-first:sm:border-l hover:text-foreground disabled:cursor-default;
+
+    &[aria-current="step"] {
+      @apply font-medium;
+      background: var(--signal);
+      color: var(--ink);
+    }
+    &:hover:not(:disabled) {
+      @apply bg-surface-secondary;
+    }
+  }
+
   .field {
     @apply flex min-w-0 flex-col gap-1.5;
   }

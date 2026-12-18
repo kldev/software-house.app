@@ -1,0 +1,80 @@
+@inherits ApiComponent
+@inject SalesClient Sales
+@* Where an open deal is, and where it can go: any open stage at once, the two final ones after a question. *@
+<section class="mb-5 rounded-lg border border-border bg-surface p-3" aria-label="Stage">
+    <ErrorList Messages="Errors" />
+    <div class="flex flex-wrap items-center gap-3">
+        <div class="funnel" role="group" aria-label="Move to a stage">
+            @foreach (var stage in OpenStages)
+            {
+                <button @key="stage" type="button" class="funnel__step" aria-current="@(stage == Deal.Stage ? "step" : null)" disabled="@(_moving || stage == Deal.Stage)" @onclick="() => MoveAsync(stage)">@Format.Words(stage)</button>
+            }
+        </div>
+        <div class="ml-auto flex flex-wrap items-center gap-2">
+            @if (Deal.AcceptedOfferVersion is null)
+            {
+                <span class="text-xs text-muted">Winning needs an accepted offer</span>
+            }
+            <button type="button" class="button button--ghost button--sm" @onclick="() => _losing = true">Lost</button>
+            <button type="button" class="button button--primary button--sm" disabled="@(Deal.AcceptedOfferVersion is null)" @onclick="() => _winning = true"><Icon Name="handshake" />Won</button>
+        </div>
+    </div>
+</section>
+@if (_losing)
+{
+    <LoseDialog OpportunityId="Id" OnClose="ClosedAsync" />
+}
+@if (_winning)
+{
+    <ConfirmDialog Title="Close as won" Description="This is final. Delivery gets a planned project with the hours and the price of the accepted offer." Confirm="Close as won"
+                   Call="ct => Sales.Api.Sales.Opportunities[Id].Win.PostAsync(cancellationToken: ct)" OnClose="ClosedAsync" />
+}
+
+@code {
+    private static readonly OpportunityStage[] OpenStages =
+    [
+        OpportunityStage.Lead,
+        OpportunityStage.Qualified,
+        OpportunityStage.Proposal,
+        OpportunityStage.Negotiation,
+    ];
+
+    private bool _moving;
+    private bool _losing;
+    private bool _winning;
+
+    [Parameter, EditorRequired]
+    public OpportunityDetails Deal { get; set; } = null!;
+
+    /// <summary>The deal may be different now, also after a refusal.</summary>
+    [Parameter, EditorRequired]
+    public EventCallback OnChanged { get; set; }
+
+    private Guid Id => Deal.Id.GetValueOrDefault();
+
+    private async Task MoveAsync(OpportunityStage stage)
+    {
+        _moving = true;
+        try
+        {
+            await CallAsync(ct =>
+                Sales.Api.Sales.Opportunities[Id].Stage.PostAsync(
+                    new ChangeStageRequest { From = Deal.Stage, To = stage },
+                    cancellationToken: ct
+                )
+            );
+            await OnChanged.InvokeAsync();
+        }
+        finally
+        {
+            _moving = false;
+        }
+    }
+
+    private Task ClosedAsync()
+    {
+        _losing = false;
+        _winning = false;
+        return OnChanged.InvokeAsync();
+    }
+}
