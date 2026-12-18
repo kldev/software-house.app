@@ -2,7 +2,6 @@ using SoftHouse.Sales.Domain;
 using SoftHouse.Sales.Domain.ValueObjects;
 using SoftHouse.Sales.Events;
 using SoftHouse.SharedKernel.Exceptions;
-using SoftHouse.SharedKernel.Tenant;
 using SoftHouse.SharedKernel.Time;
 using Wolverine.Marten;
 
@@ -23,20 +22,19 @@ public static class DraftOfferHandler
         IClock clock
     )
     {
-        var found = OrganizationAccess.Found(
+        var found = SalesAccess.OpportunityToChange(
             opportunity,
-            OrganizationId.From(command.OrganizationId),
-            "Opportunity",
-            command.OpportunityId
+            command.OpportunityId,
+            command.OrganizationId,
+            command.Actor
         );
-        SalesAccess.RequireMayChange(found, command.Actor);
         var terms = OfferTerms.Create(
             command.PricingModel,
             command.Lines,
             command.FixedAmount,
             command.Currency
         );
-        if (found.AcceptedOfferVersion is not null)
+        if (found.AcceptedOffer is not null)
             throw new BusinessRuleException(AlreadyAcceptedMessage);
         if (found.LatestOfferVersion != command.PreviousVersion.GetValueOrDefault())
             throw new ConflictException(NewerVersionMessage(found.LatestOfferVersion));

@@ -22,7 +22,9 @@ public sealed record OpportunityDetails(
     DateOnly? PlannedStart,
     DateTimeOffset OpenedAt,
     int? AcceptedOfferVersion,
-    IReadOnlyList<OfferVersion> Offers
+    IReadOnlyList<OfferVersion> Offers,
+    DateTimeOffset? ClosedAt,
+    string? LostReason
 )
 {
     public static OpportunityDetails Create(OpportunityOpened @event) =>
@@ -39,7 +41,9 @@ public sealed record OpportunityDetails(
             @event.PlannedStart,
             @event.OccurredAt,
             null,
-            []
+            [],
+            null,
+            null
         );
 
     public OpportunityDetails Apply(OpportunityStageChanged @event) =>
@@ -71,6 +75,21 @@ public sealed record OpportunityDetails(
         this with
         {
             AcceptedOfferVersion = @event.Version,
+        };
+
+    public OpportunityDetails Apply(OpportunityClosedAsWon @event) =>
+        this with
+        {
+            Stage = OpportunityStage.Won,
+            ClosedAt = @event.OccurredAt,
+        };
+
+    public OpportunityDetails Apply(OpportunityClosedAsLost @event) =>
+        this with
+        {
+            Stage = OpportunityStage.Lost,
+            ClosedAt = @event.OccurredAt,
+            LostReason = @event.Reason,
         };
 }
 

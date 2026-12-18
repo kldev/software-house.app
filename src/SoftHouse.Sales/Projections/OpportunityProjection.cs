@@ -40,4 +40,16 @@ public sealed record OpportunityProjection(
         {
             Stage = @event.To,
         };
+
+    public OpportunityProjection Apply(OpportunityClosedAsWon _) =>
+        this with
+        {
+            Stage = OpportunityStage.Won,
+        };
+
+    public OpportunityProjection Apply(OpportunityClosedAsLost _) =>
+        this with
+        {
+            Stage = OpportunityStage.Lost,
+        };
 }

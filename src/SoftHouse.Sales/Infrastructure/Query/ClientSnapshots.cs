@@ -13,7 +13,7 @@ namespace SoftHouse.Sales.Infrastructure.Query;
 /// </summary>
 public sealed class ClientSnapshots(IDocumentSession session) : IClientSnapshots
 {
-    public async Task<ClientRef?> GetClientAsync(
+    public async Task<ClientSnapshot?> GetClientAsync(
         Guid clientId,
         OrganizationId organizationId,
         CancellationToken ct
@@ -21,7 +21,7 @@ public sealed class ClientSnapshots(IDocumentSession session) : IClientSnapshots
     {
         var client = await session.Events.AggregateStreamAsync<Client>(clientId, token: ct);
         return client is not null && client.OrganizationId == organizationId
-            ? new ClientRef(client.Id, client.Name.Value)
+            ? new ClientSnapshot(client.Id, client.Name.Value, client.TaxId?.Value)
             : null;
     }
 }

@@ -5,7 +5,7 @@ namespace SoftHouse.Sales.Domain;
 
 /// <summary>
 /// A possible sale to a client, led by one salesperson. Rebuilt from its stream, never stored as a document. It holds
-/// only what the rules ask about; what people read is in the projection.
+/// only what the handlers need; what people read is in the projections.
 /// </summary>
 public sealed class Opportunity : IOrganizationDomain
 {
@@ -15,27 +15,35 @@ public sealed class Opportunity : IOrganizationDomain
 
     public OrganizationId OrganizationId { get; private set; }
 
-    public Guid SalespersonId { get; private set; }
+    /// <summary>What it was opened with; none of it changes later.</summary>
+    public OpportunityOpened Opening { get; private set; } = null!;
 
     public OpportunityStage Stage { get; private set; }
 
-    /// <summary>0 while there is no offer.</summary>
-    public int LatestOfferVersion { get; private set; }
+    public OfferDrafted? LatestOffer { get; private set; }
 
-    public int? AcceptedOfferVersion { get; private set; }
+    public OfferDrafted? AcceptedOffer { get; private set; }
+
+    /// <summary>0 while there is no offer.</summary>
+    public int LatestOfferVersion => LatestOffer?.Version ?? 0;
 
     public static Opportunity Create(OpportunityOpened @event) =>
         new()
         {
             Id = @event.OpportunityId,
             OrganizationId = OrganizationId.From(@event.OrganizationId),
-            SalespersonId = @event.Salesperson.Id,
+            Opening = @event,
             Stage = OpportunityStage.Lead,
         };
 
     public void Apply(OpportunityStageChanged @event) => Stage = @event.To;
 
-    public void Apply(OfferDrafted @event) => LatestOfferVersion = @event.Version;
+    public void Apply(OfferDrafted @event) => LatestOffer = @event;
 
-    public void Apply(OfferAccepted @event) => AcceptedOfferVersion = @event.Version;
+    /// <summary>Only the latest version can be accepted.</summary>
+    public void Apply(OfferAccepted _) => AcceptedOffer = LatestOffer;
+
+    public void Apply(OpportunityClosedAsWon _) => Stage = OpportunityStage.Won;
+
+    public void Apply(OpportunityClosedAsLost _) => Stage = OpportunityStage.Lost;
 }

@@ -19,7 +19,7 @@ public sealed class OpenOpportunityHandlerTests
         new DateTimeOffset(2026, 3, 2, 9, 30, 0, TimeSpan.Zero)
     );
 
-    private static readonly ClientRef Acme = new(Guid.NewGuid(), "Acme");
+    private static readonly ClientSnapshot Acme = new(Guid.NewGuid(), "Acme", "0000000000");
 
     private static readonly OpenOpportunity Valid = new(
         Guid.NewGuid(),
@@ -54,7 +54,7 @@ public sealed class OpenOpportunityHandlerTests
                 opened.OpportunityId,
                 Valid.OrganizationId,
                 "Online shop",
-                Acme,
+                Acme.ToRef(),
                 Valid.Actor.User,
                 ServiceKind.WebApplication,
                 44_400m,

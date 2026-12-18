@@ -14,5 +14,7 @@ internal static class Endpoint
         MapChangeStage.Map(group);
         MapDraftOffer.Map(group);
         MapAcceptOffer.Map(group);
+        MapWin.Map(group);
+        MapLose.Map(group);
     }
 }

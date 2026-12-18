@@ -1,4 +1,6 @@
+using System.Text.Json;
 using Npgsql;
+using RabbitMQ.Client;
 using Testcontainers.PostgreSql;
 using Testcontainers.RabbitMq;
 
@@ -43,4 +45,25 @@ public sealed class TestInfrastructure : IAsyncLifetime
             Database = name,
         }.ConnectionString;
     }
+
+    /// <summary>Takes everything waiting in a queue that no host listens to: what was really sent, as it was sent.</summary>
+    public async Task<IReadOnlyList<SentMessage>> TakeMessagesAsync(string queue)
+    {
+        var factory = new ConnectionFactory { Uri = new Uri(_rabbitMq.GetConnectionString()) };
+        await using var connection = await factory.CreateConnectionAsync();
+        await using var channel = await connection.CreateChannelAsync();
+
+        var messages = new List<SentMessage>();
+        while (await channel.BasicGetAsync(queue, autoAck: true) is { } message)
+            messages.Add(
+                new SentMessage(
+                    message.BasicProperties.Type,
+                    JsonSerializer.Deserialize<JsonElement>(message.Body.Span)
+                )
+            );
+        return messages;
+    }
 }
+
+/// <param name="Name">The message type as it travels.</param>
+public sealed record SentMessage(string? Name, JsonElement Body);

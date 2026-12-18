@@ -119,6 +119,18 @@ public sealed class ChangeOpportunityStageHandlerTests
         );
     }
 
+    [Theory]
+    [InlineData(OpportunityStage.Won)]
+    [InlineData(OpportunityStage.Lost)]
+    public void Closing_is_not_a_stage_change(OpportunityStage closed)
+    {
+        var thrown = Assert.Throws<ValidationException>(() =>
+            Handle(ToQualified with { To = closed })
+        );
+
+        Assert.Equal([ChangeOpportunityStageHandler.ToMessage], thrown.Errors);
+    }
+
     [Fact]
     public void Missing_and_unknown_stages_are_reported_at_once()
     {

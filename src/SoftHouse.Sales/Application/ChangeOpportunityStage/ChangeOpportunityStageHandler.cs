@@ -1,7 +1,6 @@
 using SoftHouse.Sales.Domain;
 using SoftHouse.Sales.Events;
 using SoftHouse.SharedKernel.Exceptions;
-using SoftHouse.SharedKernel.Tenant;
 using SoftHouse.SharedKernel.Time;
 using SoftHouse.SharedKernel.Validation;
 using Wolverine.Marten;
@@ -10,8 +9,10 @@ namespace SoftHouse.Sales.Application.ChangeOpportunityStage;
 
 public static class ChangeOpportunityStageHandler
 {
-    public const string FromMessage = "From must be one of the known stages.";
-    public const string ToMessage = "To must be one of the known stages.";
+    public const string FromMessage =
+        "From must be an open stage: Lead, Qualified, Proposal or Negotiation.";
+    public const string ToMessage =
+        "To must be an open stage: Lead, Qualified, Proposal or Negotiation.";
     public const string SameStageMessage = "From and To are the same stage.";
 
     public static string MovedMessage(OpportunityStage stage) =>
@@ -28,13 +29,12 @@ public static class ChangeOpportunityStageHandler
         IClock clock
     )
     {
-        var found = OrganizationAccess.Found(
+        var found = SalesAccess.OpportunityToChange(
             opportunity,
-            OrganizationId.From(command.OrganizationId),
-            "Opportunity",
-            command.OpportunityId
+            command.OpportunityId,
+            command.OrganizationId,
+            command.Actor
         );
-        SalesAccess.RequireMayChange(found, command.Actor);
         var (from, to) = CheckValues(command);
         if (found.Stage != from)
             throw new ConflictException(MovedMessage(found.Stage));
@@ -58,8 +58,8 @@ public static class ChangeOpportunityStageHandler
         var from = command.From.GetValueOrDefault();
         var to = command.To.GetValueOrDefault();
         var errors = new Errors();
-        errors.Require(Enum.IsDefined(from), FromMessage);
-        errors.Require(Enum.IsDefined(to), ToMessage);
+        errors.Require(from.IsOpen(), FromMessage);
+        errors.Require(to.IsOpen(), ToMessage);
         errors.ThrowIfAny();
         errors.Require(from != to, SameStageMessage);
         errors.ThrowIfAny();

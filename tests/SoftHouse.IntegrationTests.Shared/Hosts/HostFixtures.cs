@@ -4,7 +4,8 @@ namespace SoftHouse.IntegrationTests.Shared.Hosts;
 public abstract class HostFixture<THost> : IAsyncLifetime
     where THost : IDisposable, IAsyncDisposable
 {
-    private readonly TestInfrastructure _infrastructure = new();
+    /// <summary>The broker and the server behind the host, for a test that looks past its API.</summary>
+    public TestInfrastructure Infrastructure { get; } = new();
 
     public THost Host { get; private set; } = default!;
 
@@ -21,10 +22,10 @@ public abstract class HostFixture<THost> : IAsyncLifetime
 
     public async Task InitializeAsync()
     {
-        await _infrastructure.InitializeAsync();
+        await Infrastructure.InitializeAsync();
         Host = CreateHost(
-            await _infrastructure.CreateDatabaseAsync(Database),
-            _infrastructure,
+            await Infrastructure.CreateDatabaseAsync(Database),
+            Infrastructure,
             Environment
         );
     }
@@ -32,7 +33,7 @@ public abstract class HostFixture<THost> : IAsyncLifetime
     public async Task DisposeAsync()
     {
         await Host.DisposeAsync();
-        await _infrastructure.DisposeAsync();
+        await Infrastructure.DisposeAsync();
     }
 }
 

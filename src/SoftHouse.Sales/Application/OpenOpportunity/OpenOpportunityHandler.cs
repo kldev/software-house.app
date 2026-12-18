@@ -32,7 +32,7 @@ public static class OpenOpportunityHandler
             OpportunityId.New().Value,
             organizationId.Value,
             title.Value,
-            client,
+            client.ToRef(),
             command.Actor.User,
             serviceKind,
             value.Amount,

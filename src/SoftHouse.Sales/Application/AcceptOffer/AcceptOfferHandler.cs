@@ -1,7 +1,6 @@
 using SoftHouse.Sales.Domain;
 using SoftHouse.Sales.Events;
 using SoftHouse.SharedKernel.Exceptions;
-using SoftHouse.SharedKernel.Tenant;
 using SoftHouse.SharedKernel.Time;
 using Wolverine.Marten;
 
@@ -20,16 +19,15 @@ public static class AcceptOfferHandler
         IClock clock
     )
     {
-        var found = OrganizationAccess.Found(
+        var found = SalesAccess.OpportunityToChange(
             opportunity,
-            OrganizationId.From(command.OrganizationId),
-            "Opportunity",
-            command.OpportunityId
+            command.OpportunityId,
+            command.OrganizationId,
+            command.Actor
         );
-        SalesAccess.RequireMayChange(found, command.Actor);
         if (command.OfferVersion < 1 || command.OfferVersion > found.LatestOfferVersion)
             throw new NotFoundException($"Offer version {command.OfferVersion} was not found.");
-        if (found.AcceptedOfferVersion is not null)
+        if (found.AcceptedOffer is not null)
             throw new BusinessRuleException(AlreadyAcceptedMessage);
         if (command.OfferVersion != found.LatestOfferVersion)
             throw new BusinessRuleException(NotLatestMessage);

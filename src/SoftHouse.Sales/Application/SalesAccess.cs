@@ -12,9 +12,34 @@ public static class SalesAccess
     public const string NotYoursMessage =
         "Only the salesperson of this opportunity or a sales manager can change it.";
 
-    /// <summary>The client named in a request, as it is called now.</summary>
+    public const string ClosedMessage =
+        "The opportunity is closed; nothing about it can change any more.";
+
+    /// <summary>The first line of every handler that changes an opportunity.</summary>
+    /// <exception cref="NotFoundException">It does not exist or is another organization's.</exception>
+    /// <exception cref="ForbiddenException">It is led by somebody else and the caller is not a manager.</exception>
+    /// <exception cref="BusinessRuleException">It is already won or lost.</exception>
+    public static Opportunity OpportunityToChange(
+        Opportunity? opportunity,
+        Guid opportunityId,
+        Guid organizationId,
+        SalesActor actor
+    )
+    {
+        var found = OrganizationAccess.Found(
+            opportunity,
+            OrganizationId.From(organizationId),
+            "Opportunity",
+            opportunityId
+        );
+        if (!actor.IsManager && found.Opening.Salesperson.Id != actor.User.Id)
+            throw new ForbiddenException(NotYoursMessage);
+        return found.Stage.IsOpen() ? found : throw new BusinessRuleException(ClosedMessage);
+    }
+
+    /// <summary>The client with this id, as it is now.</summary>
     /// <exception cref="NotFoundException">There is no such client in this organization.</exception>
-    public static async Task<ClientRef> ClientAsync(
+    public static async Task<ClientSnapshot> ClientAsync(
         IClientSnapshots clients,
         Guid clientId,
         OrganizationId organizationId,
@@ -22,11 +47,4 @@ public static class SalesAccess
     ) =>
         await clients.GetClientAsync(clientId, organizationId, ct)
         ?? throw new NotFoundException("Client", clientId);
-
-    /// <exception cref="ForbiddenException">It is led by somebody else and the caller is not a manager.</exception>
-    public static void RequireMayChange(Opportunity opportunity, SalesActor actor)
-    {
-        if (!actor.IsManager && opportunity.SalespersonId != actor.User.Id)
-            throw new ForbiddenException(NotYoursMessage);
-    }
 }
