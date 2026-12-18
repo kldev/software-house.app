@@ -36,7 +36,7 @@ salesperson is told to call the client. Two event-sourced services, one message 
 - **Another organization's data does not exist.** Asking for it gives 404, not 403, which would confirm the id.
 - **One description runs development and makes production.** `aspire run` starts everything locally, and
   `aspire publish` turns the same code into a Docker Compose file with health checks and a starting order.
-- **376 tests**, 156 of them against real PostgreSQL and RabbitMQ containers or a running host.
+- **384 tests**, 156 of them against real PostgreSQL and RabbitMQ containers or a running host.
 
 ## Architecture
 
@@ -239,7 +239,7 @@ sign-in is off there, and the web has no other yet.
 |---|---|---|
 | Rules of Sales, Delivery and Timesheets (`*.Domain.Tests`) | 159 | no |
 | Each host over HTTP, the gateway, the store and the migrator (`IntegrationTests.*`) | 152 | yes |
-| The web: signing in, dates and times, the calendar, the month of hours (`Web.Tests`) | 61 | no |
+| The web: signing in, dates and times, the calendar, offers, the month of hours (`Web.Tests`) | 69 | no |
 | Both hosts with a broker between them (`IntegrationTests.Flow`) | 4 | yes |
 
 ```bash
@@ -278,9 +278,9 @@ dotnet test src/tests/SoftHouse.IntegrationTests.Flow
 
 ## Status
 
-A portfolio project: the flow above works from end to end. The web covers opportunities with
-follow-ups, hours and their approval, projects and budgets; offers and project changes are API only. The only login is the demo token,
-which is off in production. Not built yet: contact people of a client, cancelling a planned project, milestones.
+A portfolio project: the flow above works from end to end. The web covers opportunities from
+the first lead to won or lost, with offers and follow-ups, hours and their approval, the list of projects and their
+budgets; changing a project and its team is API only. The only login is the demo token, which is off in production. Not built yet: contact people of a client, cancelling a planned project, milestones.
 
 ## License
 
