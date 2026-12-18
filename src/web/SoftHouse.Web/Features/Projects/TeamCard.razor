@@ -1,27 +1,68 @@
 @inject AppClock Clock
 <Card Title="Team" Description="Who may book hours on it, on what and when.">
-    <Table Empty="@(Project.Team is { Count: > 0 } ? null : "Nobody is on the team yet.")">
-        <Head>
-            <th>Person</th>
-            <th>Work</th>
-            <th>From</th>
-            <th>To</th>
-        </Head>
-        <ChildContent>
-            @foreach (var member in (Project.Team ?? []).OrderBy(member => member.Person?.DisplayName, StringComparer.OrdinalIgnoreCase).ThenBy(member => member.From.GetValueOrDefault().ToDay()))
-            {
-                <tr @key="(member.Person?.Id, member.From.GetValueOrDefault().ToDay())" class="@(member.To is { } to && to.ToDay() < Clock.Today ? "text-muted" : "")">
-                    <td class="font-medium">@member.Person?.DisplayName</td>
-                    <td>@string.Join(", ", (member.WorkTypes ?? []).Select(workType => Format.Words(workType)))</td>
-                    <td class="day">@Format.Day(member.From.GetValueOrDefault().ToDay())</td>
-                    <td class="day">@(member.To is { } last ? Format.Day(last.ToDay()) : "open")</td>
-                </tr>
-            }
-        </ChildContent>
-    </Table>
+    <Actions>
+        @if (CanChange)
+        {
+            <button type="button" class="button button--secondary button--sm" @onclick="() => _adding = true"><Icon Name="plus" />Add a person</button>
+        }
+    </Actions>
+    <ChildContent>
+        <Table Empty="@(Project.Team is { Count: > 0 } ? null : "Nobody is on the team yet.")">
+            <Head>
+                <th>Person</th>
+                <th>Work</th>
+                <th>From</th>
+                <th>To</th>
+                @if (CanChange)
+                {
+                    <th><span class="sr-only">Change</span></th>
+                }
+            </Head>
+            <ChildContent>
+                @foreach (var member in (Project.Team ?? []).OrderBy(member => member.Person?.DisplayName, StringComparer.OrdinalIgnoreCase).ThenBy(member => member.From.GetValueOrDefault().ToDay()))
+                {
+                    <tr @key="(member.Person?.Id, member.From.GetValueOrDefault().ToDay())" class="@(member.To is { } to && to.ToDay() < Clock.Today ? "text-muted" : "")">
+                        <td class="font-medium">@member.Person?.DisplayName</td>
+                        <td>@string.Join(", ", (member.WorkTypes ?? []).Select(workType => Format.Words(workType)))</td>
+                        <td class="day">@Format.Day(member.From.GetValueOrDefault().ToDay())</td>
+                        <td class="day">@(member.To is { } last ? Format.Day(last.ToDay()) : "open")</td>
+                        @if (CanChange)
+                        {
+                            <td class="text-right"><button type="button" class="button button--ghost button--sm" @onclick="() => _removing = member">Take off</button></td>
+                        }
+                    </tr>
+                }
+            </ChildContent>
+        </Table>
+    </ChildContent>
 </Card>
+@if (_adding)
+{
+    <AddMemberDialog Project="Project" OnClose="ClosedAsync" />
+}
+@if (_removing is { } leaving)
+{
+    <RemoveMemberDialog ProjectId="Project.Id.GetValueOrDefault()" Member="leaving" OnClose="ClosedAsync" />
+}
 
 @code {
+    private bool _adding;
+    private TeamMember? _removing;
+
     [Parameter, EditorRequired]
     public ProjectDetails Project { get; set; } = null!;
+
+    [Parameter, EditorRequired]
+    public bool CanChange { get; set; }
+
+    /// <summary>The project may be different now, also after a refusal.</summary>
+    [Parameter, EditorRequired]
+    public EventCallback OnChanged { get; set; }
+
+    private Task ClosedAsync()
+    {
+        _adding = false;
+        _removing = null;
+        return OnChanged.InvokeAsync();
+    }
 }

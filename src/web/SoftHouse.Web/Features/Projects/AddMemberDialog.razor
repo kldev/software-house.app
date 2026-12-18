@@ -1,0 +1,115 @@
+@inherits ApiComponent
+@inject AppClock Clock
+@inject OperationsClient Operations
+<Dialog Title="Add a person to the team" Description="They can book hours of these kinds on these days." OnClose="OnClose">
+    <ErrorList Messages="Errors" />
+    <EditForm Model="_form" OnSubmit="SaveAsync" class="grid gap-4 sm:grid-cols-2">
+        <div class="field sm:col-span-2">
+            <label class="label" for="person">Person</label>
+            <InputSelect id="person" class="input" @bind-Value="_form.UserId">
+                <option value="">Choose</option>
+                @foreach (var person in _people)
+                {
+                    <option value="@person.Id">@person.DisplayName</option>
+                }
+            </InputSelect>
+        </div>
+        <fieldset class="sm:col-span-2">
+            <legend class="label mb-1.5">Work the project has a budget for</legend>
+            <div class="flex flex-wrap gap-x-5 gap-y-2 text-sm">
+                @foreach (var workType in BudgetedWork)
+                {
+                    <label @key="workType" class="flex cursor-pointer items-center gap-2">
+                        <input type="checkbox" class="size-4 accent-ink" checked="@_form.WorkTypes.Contains(workType)" @onchange="change => Toggle(workType, change.Value is true)" />
+                        @Format.Words(workType)
+                    </label>
+                }
+            </div>
+        </fieldset>
+        <div class="field">
+            <label class="label" for="from">First day</label>
+            <DateField id="from" @bind-Value="_form.From" />
+        </div>
+        <div class="field">
+            <label class="label" for="to">Last day</label>
+            <DateField id="to" Placeholder="Open" Min="_form.From" @bind-Value="_form.To" />
+        </div>
+        <div class="flex justify-end gap-2 sm:col-span-2">
+            <button type="button" class="button button--ghost" @onclick="OnClose">Cancel</button>
+            <button type="submit" class="button button--primary" disabled="@_saving">Add</button>
+        </div>
+    </EditForm>
+</Dialog>
+
+@code {
+    private readonly Form _form = new();
+    private IReadOnlyList<OrganizationMember> _people = [];
+    private bool _saving;
+
+    [Parameter, EditorRequired]
+    public ProjectDetails Project { get; set; } = null!;
+
+    /// <summary>Saved or not: a refusal may mean that the page is out of date.</summary>
+    [Parameter, EditorRequired]
+    public EventCallback OnClose { get; set; }
+
+    private IEnumerable<WorkType> BudgetedWork => (Project.Budget ?? []).Select(line => line.WorkType.GetValueOrDefault());
+
+    protected override Task OnInitializedAsync()
+    {
+        _form.From = Clock.Today;
+        if (BudgetedWork.ToList() is [var only])
+            _form.WorkTypes.Add(only);
+        return CallAsync(async ct =>
+        {
+            var people = await Operations.Api.Delivery.People.GetAsync(cancellationToken: ct) ?? [];
+            // The API would take anybody, but a salesperson has nowhere to book the hours.
+            _people = [.. people.Where(person => Person.Of(person).BooksHours)];
+        });
+    }
+
+    private void Toggle(WorkType workType, bool picked)
+    {
+        if (picked)
+            _form.WorkTypes.Add(workType);
+        else
+            _form.WorkTypes.Remove(workType);
+    }
+
+    private async Task SaveAsync()
+    {
+        _saving = true;
+        try
+        {
+            var saved = await CallAsync(ct =>
+                Operations.Api.Delivery.Projects[Project.Id.GetValueOrDefault()].Team.PostAsync(
+                    new AddTeamMemberRequest
+                    {
+                        UserId = _form.UserId,
+                        WorkTypes = [.. BudgetedWork.Where(_form.WorkTypes.Contains)],
+                        From = _form.From?.ToDate(),
+                        To = _form.To?.ToDate(),
+                    },
+                    cancellationToken: ct
+                )
+            );
+            if (saved)
+                await OnClose.InvokeAsync();
+        }
+        finally
+        {
+            _saving = false;
+        }
+    }
+
+    private sealed class Form
+    {
+        public Guid? UserId { get; set; }
+
+        public HashSet<WorkType> WorkTypes { get; } = [];
+
+        public DateOnly? From { get; set; }
+
+        public DateOnly? To { get; set; }
+    }
+}

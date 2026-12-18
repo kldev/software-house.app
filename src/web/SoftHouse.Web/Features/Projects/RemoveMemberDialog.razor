@@ -1,0 +1,74 @@
+@inherits ApiComponent
+@inject AppClock Clock
+@inject OperationsClient Operations
+<Dialog Title="@($"Take {Member.Person?.DisplayName} off the team")" Description="From that day on, later periods included. The days before it stay." OnClose="OnClose">
+    <ErrorList Messages="Errors" />
+    <EditForm Model="_form" OnSubmit="SaveAsync" class="grid gap-4">
+        <div class="field">
+            <label class="label" for="off">First day without them</label>
+            <DateField id="off" Min="FirstDay" Max="LastDay" @bind-Value="_form.From" />
+        </div>
+        @if (_form.From == FirstDay)
+        {
+            <p class="text-sm text-muted">That is their first day, so nothing of this period will be left.</p>
+        }
+        <div class="flex justify-end gap-2">
+            <button type="button" class="button button--ghost" @onclick="OnClose">Cancel</button>
+            <button type="submit" class="button button--primary" disabled="@_saving">Take off</button>
+        </div>
+    </EditForm>
+</Dialog>
+
+@code {
+    private readonly Form _form = new();
+    private bool _saving;
+
+    [Parameter, EditorRequired]
+    public Guid ProjectId { get; set; }
+
+    [Parameter, EditorRequired]
+    public TeamMember Member { get; set; } = null!;
+
+    /// <summary>Saved or not: a refusal may mean that the page is out of date.</summary>
+    [Parameter, EditorRequired]
+    public EventCallback OnClose { get; set; }
+
+    private DateOnly FirstDay => Member.From.GetValueOrDefault().ToDay();
+
+    /// <summary>Null while it is open.</summary>
+    private DateOnly? LastDay => Member.To?.ToDay();
+
+    protected override void OnInitialized()
+    {
+        // After today's work, unless the period has not begun or ends earlier.
+        var day = Clock.Today.AddDays(1);
+        if (LastDay is { } last && last < day)
+            day = last;
+        _form.From = day < FirstDay ? FirstDay : day;
+    }
+
+    private async Task SaveAsync()
+    {
+        _saving = true;
+        try
+        {
+            var saved = await CallAsync(ct =>
+                Operations.Api.Delivery.Projects[ProjectId].Team[Member.Person?.Id ?? Guid.Empty].Remove.PostAsync(
+                    new RemoveTeamMemberRequest { From = _form.From?.ToDate() },
+                    cancellationToken: ct
+                )
+            );
+            if (saved)
+                await OnClose.InvokeAsync();
+        }
+        finally
+        {
+            _saving = false;
+        }
+    }
+
+    private sealed class Form
+    {
+        public DateOnly? From { get; set; }
+    }
+}

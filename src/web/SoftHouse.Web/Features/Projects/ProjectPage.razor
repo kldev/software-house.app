@@ -34,7 +34,7 @@ else
     }
     <div class="grid grid-cols-1 items-start gap-5 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
         <div class="space-y-5">
-            <TeamCard Project="_project" />
+            <TeamCard Project="_project" CanChange="IsManager && _project.Status != ProjectStatus.Closed" OnChanged="ReloadAsync" />
             <BudgetCard Project="_project" SeesMoney="_person?.SeesBudgets == true" />
         </div>
         <Card Title="About">
