@@ -1,12 +1,11 @@
 @inherits ApiComponent
 @* Asks why, and does it with the answer. *@
 <Dialog Title="@Title" Description="@Description" OnClose="OnClose">
-    <ErrorList Messages="Errors" />
     <EditForm Model="_form" OnSubmit="ConfirmAsync" class="grid gap-4">
-        <div class="field">
-            <label class="label" for="reason">@Label</label>
-            <InputTextArea id="reason" class="textarea" rows="3" maxlength="500" @bind-Value="_form.Reason" />
-        </div>
+        <FormErrors Refusal="Refusal" />
+        <Field Context="control" Id="reason" Label="@Label" Name="Reason" For="() => _form.Reason">
+            <InputTextArea @attributes="control" class="textarea" rows="3" maxlength="500" @bind-Value="_form.Reason" />
+        </Field>
         <div class="dialog-actions">
             <button type="button" class="button button--ghost" @onclick="OnClose">@Dismiss</button>
             <button type="submit" class="button @(Destroys ? "button--danger" : "button--primary")" disabled="@_saving">@Confirm</button>

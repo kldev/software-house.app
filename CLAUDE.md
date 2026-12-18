@@ -82,6 +82,8 @@ A new service is a new `<name>-service/` folder in `src/`.
 - Filters of a list live in the address: `SearchField`, `FilterTabs`, `FilterSelect`. A link that changes one is made with
   `Navigation.With(...)`, which keeps the others.
 - A list is ordered by its API, through `SortHeader` and `SortOrder`; never by sorting the rows that were read.
+- A form has `FormErrors` first in its `EditForm` and a `Field` around every control the API checks, with the name from the
+  request (`docs/web.md`). In the API `Errors.Take` and `Errors.Require` get the same name.
 - The buttons that end a dialog stand in `dialog-actions`; one that ends or deletes something is red (`Destroys`).
 - Times go through `AppClock`, both ways. Days and times are picked with `DateField` and `DateTimeField`.
 - Tailwind classes are written in their canonical form: `npm run classes` lists the others (what VS Code marks "can be

@@ -1,4 +1,5 @@
 @typeparam TItem where TItem : class
+@using System.Linq.Expressions
 @inherits ApiComponent
 @inject IJSRuntime Js
 @* One of very many, found by typing (the combobox pattern of WAI-ARIA):
@@ -7,7 +8,7 @@
    InputBase: it calls the API, and its errors are its own, so typing does not wipe those of the form. *@
 <div @ref="_element" class="suggest" style="anchor-name:--@_listId" @onfocusin="EnterAsync" @onfocusout="() => _left = true">
     <input type="text" @attributes="AdditionalAttributes" class="input" role="combobox" autocomplete="off" spellcheck="false" maxlength="200"
-           placeholder="@Placeholder" aria-autocomplete="list" aria-expanded="false" aria-controls="@_listId" aria-describedby="@_hintId"
+           placeholder="@Placeholder" aria-autocomplete="list" aria-expanded="false" aria-controls="@_listId" aria-describedby="@Description"
            @bind:event="oninput" @bind:get="_suggestions.Text" @bind:set="TypeAsync" />
     @if (_suggestions.Text.Length > 0)
     {
@@ -65,10 +66,20 @@
     public EventCallback<TItem?> ValueChanged { get; set; }
 
     [Parameter]
+    public Expression<Func<TItem?>>? ValueExpression { get; set; }
+
+    [CascadingParameter]
+    private EditContext? Form { get; set; }
+
+    [Parameter]
     public string Placeholder { get; set; } = "Type to search";
 
     [Parameter(CaptureUnmatchedValues = true)]
     public IReadOnlyDictionary<string, object>? AdditionalAttributes { get; set; }
+
+    // Its own hint, and what the form has to say about it.
+    private string Description =>
+        AdditionalAttributes?.GetValueOrDefault("aria-describedby") is { } error ? $"{_hintId} {error}" : _hintId;
 
     private string Status =>
         Errors.Count > 0 ? Errors[0]
@@ -132,7 +143,14 @@
         await finding;
     }
 
-    private Task TellAsync() => Equals(Value, _suggestions.Picked) ? Task.CompletedTask : ValueChanged.InvokeAsync(_suggestions.Picked);
+    private async Task TellAsync()
+    {
+        if (Equals(Value, _suggestions.Picked))
+            return;
+        await ValueChanged.InvokeAsync(_suggestions.Picked);
+        if (ValueExpression is not null)
+            Form?.NotifyFieldChanged(FieldIdentifier.Create(ValueExpression));
+    }
 
     private async Task FindAsync(string text, int pause)
     {

@@ -379,6 +379,9 @@ button:focus-visible,
   .field {
     @apply flex min-w-0 flex-col gap-1.5;
   }
+  .field-message {
+    @apply grid gap-1 text-xs text-danger;
+  }
 }
 
 /* HeroUI's controls with the corners and lines of the card. In its layer, so a utility class still wins. */
@@ -407,6 +410,11 @@ button:focus-visible,
       color: var(--muted);
       opacity: 1;
     }
+  }
+  :is(.input, .textarea)[aria-invalid="true"] {
+    --field-border: var(--danger);
+    --field-border-hover: var(--danger);
+    --field-border-focus: var(--danger);
   }
   .alert {
     border-radius: var(--radius);

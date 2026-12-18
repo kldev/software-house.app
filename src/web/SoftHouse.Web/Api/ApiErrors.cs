@@ -1,4 +1,5 @@
 using Microsoft.Kiota.Abstractions;
+using Microsoft.Kiota.Abstractions.Serialization;
 using OperationsModels = SoftHouse.ApiClient.Operations.Models;
 using SalesModels = SoftHouse.ApiClient.Sales.Models;
 
@@ -19,7 +20,10 @@ public static class ApiErrors
     public static bool IsTokenRefused(Exception exception) =>
         exception is ApiException { ResponseStatusCode: StatusCodes.Status401Unauthorized };
 
-    public static IReadOnlyList<string> Describe(Exception exception) =>
+    public static Refusal Describe(Exception exception) =>
+        new(MessagesOf(exception), FieldsOf(exception));
+
+    private static IReadOnlyList<string> MessagesOf(Exception exception) =>
         exception switch
         {
             SalesModels.BadRequestDetails refused => Messages(
@@ -35,6 +39,31 @@ public static class ApiErrors
             ApiException { ResponseStatusCode: < 500 and not 0 } => [UnexpectedMessage],
             _ => [UnreachableMessage],
         };
+
+    // The names are data, not a part of the contract, so Kiota leaves them as raw JSON.
+    private static IReadOnlyDictionary<string, IReadOnlyList<string>> FieldsOf(Exception exception)
+    {
+        var fields = exception switch
+        {
+            SalesModels.BadRequestDetails refused => refused.FieldErrors?.AdditionalData,
+            OperationsModels.BadRequestDetails refused => refused.FieldErrors?.AdditionalData,
+            _ => null,
+        };
+        return (fields ?? new Dictionary<string, object>())
+            .Where(field => field.Value is UntypedArray)
+            .ToDictionary(
+                field => field.Key,
+                IReadOnlyList<string> (field) =>
+                    [
+                        .. ((UntypedArray)field.Value)
+                            .GetValue()
+                            .OfType<UntypedString>()
+                            .Select(message => message.GetValue())
+                            .OfType<string>(),
+                    ],
+                StringComparer.OrdinalIgnoreCase
+            );
+    }
 
     private static IReadOnlyList<string> Messages(List<string>? fields, string? detail) =>
         fields is { Count: > 0 } ? fields

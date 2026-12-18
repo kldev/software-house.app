@@ -1,0 +1,99 @@
+@typeparam TValue
+@using System.Linq.Expressions
+@implements IDisposable
+@* A field of a form: its label, the control and what is wrong with it. The control takes the id and the ARIA attributes
+   from what it is given:
+   <Field Context="control" Id="tax-id" Label="Tax ID" Name="@nameof(RegisterClientRequest.TaxId)" For="() => _form.TaxId">
+       <InputText @attributes="control" class="input" @bind-Value="_form.TaxId" />
+   </Field>
+   Without a Label it has no box of its own: the control and the message are parts of the grid around them. *@
+<div class="@(Label is null ? "contents" : $"field {Class}")">
+    @if (Label is not null)
+    {
+        <label class="label" for="@Id">@Label</label>
+    }
+    @ChildContent(Attributes)
+    @if (_messages.Count > 0)
+    {
+        <div id="@ErrorId" class="field-message @(Label is null ? "order-1 col-span-full" : "")">
+            @foreach (var message in _messages)
+            {
+                <p class="flex gap-1.5"><Icon Name="triangle-alert" Class="mt-px size-3.5" />@message</p>
+            }
+        </div>
+    }
+</div>
+
+@code {
+    private IReadOnlyList<string> _messages = [];
+    private EditContext? _form;
+    private FieldIdentifier _identifier;
+    private string? _name;
+
+    [CascadingParameter]
+    private EditContext Form { get; set; } = null!;
+
+    [Parameter, EditorRequired]
+    public string Id { get; set; } = "";
+
+    [Parameter, EditorRequired]
+    public string? Label { get; set; }
+
+    /// <summary>What the request calls it; of a line of a list "Lines[0].Hours". The letter case does not matter.</summary>
+    [Parameter, EditorRequired]
+    public string Name { get; set; } = "";
+
+    /// <summary>The value the control is bound to.</summary>
+    [Parameter, EditorRequired]
+    public Expression<Func<TValue>> For { get; set; } = null!;
+
+    [Parameter]
+    public string Class { get; set; } = "";
+
+    [Parameter, EditorRequired]
+    public RenderFragment<IReadOnlyDictionary<string, object>> ChildContent { get; set; } = null!;
+
+    private string ErrorId => $"{Id}-error";
+
+    private IReadOnlyDictionary<string, object> Attributes =>
+        _messages.Count == 0
+            ? new Dictionary<string, object> { ["id"] = Id }
+            : new Dictionary<string, object>
+            {
+                ["id"] = Id,
+                ["aria-invalid"] = "true",
+                ["aria-describedby"] = ErrorId,
+            };
+
+    public void Dispose()
+    {
+        if (_form is null)
+            return;
+        _form.OnValidationStateChanged -= Changed;
+        FieldNames.Of(_form).Remove(_name!, this);
+    }
+
+    protected override void OnParametersSet()
+    {
+        if (_form is null)
+        {
+            _form = Form;
+            _form.OnValidationStateChanged += Changed;
+        }
+
+        if (_name is not null && _name != Name)
+            FieldNames.Of(_form).Remove(_name, this);
+        _name = Name;
+        _identifier = FieldIdentifier.Create(For);
+        FieldNames.Of(_form).Add(Name, this, _identifier);
+        Read();
+    }
+
+    private void Changed(object? sender, ValidationStateChangedEventArgs e)
+    {
+        Read();
+        StateHasChanged();
+    }
+
+    private void Read() => _messages = [.. _form!.GetValidationMessages(_identifier)];
+}

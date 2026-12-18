@@ -242,13 +242,15 @@ public sealed class ClientsTests(SalesHostFixture fixture) : IClassFixture<Sales
         var response = await client.PostAsJsonAsync(Path, new { taxId = "12" });
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        var problem = await ReadAsync(response);
         Assert.Equal(
             [ClientName.RequiredMessage, TaxId.InvalidMessage],
-            (await ReadAsync(response))
-                .GetProperty("validationErrors")
-                .EnumerateArray()
-                .Select(e => e.GetString())
+            problem.GetProperty("validationErrors").EnumerateArray().Select(e => e.GetString())
         );
+        // Under the names of the request, for a form that shows each beside its field.
+        var fields = problem.GetProperty("fieldErrors");
+        Assert.Equal(["name", "taxId"], fields.EnumerateObject().Select(field => field.Name));
+        Assert.Equal(TaxId.InvalidMessage, fields.GetProperty("taxId")[0].GetString());
     }
 
     [Theory]

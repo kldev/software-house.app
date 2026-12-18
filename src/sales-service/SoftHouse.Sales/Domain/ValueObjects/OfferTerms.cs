@@ -75,14 +75,18 @@ public sealed record OfferTerms
     {
         var errors = new Errors();
         var model = pricingModel.GetValueOrDefault();
-        errors.Require(Enum.IsDefined(model), PricingModelMessage);
+        errors.Require(Enum.IsDefined(model), PricingModelMessage, nameof(PricingModel));
         var checkedLines = CheckLines(errors, model, lines ?? []);
         if (model == PricingModel.FixedPrice)
-            errors.Require(Amounts.IsValid(fixedAmount, MaxFixedAmount), FixedAmountMessage);
+            errors.Require(
+                Amounts.IsValid(fixedAmount, MaxFixedAmount),
+                FixedAmountMessage,
+                nameof(FixedAmount)
+            );
         else if (model == PricingModel.TimeAndMaterials)
-            errors.Require(fixedAmount is null, NoFixedAmountMessage);
+            errors.Require(fixedAmount is null, NoFixedAmountMessage, nameof(FixedAmount));
         var checkedCurrency = currency.GetValueOrDefault();
-        errors.Require(Enum.IsDefined(checkedCurrency), CurrencyMessage);
+        errors.Require(Enum.IsDefined(checkedCurrency), CurrencyMessage, nameof(Currency));
         errors.ThrowIfAny();
         return new OfferTerms(model, checkedLines, fixedAmount, checkedCurrency);
     }
@@ -93,21 +97,34 @@ public sealed record OfferTerms
         IReadOnlyList<OfferLineInput?> inputs
     )
     {
-        errors.Require(inputs.Count > 0, NoLinesMessage);
+        errors.Require(inputs.Count > 0, NoLinesMessage, nameof(Lines));
         var lines = new List<OfferLine>();
         foreach (var (index, input) in inputs.Index())
         {
             var number = index + 1;
             var workType = (input?.WorkType).GetValueOrDefault();
-            errors.Require(Enum.IsDefined(workType), WorkTypeMessage(number));
-            errors.Require(Amounts.IsValid(input?.Hours, MaxHours), HoursMessage(number));
+            errors.Require(
+                Enum.IsDefined(workType),
+                WorkTypeMessage(number),
+                FieldOf(index, nameof(OfferLineInput.WorkType))
+            );
+            errors.Require(
+                Amounts.IsValid(input?.Hours, MaxHours),
+                HoursMessage(number),
+                FieldOf(index, nameof(OfferLineInput.Hours))
+            );
             if (model == PricingModel.TimeAndMaterials)
                 errors.Require(
                     Amounts.IsValid(input?.HourlyRate, MaxHourlyRate),
-                    HourlyRateMessage(number)
+                    HourlyRateMessage(number),
+                    FieldOf(index, nameof(OfferLineInput.HourlyRate))
                 );
             else if (model == PricingModel.FixedPrice)
-                errors.Require(input?.HourlyRate is null, NoHourlyRateMessage(number));
+                errors.Require(
+                    input?.HourlyRate is null,
+                    NoHourlyRateMessage(number),
+                    FieldOf(index, nameof(OfferLineInput.HourlyRate))
+                );
             lines.Add(
                 new OfferLine(workType, (input?.Hours).GetValueOrDefault(), input?.HourlyRate)
             );
@@ -119,10 +136,20 @@ public sealed record OfferTerms
                 .CountBy(line => line.WorkType)
                 .Where(count => count.Value > 1)
         )
-            errors.Require(false, RepeatedWorkTypeMessage(repeated.Key));
+            errors.Require(
+                false,
+                RepeatedWorkTypeMessage(repeated.Key),
+                FieldOf(
+                    lines.FindLastIndex(line => line.WorkType == repeated.Key),
+                    nameof(OfferLineInput.WorkType)
+                )
+            );
 
         return lines;
     }
+
+    private static string FieldOf(int line, string property) =>
+        $"{nameof(Lines)}[{line}].{property}";
 }
 
 /// <summary>A line as somebody wrote it, not checked yet.</summary>

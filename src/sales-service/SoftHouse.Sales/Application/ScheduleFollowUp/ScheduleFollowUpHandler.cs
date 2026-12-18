@@ -30,9 +30,9 @@ public static class ScheduleFollowUpHandler
         var kind = command.Kind.GetValueOrDefault();
         var dueAt = command.DueAt.GetValueOrDefault().ToUniversalTime();
         var errors = new Errors();
-        errors.Require(Enum.IsDefined(kind), KindMessage);
-        errors.Require(dueAt > now, DueAtMessage);
-        var note = errors.Take(FollowUpNote.TryCreate(command.Note));
+        errors.Require(Enum.IsDefined(kind), KindMessage, nameof(command.Kind));
+        errors.Require(dueAt > now, DueAtMessage, nameof(command.DueAt));
+        var note = errors.Take(FollowUpNote.TryCreate(command.Note), nameof(command.Note));
         errors.ThrowIfAny();
 
         var @event = new FollowUpScheduled(

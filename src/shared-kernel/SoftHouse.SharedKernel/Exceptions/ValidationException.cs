@@ -15,6 +15,13 @@ public class ValidationException(IReadOnlyCollection<string> errors)
         : this([.. fieldErrors.Values.SelectMany(messages => messages)]) =>
         FieldErrors = fieldErrors;
 
+    /// <summary>Every message, and those of them that belong to a field once more under its name.</summary>
+    public ValidationException(
+        IReadOnlyCollection<string> errors,
+        IReadOnlyDictionary<string, IReadOnlyList<string>> fieldErrors
+    )
+        : this(errors) => FieldErrors = fieldErrors;
+
     public IReadOnlyCollection<string> Errors { get; } = errors;
 
     public IReadOnlyDictionary<string, IReadOnlyList<string>>? FieldErrors { get; }

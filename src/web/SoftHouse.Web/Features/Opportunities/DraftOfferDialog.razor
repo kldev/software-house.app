@@ -1,27 +1,25 @@
 @inherits ApiComponent
 @inject SalesClient Sales
 <Dialog Title="@($"Offer, version {_draft.Version}")" Description="@(_draft.Version > 1 ? "Starts as a copy of the previous version, which stays as it was." : "What the client would pay for, and how.")" OnClose="OnClose">
-    <ErrorList Messages="Errors" />
     <EditForm Model="_draft" OnSubmit="SaveAsync" novalidate class="grid gap-4">
+        <FormErrors Refusal="Refusal" />
         <div class="grid gap-4 sm:grid-cols-2">
-            <div class="field">
-                <label class="label" for="pricing">Pricing</label>
-                <InputSelect id="pricing" class="input" @bind-Value="_draft.PricingModel">
+            <Field Context="control" Id="pricing" Label="Pricing" Name="@nameof(DraftOfferRequest.PricingModel)" For="() => _draft.PricingModel">
+                <InputSelect @attributes="control" class="input" @bind-Value="_draft.PricingModel">
                     @foreach (var model in Enum.GetValues<PricingModel>())
                     {
                         <option value="@model">@Format.Words(model)</option>
                     }
                 </InputSelect>
-            </div>
-            <div class="field">
-                <label class="label" for="currency">Currency</label>
-                <InputSelect id="currency" class="input" @bind-Value="_draft.Currency">
+            </Field>
+            <Field Context="control" Id="currency" Label="Currency" Name="@nameof(DraftOfferRequest.Currency)" For="() => _draft.Currency">
+                <InputSelect @attributes="control" class="input" @bind-Value="_draft.Currency">
                     @foreach (var currency in Enum.GetValues<Currency>())
                     {
                         <option value="@currency">@currency</option>
                     }
                 </InputSelect>
-            </div>
+            </Field>
         </div>
         <fieldset class="grid gap-2">
             <legend class="label mb-1.5">@(_draft.IsFixedPrice ? "Our estimate of the work" : "Hours and rates")</legend>
@@ -29,17 +27,23 @@
             {
                 var number = index + 1;
                 <div @key="line" class="offer-line">
-                    <InputSelect aria-label="@($"Line {number}, kind of work")" class="input col-span-full sm:col-span-1" @bind-Value="line.WorkType">
-                        <option value="">Kind of work</option>
-                        @foreach (var workType in _draft.WorkTypesFor(line))
-                        {
-                            <option value="@workType">@Format.Words(workType)</option>
-                        }
-                    </InputSelect>
-                    <InputNumber aria-label="@($"Line {number}, hours")" placeholder="Hours" class="input font-mono" min="0" @bind-Value="line.Hours" />
+                    <Field Context="control" Id="@($"line-{number}-work")" Label="@null" Name="@NameOf(index, nameof(OfferLineInput.WorkType))" For="() => line.WorkType">
+                        <InputSelect @attributes="control" aria-label="@($"Line {number}, kind of work")" class="input col-span-full sm:col-span-1" @bind-Value="line.WorkType">
+                            <option value="">Kind of work</option>
+                            @foreach (var workType in _draft.WorkTypesFor(line))
+                            {
+                                <option value="@workType">@Format.Words(workType)</option>
+                            }
+                        </InputSelect>
+                    </Field>
+                    <Field Context="control" Id="@($"line-{number}-hours")" Label="@null" Name="@NameOf(index, nameof(OfferLineInput.Hours))" For="() => line.Hours">
+                        <InputNumber @attributes="control" aria-label="@($"Line {number}, hours")" placeholder="Hours" class="input font-mono" min="0" @bind-Value="line.Hours" />
+                    </Field>
                     @if (!_draft.IsFixedPrice)
                     {
-                        <InputNumber aria-label="@($"Line {number}, hourly rate")" placeholder="Rate" class="input font-mono" min="0" @bind-Value="line.HourlyRate" />
+                        <Field Context="control" Id="@($"line-{number}-rate")" Label="@null" Name="@NameOf(index, nameof(OfferLineInput.HourlyRate))" For="() => line.HourlyRate">
+                            <InputNumber @attributes="control" aria-label="@($"Line {number}, hourly rate")" placeholder="Rate" class="input font-mono" min="0" @bind-Value="line.HourlyRate" />
+                        </Field>
                     }
                     <button type="button" class="button button--ghost button--icon-only col-start-3 sm:col-start-4" aria-label="@($"Remove line {number}")" title="@($"Remove line {number}")" disabled="@(_draft.Lines.Count == 1)" @onclick="() => _draft.Remove(line)"><Icon Name="trash-2" /></button>
                 </div>
@@ -50,10 +54,9 @@
         </fieldset>
         @if (_draft.IsFixedPrice)
         {
-            <div class="field sm:max-w-52">
-                <label class="label" for="amount">Price for everything</label>
-                <InputNumber id="amount" class="input font-mono" min="0" @bind-Value="_draft.FixedAmount" />
-            </div>
+            <Field Context="control" Id="amount" Label="Price for everything" Name="@nameof(DraftOfferRequest.FixedAmount)" For="() => _draft.FixedAmount" Class="sm:max-w-52">
+                <InputNumber @attributes="control" class="input font-mono" min="0" @bind-Value="_draft.FixedAmount" />
+            </Field>
         }
         <div class="flex flex-wrap items-center justify-end gap-2 border-t border-border pt-4">
             <p class="mr-auto text-sm">Client pays <strong class="font-mono font-medium" data-total>@Format.Money(_draft.Total, _draft.Currency)</strong></p>
@@ -75,6 +78,8 @@
     public EventCallback OnClose { get; set; }
 
     protected override void OnInitialized() => _draft = new OfferDraft(Deal);
+
+    private static string NameOf(int line, string property) => $"{nameof(DraftOfferRequest.Lines)}[{line}].{property}";
 
     private async Task SaveAsync()
     {

@@ -16,7 +16,10 @@ public abstract class ApiComponent : ComponentBase, IDisposable
     [Inject]
     private NavigationManager Navigation { get; set; } = null!;
 
-    protected IReadOnlyList<string> Errors { get; private set; } = [];
+    /// <summary>What went wrong, for a form that shows it beside its fields (<see cref="FormErrors"/>).</summary>
+    protected Refusal Refusal { get; private set; } = Refusal.None;
+
+    protected IReadOnlyList<string> Errors => Refusal.Messages;
 
     public void Dispose()
     {
@@ -29,7 +32,7 @@ public abstract class ApiComponent : ComponentBase, IDisposable
     protected async Task<bool> CallAsync(Func<CancellationToken, Task> call)
     {
         var gone = _gone.Token;
-        Errors = [];
+        Refusal = Refusal.None;
         try
         {
             await call(gone);
@@ -51,7 +54,7 @@ public abstract class ApiComponent : ComponentBase, IDisposable
         }
         catch (Exception exception) when (ApiErrors.IsFailedCall(exception))
         {
-            Errors = ApiErrors.Describe(exception);
+            Refusal = ApiErrors.Describe(exception);
             return false;
         }
     }

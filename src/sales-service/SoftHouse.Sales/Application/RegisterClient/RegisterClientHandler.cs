@@ -58,15 +58,16 @@ public static class RegisterClientHandler
     private static (ClientName Name, TaxId? TaxId) CheckValues(RegisterClient command)
     {
         var errors = new Errors();
-        var name = errors.Take(ClientName.TryCreate(command.Name));
+        var name = errors.Take(ClientName.TryCreate(command.Name), nameof(command.Name));
         // A form sends an empty field for "no tax ID".
         var taxId = string.IsNullOrWhiteSpace(command.TaxId)
             ? null
-            : errors.Take(TaxId.TryCreate(command.TaxId));
+            : errors.Take(TaxId.TryCreate(command.TaxId), nameof(command.TaxId));
         // The JSON reader refuses an unknown name, but lets any number through.
         errors.Require(
             command.Industry is not { } industry || Enum.IsDefined(industry),
-            UnknownIndustryMessage
+            UnknownIndustryMessage,
+            nameof(command.Industry)
         );
         errors.ThrowIfAny();
         return (name, taxId);

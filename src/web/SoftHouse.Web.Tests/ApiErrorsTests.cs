@@ -1,4 +1,6 @@
+using System.Text;
 using Microsoft.Kiota.Abstractions;
+using Microsoft.Kiota.Serialization.Json;
 using SoftHouse.ApiClient.Sales.Models;
 using SoftHouse.Web.Api;
 
@@ -16,7 +18,33 @@ public sealed class ApiErrorsTests
             ValidationErrors = ["Title is required.", "Client is required."],
         };
 
-        Assert.Equal(refused.ValidationErrors, ApiErrors.Describe(refused));
+        Assert.Equal(refused.ValidationErrors, ApiErrors.Describe(refused).Messages);
+    }
+
+    [Fact]
+    public async Task Messages_about_a_field_are_found_under_its_name()
+    {
+        const string body = """
+            {
+              "status": 400,
+              "validationErrors": ["Title is required.", "Line 1: hours.", "Too many."],
+              "fieldErrors": { "title": ["Title is required."], "lines[0].hours": ["Line 1: hours."] }
+            }
+            """;
+        // As it really comes: read by Kiota, which does not know the names.
+        var json = await new JsonParseNodeFactory().GetRootParseNodeAsync(
+            "application/json",
+            new MemoryStream(Encoding.UTF8.GetBytes(body))
+        );
+
+        var refusal = ApiErrors.Describe(
+            json.GetObjectValue(BadRequestDetails.CreateFromDiscriminatorValue)
+        );
+
+        Assert.Equal(3, refusal.Messages.Count);
+        Assert.Equal(2, refusal.Fields.Count);
+        Assert.Equal(["Title is required."], refusal.Fields["Title"]);
+        Assert.Equal(["Line 1: hours."], refusal.Fields["Lines[0].Hours"]);
     }
 
     [Fact]
@@ -28,7 +56,7 @@ public sealed class ApiErrorsTests
             Detail = "Already completed.",
         };
 
-        Assert.Equal(["Already completed."], ApiErrors.Describe(conflict));
+        Assert.Equal(["Already completed."], ApiErrors.Describe(conflict).Messages);
     }
 
     [Fact]
@@ -36,11 +64,13 @@ public sealed class ApiErrorsTests
     {
         Assert.Equal(
             [ApiErrors.UnreachableMessage],
-            ApiErrors.Describe(new HttpRequestException("Connection refused (10.0.0.1:8080)"))
+            ApiErrors
+                .Describe(new HttpRequestException("Connection refused (10.0.0.1:8080)"))
+                .Messages
         );
         Assert.Equal(
             [ApiErrors.UnreachableMessage],
-            ApiErrors.Describe(new ApiException("x") { ResponseStatusCode = 502 })
+            ApiErrors.Describe(new ApiException("x") { ResponseStatusCode = 502 }).Messages
         );
     }
 

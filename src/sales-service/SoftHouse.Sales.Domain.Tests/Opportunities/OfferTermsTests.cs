@@ -57,6 +57,36 @@ public sealed class OfferTermsTests
     }
 
     [Fact]
+    public void Every_error_names_the_field_of_the_form()
+    {
+        var thrown = Assert.Throws<ValidationException>(() =>
+            OfferTerms.Create(
+                PricingModel.TimeAndMaterials,
+                [
+                    new(WorkType.Development, 10, 100),
+                    new(null, 0, null),
+                    new(WorkType.Development, 10, 100),
+                ],
+                5,
+                null
+            )
+        );
+
+        Assert.NotNull(thrown.FieldErrors);
+        Assert.Equal(
+            [
+                "currency",
+                "fixedAmount",
+                "lines[1].hourlyRate",
+                "lines[1].hours",
+                "lines[1].workType",
+                "lines[2].workType",
+            ],
+            thrown.FieldErrors.Keys.Order(StringComparer.Ordinal)
+        );
+    }
+
+    [Fact]
     public void Time_and_materials_needs_rates_and_takes_no_fixed_amount() =>
         AssertErrors(
             () =>

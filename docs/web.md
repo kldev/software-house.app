@@ -129,14 +129,25 @@ await CallAsync(async ct => _project = await Operations.Api.Delivery.Projects[Id
 
 | What happens | What the person sees |
 |---|---|
-| the API refuses (400, 403, 404, ...) | the API's own explanation, in an `ErrorList` |
+| the API refuses a field of a form (400) | the API's message under that field, which gets the focus |
+| the API refuses (403, 404, 409, ...) | the API's own explanation, in an `ErrorList` |
 | the session has ended | the sign-in page, and then the same page again |
 | 401, the API refuses the token | the same, and Keycloak asks for the password in any case |
 | the service does not answer, or fails (500) | "The service does not answer. Try again in a moment." |
 | the person leaves the page during the call | nothing, the call is cancelled |
 | a bug in the page | "This page could not be shown", and the menu still works |
 
-The rules are not repeated in the web. A form sends what was typed, and the API answers what is wrong with it.
+The rules are not repeated in the web. A form sends what was typed, and the API answers what is wrong with it. The answer
+has every message in `validationErrors`, and in `fieldErrors` those that belong to a field, under its name in the request:
+
+1. In the API a handler names the field: `errors.Take(TaxId.TryCreate(command.TaxId), nameof(command.TaxId))`.
+2. In the form a [`Field`](../src/web/SoftHouse.Web/Components/Ui/Field.razor) around the control has the same name,
+   `Name="@nameof(RegisterClientRequest.TaxId)"`, and shows the message.
+3. [`FormErrors`](../src/web/SoftHouse.Web/Components/Ui/FormErrors.razor), first in the `EditForm`, gives the messages to
+   the fields and shows the rest above them, so a message without a field is never lost.
+
+The forms of Sales work this way. Those of Operations still show everything above the form, because its handlers do not
+name the fields yet.
 
 ## How a page is built
 

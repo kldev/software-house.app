@@ -1,0 +1,96 @@
+@implements IAsyncDisposable
+@inject IJSRuntime Js
+@* First in an EditForm: gives what the API refused to the fields it is about (Field), and shows the rest itself, so that
+   nothing is lost when a form does not have the field. The first wrong field gets the focus. A message goes away when its
+   field changes; whether the new value is right, the API says. *@
+<div @ref="_element" hidden="@(_rest.Count == 0)" class="col-span-full -mb-4">
+    <ErrorList Messages="_rest" />
+</div>
+
+@code {
+    private ElementReference _element;
+    private EditContext? _form;
+    private ValidationMessageStore? _store;
+    private Refusal _shown = Refusal.None;
+    private IReadOnlyList<string> _rest = [];
+    private bool _show;
+    private IJSObjectReference? _module;
+
+    [CascadingParameter]
+    private EditContext Form { get; set; } = null!;
+
+    [Parameter, EditorRequired]
+    public Refusal Refusal { get; set; } = Refusal.None;
+
+    public async ValueTask DisposeAsync()
+    {
+        if (_form is not null)
+            _form.OnFieldChanged -= FieldChanged;
+        try
+        {
+            if (_module is not null)
+                await _module.DisposeAsync();
+        }
+        catch (JSDisconnectedException)
+        {
+            // The browser is gone, and the module with it.
+        }
+
+        GC.SuppressFinalize(this);
+    }
+
+    protected override void OnParametersSet()
+    {
+        if (_form is null)
+        {
+            _form = Form;
+            _store = new ValidationMessageStore(_form);
+            _form.OnFieldChanged += FieldChanged;
+        }
+
+        if (ReferenceEquals(Refusal, _shown))
+            return;
+        _shown = Refusal;
+        _rest = Refusal.Messages;
+        // Another call of the form went through, or the next one has started: the fields are still wrong.
+        if (Refusal.Messages.Count == 0)
+            return;
+
+        _store!.Clear();
+        var names = FieldNames.Of(_form);
+        var beside = new HashSet<string>();
+        foreach (var (name, messages) in Refusal.Fields)
+        {
+            if (names.Find(name) is not { } field)
+                continue;
+            _store.Add(field, messages);
+            beside.UnionWith(messages);
+        }
+
+        _rest = [.. Refusal.Messages.Where(message => !beside.Contains(message))];
+        _show = true;
+        _form.NotifyValidationStateChanged();
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!_show)
+            return;
+        _show = false;
+        try
+        {
+            _module ??= await Js.InvokeAsync<IJSObjectReference>("import", $"./{Assets["Components/Ui/FormErrors.razor.js"]}");
+            await _module.InvokeVoidAsync("show", _element);
+        }
+        catch (JSDisconnectedException)
+        {
+            // The browser is gone; there is nobody to show it to.
+        }
+    }
+
+    private void FieldChanged(object? sender, FieldChangedEventArgs e)
+    {
+        _store!.Clear(e.FieldIdentifier);
+        _form!.NotifyValidationStateChanged();
+    }
+}

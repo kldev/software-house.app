@@ -55,13 +55,24 @@ public static class OpenOpportunityHandler
     ) CheckValues(OpenOpportunity command)
     {
         var errors = new Errors();
-        var title = errors.Take(OpportunityTitle.TryCreate(command.Title));
-        errors.Require(command.ClientId != Guid.Empty, ClientRequiredMessage);
+        var title = errors.Take(OpportunityTitle.TryCreate(command.Title), nameof(command.Title));
+        errors.Require(
+            command.ClientId != Guid.Empty,
+            ClientRequiredMessage,
+            nameof(command.ClientId)
+        );
         var serviceKind = command.ServiceKind.GetValueOrDefault();
-        errors.Require(Enum.IsDefined(serviceKind), ServiceKindMessage);
-        var value = errors.Take(EstimatedValue.TryCreate(command.EstimatedValue));
+        errors.Require(
+            Enum.IsDefined(serviceKind),
+            ServiceKindMessage,
+            nameof(command.ServiceKind)
+        );
+        var value = errors.Take(
+            EstimatedValue.TryCreate(command.EstimatedValue),
+            nameof(command.EstimatedValue)
+        );
         var currency = command.Currency.GetValueOrDefault();
-        errors.Require(Enum.IsDefined(currency), CurrencyMessage);
+        errors.Require(Enum.IsDefined(currency), CurrencyMessage, nameof(command.Currency));
         errors.ThrowIfAny();
         return (title, serviceKind, value, currency);
     }

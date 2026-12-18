@@ -1,26 +1,23 @@
 @inherits ApiComponent
 @inject SalesClient Sales
 <Dialog Title="New client" Description="The name and the tax ID are each used once." OnClose="OnClose">
-    <ErrorList Messages="Errors" />
     <EditForm Model="_form" OnSubmit="SaveAsync" class="grid gap-4 sm:grid-cols-2">
-        <div class="field sm:col-span-2">
-            <label class="label" for="name">Company name</label>
-            <InputText id="name" class="input" maxlength="200" autocomplete="off" @bind-Value="_form.Name" />
-        </div>
-        <div class="field">
-            <label class="label" for="tax-id">Tax ID</label>
-            <InputText id="tax-id" class="input font-mono" maxlength="30" autocomplete="off" placeholder="Not known yet" @bind-Value="_form.TaxId" />
-        </div>
-        <div class="field">
-            <label class="label" for="industry">Industry</label>
-            <InputSelect id="industry" class="input" @bind-Value="_form.Industry">
+        <FormErrors Refusal="Refusal" />
+        <Field Context="control" Id="name" Label="Company name" Name="@nameof(RegisterClientRequest.Name)" For="() => _form.Name" Class="sm:col-span-2">
+            <InputText @attributes="control" class="input" maxlength="200" autocomplete="off" @bind-Value="_form.Name" />
+        </Field>
+        <Field Context="control" Id="tax-id" Label="Tax ID" Name="@nameof(RegisterClientRequest.TaxId)" For="() => _form.TaxId">
+            <InputText @attributes="control" class="input font-mono" maxlength="30" autocomplete="off" placeholder="Not known yet" @bind-Value="_form.TaxId" />
+        </Field>
+        <Field Context="control" Id="industry" Label="Industry" Name="@nameof(RegisterClientRequest.Industry)" For="() => _form.Industry">
+            <InputSelect @attributes="control" class="input" @bind-Value="_form.Industry">
                 <option value="">Not known yet</option>
                 @foreach (var industry in Enum.GetValues<Industry>())
                 {
                     <option value="@industry">@Format.Words(industry)</option>
                 }
             </InputSelect>
-        </div>
+        </Field>
         <div class="dialog-actions sm:col-span-2">
             <button type="button" class="button button--ghost" @onclick="OnClose">Cancel</button>
             <button type="submit" class="button button--primary" disabled="@_saving">Register</button>

@@ -2,25 +2,22 @@
 @inject AppClock Clock
 @inject SalesClient Sales
 <Dialog Title="Plan a follow-up" OnClose="OnClose">
-    <ErrorList Messages="Errors" />
     <EditForm Model="_form" OnSubmit="SaveAsync" class="grid gap-4 sm:grid-cols-2">
-        <div class="field">
-            <label class="label" for="kind">How</label>
-            <InputSelect id="kind" class="input" @bind-Value="_form.Kind">
+        <FormErrors Refusal="Refusal" />
+        <Field Context="control" Id="kind" Label="How" Name="@nameof(ScheduleFollowUpRequest.Kind)" For="() => _form.Kind">
+            <InputSelect @attributes="control" class="input" @bind-Value="_form.Kind">
                 @foreach (var kind in Enum.GetValues<FollowUpKind>())
                 {
                     <option value="@kind">@Format.Words(kind)</option>
                 }
             </InputSelect>
-        </div>
-        <div class="field">
-            <label class="label" for="due">When</label>
-            <DateTimeField id="due" Placeholder="Pick a day and a time" Min="Clock.Today" @bind-Value="_form.DueAt" />
-        </div>
-        <div class="field sm:col-span-2">
-            <label class="label" for="note">What about</label>
-            <InputTextArea id="note" class="textarea" rows="3" maxlength="500" @bind-Value="_form.Note" />
-        </div>
+        </Field>
+        <Field Context="control" Id="due" Label="When" Name="@nameof(ScheduleFollowUpRequest.DueAt)" For="() => _form.DueAt">
+            <DateTimeField @attributes="control" Placeholder="Pick a day and a time" Min="Clock.Today" @bind-Value="_form.DueAt" />
+        </Field>
+        <Field Context="control" Id="note" Label="What about" Name="@nameof(ScheduleFollowUpRequest.Note)" For="() => _form.Note" Class="sm:col-span-2">
+            <InputTextArea @attributes="control" class="textarea" rows="3" maxlength="500" @bind-Value="_form.Note" />
+        </Field>
         <div class="dialog-actions sm:col-span-2">
             <button type="button" class="button button--ghost" @onclick="OnClose">Cancel</button>
             <button type="submit" class="button button--primary" disabled="@_saving">Plan it</button>

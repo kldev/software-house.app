@@ -2,17 +2,15 @@
 @inject AppClock Clock
 @inject SalesClient Sales
 <Dialog Title="New opportunity" Description="It starts as a lead and is yours." OnClose="OnClose">
-    <ErrorList Messages="Errors" />
     <EditForm Model="_form" OnSubmit="SaveAsync" class="grid gap-4 sm:grid-cols-2">
-        <div class="field sm:col-span-2">
-            <label class="label" for="title">What we would sell</label>
-            <InputText id="title" class="input" maxlength="200" @bind-Value="_form.Title" />
-        </div>
-        <div class="field">
-            <label class="label" for="client">Client</label>
-            <SuggestField id="client" TItem="ClientSuggestion" Load="SuggestAsync" Text="client => client.Name" Detail="client => client.TaxId"
+        <FormErrors Refusal="Refusal" />
+        <Field Context="control" Id="title" Label="What we would sell" Name="@nameof(OpenOpportunityRequest.Title)" For="() => _form.Title" Class="sm:col-span-2">
+            <InputText @attributes="control" class="input" maxlength="200" @bind-Value="_form.Title" />
+        </Field>
+        <Field Context="control" Id="client" Label="Client" Name="@nameof(OpenOpportunityRequest.ClientId)" For="() => _form.Client">
+            <SuggestField @attributes="control" TItem="ClientSuggestion" Load="SuggestAsync" Text="client => client.Name" Detail="client => client.TaxId"
                           @bind-Value="_form.Client" @bind-Value:after="ReadPeopleAsync" />
-        </div>
+        </Field>
         <div class="field">
             <label class="label" for="contact">Contact person</label>
             <InputSelect id="contact" class="input" disabled="@(_people.Count == 0)" @bind-Value="_form.ContactId">
@@ -23,20 +21,18 @@
                 }
             </InputSelect>
         </div>
-        <div class="field sm:col-span-2">
-            <label class="label" for="service">Service</label>
-            <InputSelect id="service" class="input" @bind-Value="_form.Service">
+        <Field Context="control" Id="service" Label="Service" Name="@nameof(OpenOpportunityRequest.ServiceKind)" For="() => _form.Service" Class="sm:col-span-2">
+            <InputSelect @attributes="control" class="input" @bind-Value="_form.Service">
                 <option value="">Choose</option>
                 @foreach (var service in Enum.GetValues<ServiceKind>())
                 {
                     <option value="@service">@Format.Words(service)</option>
                 }
             </InputSelect>
-        </div>
-        <div class="field">
-            <label class="label" for="value">Estimated value</label>
+        </Field>
+        <Field Context="control" Id="value" Label="Estimated value" Name="@nameof(OpenOpportunityRequest.EstimatedValue)" For="() => _form.Value">
             <div class="flex gap-2">
-                <InputNumber id="value" class="input min-w-0 flex-1 font-mono" @bind-Value="_form.Value" />
+                <InputNumber @attributes="control" class="input min-w-0 flex-1 font-mono" @bind-Value="_form.Value" />
                 <InputSelect aria-label="Currency" class="input w-24" @bind-Value="_form.Currency">
                     @foreach (var currency in Enum.GetValues<Currency>())
                     {
@@ -44,11 +40,10 @@
                     }
                 </InputSelect>
             </div>
-        </div>
-        <div class="field">
-            <label class="label" for="start">Planned start</label>
-            <DateField id="start" Placeholder="Not known yet" Min="Clock.Today" @bind-Value="_form.Start" />
-        </div>
+        </Field>
+        <Field Context="control" Id="start" Label="Planned start" Name="@nameof(OpenOpportunityRequest.PlannedStart)" For="() => _form.Start">
+            <DateField @attributes="control" Placeholder="Not known yet" Min="Clock.Today" @bind-Value="_form.Start" />
+        </Field>
         <div class="dialog-actions sm:col-span-2">
             <button type="button" class="button button--ghost" @onclick="OnClose">Cancel</button>
             <button type="submit" class="button button--primary" disabled="@_saving">Open it</button>

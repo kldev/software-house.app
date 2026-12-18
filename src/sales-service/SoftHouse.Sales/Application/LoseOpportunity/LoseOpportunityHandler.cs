@@ -24,7 +24,7 @@ public static class LoseOpportunityHandler
             command.Actor
         );
         var errors = new Errors();
-        var reason = errors.Take(LostReason.TryCreate(command.Reason));
+        var reason = errors.Take(LostReason.TryCreate(command.Reason), nameof(command.Reason));
         errors.ThrowIfAny();
 
         var @event = new OpportunityClosedAsLost(
