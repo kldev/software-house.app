@@ -1,8 +1,18 @@
 @page "/clients"
 @inject AppClock Clock
+@inject NavigationManager Navigation
 @inject SalesClient Sales
 <PageTitle>Clients · SoftHouse</PageTitle>
-<PageHeader Section="Sales" Title="Clients" Description="The companies we sell to, and whom to talk to there." />
+<PageHeader Section="Sales" Title="Clients" Description="The companies we sell to, and whom to talk to there.">
+    <Actions>
+        <AuthorizeView>
+            @if (Person.From(context.User).SellsDeals)
+            {
+                <button type="button" class="button button--primary" @onclick="() => _registering = true"><Icon Name="plus" />New client</button>
+            }
+        </AuthorizeView>
+    </Actions>
+</PageHeader>
 <SliceTable TRow="ClientListItem" Load="LoadAsync" Empty="No clients yet.">
     <Head>
         <th>Client</th>
@@ -19,8 +29,14 @@
         </tr>
     </Row>
 </SliceTable>
+@if (_registering)
+{
+    <RegisterClientDialog OnClose="() => _registering = false" OnRegistered="@(id => Navigation.NavigateTo($"clients/{id}"))" />
+}
 
 @code {
+    private bool _registering;
+
     private async Task<Slice<ClientListItem>> LoadAsync(int page, CancellationToken ct)
     {
         var slice = await Sales.Api.Sales.Clients.GetAsync(request => request.QueryParameters.Page = page, ct);

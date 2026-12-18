@@ -282,8 +282,8 @@ dotnet test src/tests/SoftHouse.IntegrationTests.Flow
 
 A portfolio project: the flow above works from end to end. The web covers opportunities from the first lead to won or
 lost, with offers, follow-ups and the contact people of the clients, projects with their team and budget, hours and
-their approval. The only login is the demo token, which is off in production. Not built yet: registering a client in the
-web, cancelling a planned project, milestones.
+their approval. The only login is the demo token, which is off in production. Not built yet: cancelling a planned
+project, milestones.
 
 ## License
 

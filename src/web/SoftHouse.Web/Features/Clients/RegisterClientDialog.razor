@@ -1,0 +1,75 @@
+@inherits ApiComponent
+@inject SalesClient Sales
+<Dialog Title="New client" Description="The name and the tax ID are each used once." OnClose="OnClose">
+    <ErrorList Messages="Errors" />
+    <EditForm Model="_form" OnSubmit="SaveAsync" class="grid gap-4 sm:grid-cols-2">
+        <div class="field sm:col-span-2">
+            <label class="label" for="name">Company name</label>
+            <InputText id="name" class="input" maxlength="200" autocomplete="off" @bind-Value="_form.Name" />
+        </div>
+        <div class="field">
+            <label class="label" for="tax-id">Tax ID</label>
+            <InputText id="tax-id" class="input font-mono" maxlength="30" autocomplete="off" placeholder="Not known yet" @bind-Value="_form.TaxId" />
+        </div>
+        <div class="field">
+            <label class="label" for="industry">Industry</label>
+            <InputSelect id="industry" class="input" @bind-Value="_form.Industry">
+                <option value="">Not known yet</option>
+                @foreach (var industry in Enum.GetValues<Industry>())
+                {
+                    <option value="@industry">@Format.Words(industry)</option>
+                }
+            </InputSelect>
+        </div>
+        <div class="flex justify-end gap-2 sm:col-span-2">
+            <button type="button" class="button button--ghost" @onclick="OnClose">Cancel</button>
+            <button type="submit" class="button button--primary" disabled="@_saving">Register</button>
+        </div>
+    </EditForm>
+</Dialog>
+
+@code {
+    private readonly Form _form = new();
+    private bool _saving;
+
+    [Parameter, EditorRequired]
+    public EventCallback OnClose { get; set; }
+
+    [Parameter, EditorRequired]
+    public EventCallback<Guid> OnRegistered { get; set; }
+
+    private async Task SaveAsync()
+    {
+        _saving = true;
+        try
+        {
+            ClientRegistered? registered = null;
+            await CallAsync(async ct =>
+                registered = await Sales.Api.Sales.Clients.PostAsync(
+                    new RegisterClientRequest
+                    {
+                        Name = _form.Name,
+                        TaxId = _form.TaxId,
+                        Industry = _form.Industry,
+                    },
+                    cancellationToken: ct
+                )
+            );
+            if (registered?.ClientId is { } id)
+                await OnRegistered.InvokeAsync(id);
+        }
+        finally
+        {
+            _saving = false;
+        }
+    }
+
+    private sealed class Form
+    {
+        public string? Name { get; set; }
+
+        public string? TaxId { get; set; }
+
+        public Industry? Industry { get; set; }
+    }
+}
