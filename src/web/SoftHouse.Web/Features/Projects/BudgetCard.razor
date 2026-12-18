@@ -1,0 +1,56 @@
+<Card Title="Budget" Description="Sold hours, and the approved ones used so far.">
+    <Table>
+        <Head>
+            <th>Work</th>
+            <th class="num">Hours</th>
+            <th>Used</th>
+            @if (SeesMoney && IsHourly)
+            {
+                <th class="num">Hourly rate</th>
+            }
+        </Head>
+        <ChildContent>
+            @foreach (var line in Project.Budget ?? [])
+            {
+                <tr @key="line.WorkType">
+                    <td>@Format.Words(line.WorkType)</td>
+                    <td class="num">@Format.Number(line.UsedHours) / @Format.Number(line.Hours)</td>
+                    <td><UsedBar Percent="line.UsedPercent ?? 0" /></td>
+                    @if (SeesMoney && IsHourly)
+                    {
+                        <td class="num">@Format.Money(line.HourlyRate, Project.Currency)</td>
+                    }
+                </tr>
+            }
+        </ChildContent>
+        <Foot>
+            <td>Together</td>
+            <td class="num">@Format.Number(Project.UsedHours) / @Format.Number(Project.BudgetHours)</td>
+            <td><UsedBar Percent="Project.UsedPercent ?? 0" /></td>
+            @if (SeesMoney && IsHourly)
+            {
+                <td></td>
+            }
+        </Foot>
+    </Table>
+    @if (SeesMoney)
+    {
+        <p class="mt-4 text-sm">
+            Sold for <strong class="font-mono font-medium">@Format.Money(Project.Value, Project.Currency)</strong>@if (IsHourly)
+            {
+                <span>, used hours are worth <strong class="font-mono font-medium">@Format.Money(Project.UsedValue, Project.Currency)</strong></span>
+            }
+        </p>
+    }
+</Card>
+
+@code {
+    [Parameter, EditorRequired]
+    public ProjectDetails Project { get; set; } = null!;
+
+    /// <summary>Whether to show rates and amounts.</summary>
+    [Parameter, EditorRequired]
+    public bool SeesMoney { get; set; }
+
+    private bool IsHourly => Project.PricingModel == PricingModel.TimeAndMaterials;
+}

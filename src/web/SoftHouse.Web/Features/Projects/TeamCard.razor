@@ -1,0 +1,27 @@
+@inject AppClock Clock
+<Card Title="Team" Description="Who may book hours on it, on what and when.">
+    <Table Empty="@(Project.Team is { Count: > 0 } ? null : "Nobody is on the team yet.")">
+        <Head>
+            <th>Person</th>
+            <th>Work</th>
+            <th>From</th>
+            <th>To</th>
+        </Head>
+        <ChildContent>
+            @foreach (var member in (Project.Team ?? []).OrderBy(member => member.Person?.DisplayName, StringComparer.OrdinalIgnoreCase).ThenBy(member => member.From.GetValueOrDefault().ToDay()))
+            {
+                <tr @key="(member.Person?.Id, member.From.GetValueOrDefault().ToDay())" class="@(member.To is { } to && to.ToDay() < Clock.Today ? "text-muted" : "")">
+                    <td class="font-medium">@member.Person?.DisplayName</td>
+                    <td>@string.Join(", ", (member.WorkTypes ?? []).Select(workType => Format.Words(workType)))</td>
+                    <td class="day">@Format.Day(member.From.GetValueOrDefault().ToDay())</td>
+                    <td class="day">@(member.To is { } last ? Format.Day(last.ToDay()) : "open")</td>
+                </tr>
+            }
+        </ChildContent>
+    </Table>
+</Card>
+
+@code {
+    [Parameter, EditorRequired]
+    public ProjectDetails Project { get; set; } = null!;
+}

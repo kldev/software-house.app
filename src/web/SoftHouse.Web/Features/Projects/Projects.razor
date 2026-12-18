@@ -16,7 +16,7 @@
     </Head>
     <Row>
         <tr @key="context.Id">
-            <td class="font-medium">@context.Name</td>
+            <td><a class="row-open" href="@($"projects/{context.Id}")">@context.Name</a></td>
             <td>@context.Client?.Name</td>
             <td><StatusChip Value="context.Status" /></td>
             <td>@(context.Manager?.DisplayName ?? "nobody")</td>

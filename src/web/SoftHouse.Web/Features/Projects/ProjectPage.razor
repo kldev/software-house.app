@@ -1,0 +1,80 @@
+@page "/projects/{Id:guid}"
+@inherits ApiComponent
+@inject AppClock Clock
+@inject OperationsClient Operations
+<PageTitle>@(_project?.Name ?? "Project") · SoftHouse</PageTitle>
+@if (_project is null)
+{
+    <PageHeader Section="Project" Title="@(Errors.Count > 0 ? "Not available" : "Loading…")" Description="@(Errors.Count > 0 ? "A project appears a moment after its opportunity is won." : null)" />
+    <ErrorList Messages="Errors" />
+    @if (Errors.Count > 0)
+    {
+        <button type="button" class="button button--secondary" @onclick="ReloadAsync">Read it again</button>
+    }
+}
+else
+{
+    <PageHeader Section="Project" Title="@(_project.Name ?? "")" Description="@($"{_project.Client?.Name} · {Format.Words(_project.PricingModel)}")">
+        <Actions><StatusChip Value="_project.Status" /></Actions>
+    </PageHeader>
+    <ErrorList Messages="Errors" />
+    @if (_project.HoldReason is not null)
+    {
+        <div class="alert alert--warning mb-5" role="status">
+            <Icon Name="triangle-alert" Class="mt-0.5 size-4" />
+            <div class="text-sm">
+                <p class="font-medium">On hold</p>
+                <p>@_project.HoldReason</p>
+            </div>
+        </div>
+    }
+    <div class="grid grid-cols-1 items-start gap-5 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+        <div class="space-y-5">
+            <TeamCard Project="_project" />
+            <BudgetCard Project="_project" SeesMoney="_person?.SeesBudgets == true" />
+        </div>
+        <Card Title="About">
+            <dl class="facts">
+                <dt>Manager</dt>
+                <dd>@(_project.Manager?.DisplayName ?? "Nobody yet")</dd>
+                <dt>Salesperson</dt>
+                <dd>@_project.Salesperson?.DisplayName</dd>
+                <dt>Sold</dt>
+                <dd>@(_project.PlannedAt is { } sold ? Format.Day(Clock.ToLocal(sold)) : "")</dd>
+                <dt>Planned start</dt>
+                <dd>@(_project.PlannedStart is { } start ? Format.Day(start.ToDay()) : "Not known")</dd>
+                @if (_project.StartedAt is { } started)
+                {
+                    <dt>Started</dt>
+                    <dd>@Format.Day(Clock.ToLocal(started))</dd>
+                }
+                @if (_project.ClosedAt is { } closed)
+                {
+                    <dt>Closed</dt>
+                    <dd>@Format.Day(Clock.ToLocal(closed))</dd>
+                }
+            </dl>
+            <a class="button button--secondary button--sm mt-4" href="opportunities/@Id"><Icon Name="handshake" />The opportunity it comes from</a>
+        </Card>
+    </div>
+}
+
+@code {
+    private ProjectDetails? _project;
+    private Person? _person;
+
+    [Parameter]
+    public Guid Id { get; set; }
+
+    [CascadingParameter]
+    private Task<AuthenticationState> Authentication { get; set; } = null!;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _person = Person.From((await Authentication).User);
+        await ReloadAsync();
+    }
+
+    private Task ReloadAsync() =>
+        CallAsync(async ct => _project = await Operations.Api.Delivery.Projects[Id].GetAsync(cancellationToken: ct));
+}
