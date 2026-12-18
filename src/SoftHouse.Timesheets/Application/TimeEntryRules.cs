@@ -32,6 +32,9 @@ public static class TimeEntryRules
         "Hours can be booked only on a project that has started and is not closed.";
     public const string NotOnTeamMessage = "You are not on the team of this project on that day.";
 
+    public const string NotEditableMessage =
+        "This month was sent for approval; its hours cannot be changed unless a manager rejects it.";
+
     public static string WorkTypeNotYoursMessage(WorkType workType) =>
         $"On this project you cannot book {workType} on that day.";
 
@@ -94,8 +97,16 @@ public static class TimeEntryRules
         return new TimeEntry(entryId, day, project.ToRef(), workType, hours, description.Value);
     }
 
+    /// <exception cref="BusinessRuleException">The month waits for approval or has it.</exception>
+    public static void CheckEditable(Timesheet? timesheet)
+    {
+        if (timesheet is { CanBeChanged: false })
+            throw new BusinessRuleException(NotEditableMessage);
+    }
+
     /// <summary>The timesheet that has this entry. The first line of a handler that changes one.</summary>
     /// <exception cref="NotFoundException">The person has no such entry in that month.</exception>
+    /// <exception cref="BusinessRuleException">The month waits for approval or has it.</exception>
     public static Timesheet WithEntry(Timesheet? timesheet, Guid organizationId, Guid entryId)
     {
         var found = OrganizationAccess.Found(
@@ -104,6 +115,9 @@ public static class TimeEntryRules
             "Time entry",
             entryId
         );
-        return found.HasEntry(entryId) ? found : throw new NotFoundException("Time entry", entryId);
+        if (!found.HasEntry(entryId))
+            throw new NotFoundException("Time entry", entryId);
+        CheckEditable(found);
+        return found;
     }
 }

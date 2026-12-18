@@ -1,0 +1,365 @@
+using NSubstitute;
+using SoftHouse.SharedKernel;
+using SoftHouse.SharedKernel.Exceptions;
+using SoftHouse.SharedKernel.Snapshots;
+using SoftHouse.SharedKernel.Tenant;
+using SoftHouse.SharedKernel.Time;
+using SoftHouse.Timesheets.Application;
+using SoftHouse.Timesheets.Application.ApproveProjectHours;
+using SoftHouse.Timesheets.Application.ChangeTimeEntry;
+using SoftHouse.Timesheets.Application.LogTime;
+using SoftHouse.Timesheets.Application.RejectTimesheet;
+using SoftHouse.Timesheets.Application.RemoveTimeEntry;
+using SoftHouse.Timesheets.Application.SubmitTimesheet;
+using SoftHouse.Timesheets.Domain.ValueObjects;
+using SoftHouse.Timesheets.Events;
+
+namespace SoftHouse.Timesheets.Domain.Tests;
+
+public sealed class ApprovalHandlersTests
+{
+    private static readonly FixedClock Clock = new(
+        new DateTimeOffset(2026, 4, 1, 8, 0, 0, TimeSpan.Zero)
+    );
+
+    private static readonly DateOnly March = new(2026, 3, 1);
+    private static readonly Guid Organization = Guid.NewGuid();
+    private static readonly UserRef Dev = new(Guid.NewGuid(), "Dev");
+    private static readonly UserRef Pat = new(Guid.NewGuid(), "Pat");
+    private static readonly UserRef Ola = new(Guid.NewGuid(), "Ola");
+    private static readonly ProjectRef Shop = new(Guid.NewGuid(), "Online shop", "Acme");
+    private static readonly ProjectRef Portal = new(Guid.NewGuid(), "Portal", "Globex");
+
+    private readonly IProjectSnapshotRepository _projects =
+        Substitute.For<IProjectSnapshotRepository>();
+
+    private readonly Timesheet _timesheet = Timesheet.Create(
+        new TimesheetOpened(
+            TimesheetId.For(Organization, Dev.Id, March),
+            Organization,
+            Dev,
+            March,
+            Clock.UtcNow
+        )
+    );
+
+    public ApprovalHandlersTests()
+    {
+        RunBy(Shop, Pat);
+        RunBy(Portal, Ola);
+    }
+
+    [Fact]
+    public void Sending_sums_the_hours_of_each_project()
+    {
+        Book(Shop, 8);
+        Book(Portal, 2.5m);
+        Book(Shop with { Name = "Web shop" }, 4);
+
+        var submitted = Submit();
+
+        Assert.Equal(
+            (_timesheet.Id, Dev, 1),
+            (submitted.TimesheetId, submitted.Person, submitted.Submission)
+        );
+        Assert.Equal(
+            [new ProjectHours(Shop with { Name = "Web shop" }, 12), new ProjectHours(Portal, 2.5m)],
+            submitted.Projects
+        );
+        Assert.Equal(TimesheetStatus.Submitted, _timesheet.Status);
+    }
+
+    [Fact]
+    public void A_month_without_hours_is_not_sent()
+    {
+        var command = new SubmitTimesheet(Organization, Dev, March);
+
+        foreach (var timesheet in new[] { null, _timesheet })
+        {
+            var thrown = Assert.Throws<BusinessRuleException>(() =>
+                SubmitTimesheetHandler.Handle(command, timesheet, Clock)
+            );
+            Assert.Equal(SubmitTimesheetHandler.EmptyMessage, thrown.Message);
+        }
+    }
+
+    [Fact]
+    public async Task The_last_approval_completes_the_month()
+    {
+        Book(Shop, 8);
+        Book(Portal, 4);
+        Submit();
+
+        var first = await ApproveAsync(Shop, Pat);
+        Assert.Equal(TimesheetStatus.Submitted, _timesheet.Status);
+        var last = await ApproveAsync(Portal, Ola);
+
+        Assert.Equal(
+            [
+                new ProjectHoursApproved(
+                    _timesheet.Id,
+                    Organization,
+                    Dev,
+                    1,
+                    Shop,
+                    Pat,
+                    Clock.UtcNow
+                ),
+            ],
+            first
+        );
+        Assert.Equal(
+            [
+                new ProjectHoursApproved(
+                    _timesheet.Id,
+                    Organization,
+                    Dev,
+                    1,
+                    Portal,
+                    Ola,
+                    Clock.UtcNow
+                ),
+                new TimesheetFullyApproved(_timesheet.Id, Organization, Dev, 1, Clock.UtcNow),
+            ],
+            last
+        );
+        Assert.Equal(TimesheetStatus.Approved, _timesheet.Status);
+    }
+
+    [Fact]
+    public async Task A_manager_decides_only_about_their_own_project()
+    {
+        Book(Shop, 8);
+        Submit();
+
+        await Assert.ThrowsAsync<ForbiddenException>(() => ApproveAsync(Shop, Ola));
+        await Assert.ThrowsAsync<ForbiddenException>(() => RejectAsync(Shop, Ola, "No"));
+        // Her project, but this month has no hours on it.
+        await NotWaitingAsync(() => ApproveAsync(Portal, Ola));
+        await Assert.ThrowsAsync<NotFoundException>(() =>
+            ApproveAsync(new ProjectRef(Guid.NewGuid(), "Unknown", "Nobody"), Pat)
+        );
+    }
+
+    [Fact]
+    public async Task Another_organization_finds_nothing()
+    {
+        Book(Shop, 8);
+        Submit();
+        var decision = new Decision(_timesheet.Id, Shop.Id, Guid.NewGuid(), 1, Pat);
+
+        foreach (var timesheet in new[] { null, _timesheet })
+            await Assert.ThrowsAsync<NotFoundException>(() =>
+                ApproveProjectHoursHandler.HandleAsync(
+                    new ApproveProjectHours(decision),
+                    timesheet,
+                    _projects,
+                    Clock,
+                    CancellationToken.None
+                )
+            );
+    }
+
+    [Fact]
+    public async Task Only_what_waits_can_be_decided()
+    {
+        Book(Shop, 8);
+        Book(Portal, 8);
+        await NotWaitingAsync(() => ApproveAsync(Shop, Pat));
+        Submit();
+        await ApproveAsync(Shop, Pat);
+
+        await NotWaitingAsync(() => ApproveAsync(Shop, Pat));
+        await NotWaitingAsync(() => RejectAsync(Shop, Pat, "Too late"));
+    }
+
+    [Fact]
+    public async Task After_a_rejection_every_project_is_approved_again()
+    {
+        Book(Shop, 8);
+        Book(Portal, 8);
+        Submit();
+        await ApproveAsync(Shop, Pat);
+
+        var rejected = await RejectAsync(Portal, Ola, " It was 4 hours ");
+
+        Assert.Equal(
+            new TimesheetRejected(
+                _timesheet.Id,
+                Organization,
+                Dev,
+                1,
+                Portal,
+                "It was 4 hours",
+                Ola,
+                Clock.UtcNow
+            ),
+            rejected
+        );
+        Assert.True(_timesheet.CanBeChanged);
+        Assert.Equal((2, 2), (Submit().Submission, _timesheet.WaitingCount));
+        // Pat still looks at the hours from before the correction.
+        await Assert.ThrowsAsync<ConflictException>(() => ApproveAsync(Shop, Pat, submission: 1));
+        await ApproveAsync(Shop, Pat, submission: 2);
+    }
+
+    [Fact]
+    public async Task A_rejection_says_why()
+    {
+        Book(Shop, 8);
+        Submit();
+
+        var missing = await Assert.ThrowsAsync<ValidationException>(() =>
+            RejectAsync(Shop, Pat, " ")
+        );
+        var tooLong = await Assert.ThrowsAsync<ValidationException>(() =>
+            RejectAsync(Shop, Pat, new string('a', RejectionReason.MaxLength + 1))
+        );
+
+        Assert.Equal([RejectionReason.RequiredMessage], missing.Errors);
+        Assert.Equal([RejectionReason.TooLongMessage], tooLong.Errors);
+    }
+
+    [Fact]
+    public async Task Nothing_changes_after_sending_or_approval()
+    {
+        var entryId = Book(Shop, 8);
+        Submit();
+        await CheckAsync();
+        await ApproveAsync(Shop, Pat);
+        await CheckAsync();
+        return;
+
+        async Task CheckAsync()
+        {
+            var input = new TimeEntryInput(Shop.Id, March, WorkType.Development, 1, "More");
+            var messages = new[]
+            {
+                await Assert.ThrowsAsync<BusinessRuleException>(() =>
+                    LogTimeHandler.HandleAsync(
+                        new LogTime(Organization, Dev, input),
+                        _timesheet,
+                        _projects,
+                        Clock,
+                        CancellationToken.None
+                    )
+                ),
+                await Assert.ThrowsAsync<BusinessRuleException>(() =>
+                    ChangeTimeEntryHandler.HandleAsync(
+                        new ChangeTimeEntry(Organization, Dev, March, entryId, input),
+                        _timesheet,
+                        _projects,
+                        Clock,
+                        CancellationToken.None
+                    )
+                ),
+                Assert.Throws<BusinessRuleException>(() =>
+                    RemoveTimeEntryHandler.Handle(
+                        new RemoveTimeEntry(Organization, Dev, March, entryId),
+                        _timesheet,
+                        Clock
+                    )
+                ),
+            }.Select(thrown => thrown.Message);
+            Assert.All(messages, m => Assert.Equal(TimeEntryRules.NotEditableMessage, m));
+            var again = Assert.Throws<BusinessRuleException>(Submit);
+            Assert.Equal(SubmitTimesheetHandler.AlreadySentMessage, again.Message);
+        }
+    }
+
+    private static async Task NotWaitingAsync(Func<Task> decide) =>
+        Assert.Equal(
+            ApprovalRules.NotWaitingMessage,
+            (await Assert.ThrowsAsync<BusinessRuleException>(decide)).Message
+        );
+
+    private void RunBy(ProjectRef project, UserRef manager) =>
+        _projects
+            .GetProjectAsync(
+                project.Id,
+                OrganizationId.From(Organization),
+                Arg.Any<CancellationToken>()
+            )
+            .Returns(
+                new ProjectSnapshot(
+                    project.Id,
+                    project.Name,
+                    project.ClientName,
+                    PricingModel.TimeAndMaterials,
+                    ProjectSnapshotStatus.Active
+                )
+                {
+                    ManagerId = manager.Id,
+                }
+            );
+
+    private Guid Book(ProjectRef project, decimal hours)
+    {
+        var entry = new TimeEntry(
+            Guid.NewGuid(),
+            March,
+            project,
+            WorkType.Development,
+            hours,
+            "Work"
+        );
+        _timesheet.Apply(
+            new TimeEntryLogged(_timesheet.Id, Organization, Dev, entry, Clock.UtcNow)
+        );
+        return entry.Id;
+    }
+
+    private TimesheetSubmitted Submit()
+    {
+        var (reply, stored) = SubmitTimesheetHandler.Handle(
+            new SubmitTimesheet(Organization, Dev, March),
+            _timesheet,
+            Clock
+        );
+        Assert.Same(reply, Assert.Single(stored));
+        _timesheet.Apply(reply);
+        return reply;
+    }
+
+    private async Task<Wolverine.Marten.Events> ApproveAsync(
+        ProjectRef project,
+        UserRef manager,
+        int submission = 1
+    )
+    {
+        var (reply, stored) = await ApproveProjectHoursHandler.HandleAsync(
+            new ApproveProjectHours(
+                new Decision(_timesheet.Id, project.Id, Organization, submission, manager)
+            ),
+            _timesheet,
+            _projects,
+            Clock,
+            CancellationToken.None
+        );
+        _timesheet.Apply(reply);
+        foreach (var completed in stored.OfType<TimesheetFullyApproved>())
+            _timesheet.Apply(completed);
+        return stored;
+    }
+
+    private async Task<TimesheetRejected> RejectAsync(
+        ProjectRef project,
+        UserRef manager,
+        string reason
+    )
+    {
+        var (reply, stored) = await RejectTimesheetHandler.HandleAsync(
+            new RejectTimesheet(
+                new Decision(_timesheet.Id, project.Id, Organization, 1, manager),
+                reason
+            ),
+            _timesheet,
+            _projects,
+            Clock,
+            CancellationToken.None
+        );
+        Assert.Same(reply, Assert.Single(stored));
+        _timesheet.Apply(reply);
+        return reply;
+    }
+}

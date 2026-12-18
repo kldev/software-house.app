@@ -16,10 +16,20 @@ public interface IProjectSnapshotRepository
         OrganizationId organizationId,
         CancellationToken ct
     );
+
+    /// <summary>
+    /// Every project this person runs now, also a closed one. For lists: a change made a moment ago may not be there
+    /// yet, so a rule asks <see cref="GetProjectAsync"/>.
+    /// </summary>
+    Task<IReadOnlyList<Guid>> GetManagedProjectIdsAsync(
+        Guid managerId,
+        OrganizationId organizationId,
+        CancellationToken ct
+    );
 }
 
 /// <summary>
-/// What a rule about booking hours needs. <see cref="Status"/> and <see cref="Members"/> default to "we do not know",
+/// What a rule about booking hours needs. <see cref="Status"/>, <see cref="ManagerId"/> and <see cref="Members"/> default to "we do not know",
 /// on which a rule refuses.
 /// </summary>
 public sealed record ProjectSnapshot(
@@ -30,6 +40,9 @@ public sealed record ProjectSnapshot(
     ProjectSnapshotStatus Status = ProjectSnapshotStatus.Unknown
 )
 {
+    /// <summary>Who approves the hours; null when nobody runs the project yet.</summary>
+    public Guid? ManagerId { get; init; }
+
     public IReadOnlyList<ProjectMemberSnapshot> Members { get; init; } = [];
 
     public ProjectRef ToRef() => new(Id, Name, ClientName);

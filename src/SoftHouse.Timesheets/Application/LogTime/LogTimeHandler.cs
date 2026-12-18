@@ -29,6 +29,7 @@ public static class LogTimeHandler
         CancellationToken ct
     )
     {
+        TimeEntryRules.CheckEditable(timesheet);
         var now = clock.UtcNow;
         var entry = await TimeEntryRules.CheckAsync(
             command.Entry,

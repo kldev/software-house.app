@@ -7,7 +7,7 @@ using SoftHouse.SharedKernel.Tenant;
 namespace SoftHouse.Delivery.Infrastructure.Query;
 
 /// <summary>
-/// From the project's stream, not the projection: somebody just put on a team can book hours at once. Public because
+/// One project comes from its stream, not the projection: somebody just put on a team can book hours at once. Public because
 /// Wolverine's generated code, in another assembly, creates it.
 /// </summary>
 public sealed class ProjectSnapshots(IDocumentSession session) : IProjectSnapshotRepository
@@ -33,6 +33,7 @@ public sealed class ProjectSnapshots(IDocumentSession session) : IProjectSnapsho
             StatusOf(project.Status)
         )
         {
+            ManagerId = project.Manager?.Id,
             Members =
             [
                 .. project.Team.Select(member => new ProjectMemberSnapshot(
@@ -44,6 +45,17 @@ public sealed class ProjectSnapshots(IDocumentSession session) : IProjectSnapsho
             ],
         };
     }
+
+    public async Task<IReadOnlyList<Guid>> GetManagedProjectIdsAsync(
+        Guid managerId,
+        OrganizationId organizationId,
+        CancellationToken ct
+    ) =>
+        await session
+            .Query<ProjectProjection>()
+            .Where(p => p.OrganizationId == organizationId.Value && p.Manager!.Id == managerId)
+            .Select(p => p.Id)
+            .ToListAsync(ct);
 
     private static ProjectSnapshotStatus StatusOf(ProjectStatus status) =>
         status switch
