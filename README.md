@@ -41,7 +41,8 @@ salesperson is told to call the client. Two event-sourced services, one message 
   are tested without a database, a broker or a host.
 - **The same events feed different reads.** Details are rebuilt from the stream on each read, so you see your own
   change at once. Lists are documents kept by a background projection. The reports (budgets, the sales funnel,
-  people's hours) are plain SQL tables, filled through EF Core, that any reporting tool can query.
+  people's hours) are plain SQL tables, filled through EF Core, that any reporting tool can query. When such a
+  projection stops, `/health/projections` of its host says which one, and Aspire shows the host as unhealthy.
 - **Another organization's data does not exist.** Asking for it gives 404, not 403, which would confirm the id.
 - **One description runs development and makes production.** `aspire run` starts everything locally, and
   `aspire publish` turns the same code into a Docker Compose file with health checks and a starting order.
@@ -50,7 +51,7 @@ salesperson is told to call the client. Two event-sourced services, one message 
 - **Lists made for many clients.** Nothing loads all of them: a client is picked from the 25 newest or found by typing a
   part of the name or the tax ID. Trigram indexes of PostgreSQL keep a search at a few milliseconds, measured with
   20,000 clients and 40,000 opportunities.
-- **485 tests**, 191 of them against real PostgreSQL and RabbitMQ containers or a running host.
+- **486 tests**, 192 of them against real PostgreSQL and RabbitMQ containers or a running host.
 
 ## Screenshots
 
@@ -288,7 +289,7 @@ sign-in is off there, and the web has no other yet.
 | Tests | Number | Need Docker |
 |---|---|---|
 | Rules of Sales, Delivery and Timesheets (`*.Domain.Tests`) | 202 | no |
-| Each host over HTTP, the gateway, the store and the migrator (`IntegrationTests.*`) | 181 | yes |
+| Each host over HTTP, the gateway, the store and the migrator (`IntegrationTests.*`) | 182 | yes |
 | The web: signing in, dates and times, the calendar, offers, the month of hours, suggestions and filters (`Web.Tests`) | 92 | no |
 | Both hosts with a broker between them (`IntegrationTests.Flow`) | 10 | yes |
 

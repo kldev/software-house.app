@@ -38,7 +38,7 @@ var seedEnabled = builder.Configuration.IsSeedEnabled();
     builder.Services.AddJwtAuthentication();
     builder.Services.AddUserCatalogue(builder.Configuration);
     builder.Services.AddAppOpenApi();
-    builder.Services.AddApiHealthChecks();
+    builder.Services.AddApiHealthChecks(builder.Configuration);
 }
 
 var app = builder.Build();

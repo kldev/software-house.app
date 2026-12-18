@@ -137,6 +137,8 @@ IResourceBuilder<DotnetProjectResource> AddMonolith(
         .WithEnvironment("Jwt__SigningKey", jwtSigningKey)
         .PublishFrom($"Dockerfile.{target}-api")
         .WithHttpHealthCheck("/health/ready")
+        // Shows a stopped projection in the dashboard; the gateway and a deployment ask only for /health/ready.
+        .WithHttpHealthCheck("/health/projections")
         .WaitForCompletion(migrator)
         .WaitFor(rabbitMq);
 }
