@@ -35,6 +35,7 @@ internal static class MapOpen
     }
 
     private sealed record OpenOpportunityRequest(
+        [property: Description("What is being sold, up to 200 characters.")] string? Title,
         [property: Description("A client of the caller's organization.")] Guid ClientId,
         [property: Description("What the client would buy.")] ServiceKind? ServiceKind,
         [property: Description("Expected worth, positive, up to two decimal places.")]
@@ -47,6 +48,7 @@ internal static class MapOpen
         public OpenOpportunity ToCommand(AppUserAuthenticated caller) =>
             new(
                 caller.OrganizationId.Value,
+                Title,
                 ClientId,
                 ServiceKind,
                 EstimatedValue,

@@ -35,6 +35,7 @@ internal sealed class OpportunityQueries(IQuerySession session) : IOpportunityQu
         return page.ToSlice<OpportunityListItem>([
             .. rows.Select(o => new OpportunityListItem(
                 o.Id,
+                o.Title,
                 o.Client,
                 o.Salesperson,
                 o.ServiceKind,

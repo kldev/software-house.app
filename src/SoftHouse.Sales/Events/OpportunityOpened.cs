@@ -11,6 +11,7 @@ namespace SoftHouse.Sales.Events;
 public sealed record OpportunityOpened(
     Guid OpportunityId,
     Guid OrganizationId,
+    string Title,
     ClientRef Client,
     UserRef Salesperson,
     ServiceKind ServiceKind,

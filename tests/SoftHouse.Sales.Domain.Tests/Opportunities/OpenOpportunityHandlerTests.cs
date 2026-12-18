@@ -22,6 +22,7 @@ public sealed class OpenOpportunityHandlerTests
 
     private static readonly OpenOpportunity Valid = new(
         Guid.NewGuid(),
+        " Online shop ",
         Acme.Id,
         ServiceKind.WebApplication,
         44_400m,
@@ -51,6 +52,7 @@ public sealed class OpenOpportunityHandlerTests
             new OpportunityOpened(
                 opened.OpportunityId,
                 Valid.OrganizationId,
+                "Online shop",
                 Acme,
                 Valid.Actor.User,
                 ServiceKind.WebApplication,
@@ -82,6 +84,7 @@ public sealed class OpenOpportunityHandlerTests
             HandleAsync(
                 Valid with
                 {
+                    Title = " ",
                     ClientId = Guid.Empty,
                     ServiceKind = null,
                     EstimatedValue = null,
@@ -92,6 +95,7 @@ public sealed class OpenOpportunityHandlerTests
 
         Assert.Equal(
             [
+                OpportunityTitle.RequiredMessage,
                 OpenOpportunityHandler.ClientRequiredMessage,
                 OpenOpportunityHandler.ServiceKindMessage,
                 EstimatedValue.InvalidMessage,

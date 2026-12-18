@@ -8,6 +8,7 @@ namespace SoftHouse.Sales.Projections;
 public sealed record OpportunityProjection(
     Guid Id,
     Guid OrganizationId,
+    string Title,
     ClientRef Client,
     UserRef Salesperson,
     ServiceKind ServiceKind,
@@ -22,6 +23,7 @@ public sealed record OpportunityProjection(
         new(
             @event.OpportunityId,
             @event.OrganizationId,
+            @event.Title,
             @event.Client,
             @event.Salesperson,
             @event.ServiceKind,

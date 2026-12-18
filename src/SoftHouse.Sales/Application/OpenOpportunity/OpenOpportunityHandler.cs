@@ -23,12 +23,13 @@ public static class OpenOpportunityHandler
     )
     {
         var organizationId = OrganizationId.From(command.OrganizationId);
-        var (serviceKind, value, currency) = CheckValues(command);
+        var (title, serviceKind, value, currency) = CheckValues(command);
         var client = await SalesAccess.ClientAsync(clients, command.ClientId, organizationId, ct);
 
         var @event = new OpportunityOpened(
             OpportunityId.New().Value,
             organizationId.Value,
+            title.Value,
             client,
             command.Actor.User,
             serviceKind,
@@ -41,17 +42,21 @@ public static class OpenOpportunityHandler
         return @event;
     }
 
-    private static (ServiceKind ServiceKind, EstimatedValue Value, Currency Currency) CheckValues(
-        OpenOpportunity command
-    )
+    private static (
+        OpportunityTitle Title,
+        ServiceKind ServiceKind,
+        EstimatedValue Value,
+        Currency Currency
+    ) CheckValues(OpenOpportunity command)
     {
         var errors = new Errors();
+        var title = errors.Take(OpportunityTitle.TryCreate(command.Title));
         errors.Require(command.ClientId != Guid.Empty, ClientRequiredMessage);
         var serviceKind = command.ServiceKind.GetValueOrDefault();
         errors.Require(Enum.IsDefined(serviceKind), ServiceKindMessage);
         var value = errors.Take(EstimatedValue.TryCreate(command.EstimatedValue));
         var currency = errors.Take(Currency.TryCreate(command.Currency));
         errors.ThrowIfAny();
-        return (serviceKind, value, currency);
+        return (title, serviceKind, value, currency);
     }
 }

@@ -31,6 +31,7 @@ public sealed class OpportunitiesTests(SalesHostFixture fixture) : IClassFixture
         {
             var row = Assert.Single(await ListAsync(client));
             Assert.Equal(id, row.GetProperty("id").GetGuid());
+            Assert.Equal("Online shop", row.GetProperty("title").GetString());
             Assert.Equal("Proposal", row.GetProperty("stage").GetString());
             Assert.Equal("Acme", row.GetProperty("client").GetProperty("name").GetString());
             Assert.Equal(seller.Id, row.GetProperty("salesperson").GetProperty("id").GetGuid());
@@ -170,6 +171,7 @@ public sealed class OpportunitiesTests(SalesHostFixture fixture) : IClassFixture
             Path,
             new
             {
+                title = "Online shop",
                 clientId,
                 serviceKind = "WebApplication",
                 estimatedValue = 44_400.50m,

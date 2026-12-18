@@ -25,6 +25,7 @@ public sealed record OpportunityFilter(
 
 public sealed record OpportunityListItem(
     Guid Id,
+    string Title,
     ClientRef Client,
     UserRef Salesperson,
     ServiceKind ServiceKind,

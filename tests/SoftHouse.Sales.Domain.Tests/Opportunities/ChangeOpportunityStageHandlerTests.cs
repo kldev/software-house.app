@@ -19,6 +19,7 @@ public sealed class ChangeOpportunityStageHandlerTests
     private static readonly OpportunityOpened Opened = new(
         Guid.NewGuid(),
         Guid.NewGuid(),
+        "Online shop",
         new ClientRef(Guid.NewGuid(), "Acme"),
         Owner,
         ServiceKind.Consulting,

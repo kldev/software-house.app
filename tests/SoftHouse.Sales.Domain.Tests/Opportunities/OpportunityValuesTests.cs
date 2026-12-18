@@ -6,6 +6,18 @@ namespace SoftHouse.Sales.Domain.Tests.Opportunities;
 public sealed class OpportunityValuesTests
 {
     [Fact]
+    public void Title_has_a_limit()
+    {
+        var longest = new string('a', OpportunityTitle.MaxLength);
+
+        Assert.Equal(longest, OpportunityTitle.TryCreate($" {longest} ").Value?.Value);
+        Assert.Equal(
+            (null, OpportunityTitle.TooLongMessage),
+            OpportunityTitle.TryCreate(longest + "a")
+        );
+    }
+
+    [Fact]
     public void Currency_is_upper_case_without_spaces() =>
         Assert.Equal("EUR", Currency.TryCreate(" eur ").Value?.Code);
 
