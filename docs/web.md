@@ -156,6 +156,8 @@ the patterns:
   and reloaded. `SearchField` waits 300 ms after the last letter.
 - **`SliceTable` reads page by page**, with "Show more". When the filter changes, a late answer to the previous one is
   dropped.
+- **The order of a list lives in the address too.** A `SortHeader` in place of a `<th>` changes it, and the API does the
+  ordering, because the page has only some of the rows.
 - **`SuggestField` picks one of many** by typing. It shows the 25 newest first and searches on the server.
 - **A dialog is shown by a field of the page** (`@if (_registering)`). It calls the API itself and tells the page what
   came out of it. A click beside it closes it only when there is no form inside, so nothing typed is lost.

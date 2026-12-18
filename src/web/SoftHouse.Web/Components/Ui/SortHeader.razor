@@ -1,0 +1,35 @@
+@typeparam TSort where TSort : struct, Enum
+@implements IDisposable
+@inject NavigationManager Navigation
+@* The heading of a column that orders the list, kept in the address like the filters, which stay. The API does the
+   ordering: the page has only some of the rows. *@
+<th scope="col" aria-sort="@(!IsSelected ? null : Selected.Descending ? "descending" : "ascending")">
+    <a class="sort-link" href="@Navigation.With(Parameter, Selected.Choose(By).ToAddress())">
+        @Label<Icon Name="@(!IsSelected ? "chevrons-up-down" : Selected.Descending ? "arrow-down" : "arrow-up")" Class="size-3" />
+    </a>
+</th>
+
+@code {
+    [Parameter, EditorRequired]
+    public string Label { get; set; } = "";
+
+    /// <summary>What a click on it orders by.</summary>
+    [Parameter, EditorRequired]
+    public TSort By { get; set; }
+
+    [Parameter, EditorRequired]
+    public SortOrder<TSort> Selected { get; set; }
+
+    /// <summary>The name of the query parameter.</summary>
+    [Parameter]
+    public string Parameter { get; set; } = "sort";
+
+    private bool IsSelected => EqualityComparer<TSort>.Default.Equals(Selected.By, By);
+
+    public void Dispose() => Navigation.LocationChanged -= Moved;
+
+    protected override void OnInitialized() => Navigation.LocationChanged += Moved;
+
+    // A filter changed: no parameter of this component did, but its link must carry it.
+    private void Moved(object? sender, LocationChangedEventArgs e) => _ = InvokeAsync(StateHasChanged);
+}

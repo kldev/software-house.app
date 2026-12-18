@@ -81,6 +81,7 @@ A new service is a new `<name>-service/` folder in `src/`.
 - One of many (a client) is picked with `SuggestField`, which searches on the server; never a select filled with one page.
 - Filters of a list live in the address: `SearchField`, `FilterTabs`, `FilterSelect`. A link that changes one is made with
   `Navigation.With(...)`, which keeps the others.
+- A list is ordered by its API, through `SortHeader` and `SortOrder`; never by sorting the rows that were read.
 - The buttons that end a dialog stand in `dialog-actions`; one that ends or deletes something is red (`Destroys`).
 - Times go through `AppClock`, both ways. Days and times are picked with `DateField` and `DateTimeField`.
 - Tailwind classes are written in their canonical form: `npm run classes` lists the others (what VS Code marks "can be

@@ -16,12 +16,12 @@
     <SearchField Label="Name or tax ID" Value="@Search" />
     <FilterSelect TValue="Industry" Label="Industry" All="All industries" Parameter="industry" Selected="SelectedIndustry" />
 </div>
-<SliceTable TRow="ClientListItem" Load="LoadAsync" Filter="(Search, SelectedIndustry)" Empty="@(Search is null && SelectedIndustry is null ? "No clients yet." : "No clients match.")" Reset="@(Search is null && SelectedIndustry is null ? null : "clients")">
+<SliceTable TRow="ClientListItem" Load="LoadAsync" Filter="(Search, SelectedIndustry, Order)" Empty="@(Search is null && SelectedIndustry is null ? "No clients yet." : "No clients match.")" Reset="@(Search is null && SelectedIndustry is null ? null : "clients")">
     <Head>
-        <th>Client</th>
-        <th>Industry</th>
+        <SortHeader Label="Client" By="ClientSort.Name" Selected="Order" />
+        <SortHeader Label="Industry" By="ClientSort.Industry" Selected="Order" />
         <th>Tax ID</th>
-        <th>Since</th>
+        <SortHeader Label="Since" By="ClientSort.Since" Selected="Order" />
         @if (SellsDeals)
         {
             <th><span class="sr-only">New opportunity</span></th>
@@ -69,6 +69,11 @@
     [SupplyParameterFromQuery]
     private string? Industry { get; set; }
 
+    [SupplyParameterFromQuery]
+    private string? Sort { get; set; }
+
+    private SortOrder<ClientSort> Order => SortOrder<ClientSort>.Parse(Sort);
+
     private Industry? SelectedIndustry => Enum.TryParse<Industry>(Industry, out var industry) ? industry : null;
 
     protected override async Task OnInitializedAsync() => _person = Person.From((await Authentication).User);
@@ -80,6 +85,8 @@
             {
                 request.QueryParameters.Search = Search;
                 request.QueryParameters.Industry = SelectedIndustry;
+                request.QueryParameters.Sort = Order.By;
+                request.QueryParameters.Descending = Order.Descending;
                 request.QueryParameters.Page = page;
             },
             ct

@@ -246,6 +246,14 @@ button:focus-visible,
     }
   }
 
+  /* A heading that orders the list. */
+  .sort-link {
+    @apply -mx-1 inline-flex items-center gap-1 rounded-sm px-1 py-1 hover:text-foreground;
+  }
+  th[aria-sort] .sort-link {
+    @apply font-medium text-foreground;
+  }
+
   /* The link or button of a row that takes a click anywhere in it. A real link still opens in a new tab. */
   .row-open {
     @apply cursor-pointer text-left font-medium;
