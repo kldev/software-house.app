@@ -129,14 +129,17 @@ button:focus-visible,
     & th {
       @apply bg-surface-secondary px-3 py-2.5 text-left font-mono text-[0.6875rem] font-normal tracking-widest whitespace-nowrap text-muted uppercase;
     }
-    & th.text-right {
-      text-align: right;
-    }
     & td {
       @apply border-t border-border px-3 py-2.5;
     }
     & td.pl-10 {
       padding-left: 2.5rem;
+    }
+    & .num {
+      @apply text-right whitespace-nowrap;
+    }
+    & td:is(.num, .day) {
+      @apply font-mono text-xs whitespace-nowrap;
     }
   }
 

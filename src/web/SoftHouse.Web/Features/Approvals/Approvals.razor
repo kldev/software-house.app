@@ -10,7 +10,7 @@
         <th>Month</th>
         <th>Sent</th>
         <th>Project</th>
-        <th class="text-right">Hours</th>
+        <th class="num">Hours</th>
     </Head>
     <Row>
         @foreach (var part in context.Projects ?? [])
@@ -18,9 +18,9 @@
             <tr @key="(context.TimesheetId, part.Project?.Id)">
                 <td>@context.Person?.DisplayName</td>
                 <td>@(context.Month is { } month ? Format.Month(month.ToDay()) : "")</td>
-                <td class="font-mono text-xs">@(context.SubmittedAt is { } sent ? Format.Time(Clock.ToLocal(sent)) : "")</td>
+                <td class="day">@(context.SubmittedAt is { } sent ? Format.Time(Clock.ToLocal(sent)) : "")</td>
                 <td><a class="font-medium hover:underline" href="@($"approvals/{context.TimesheetId}/{part.Project?.Id}")">@part.Project?.Name</a> <span class="text-muted">· @part.Project?.ClientName</span></td>
-                <td class="text-right font-mono text-xs">@Format.Number(part.Hours)</td>
+                <td class="num">@Format.Number(part.Hours)</td>
             </tr>
         }
     </Row>

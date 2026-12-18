@@ -21,7 +21,7 @@
         <th>Stage</th>
         <th>Salesperson</th>
         <th>Opened</th>
-        <th class="text-right">Estimated value</th>
+        <th class="num">Estimated value</th>
     </Head>
     <Row>
         <tr @key="context.Id">
@@ -29,8 +29,8 @@
             <td>@context.Client?.Name</td>
             <td><StatusChip Value="context.Stage" /></td>
             <td>@context.Salesperson?.DisplayName</td>
-            <td class="font-mono text-xs">@(context.OpenedAt is { } opened ? Format.Day(Clock.ToLocal(opened)) : "")</td>
-            <td class="text-right font-mono text-xs">@Format.Money(context.EstimatedValue, context.Currency)</td>
+            <td class="day">@(context.OpenedAt is { } opened ? Format.Day(Clock.ToLocal(opened)) : "")</td>
+            <td class="num">@Format.Money(context.EstimatedValue, context.Currency)</td>
         </tr>
     </Row>
 </SliceTable>

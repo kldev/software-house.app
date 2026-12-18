@@ -52,54 +52,48 @@ else
     }
     else
     {
-        <div class="overflow-x-auto rounded-lg border border-border bg-surface">
-            <table class="hours">
-                <thead>
-                    <tr>
-                        <th class="hours__row" scope="col">Project</th>
+        <Table Class="hours">
+            <Head>
+                <th class="hours__row" scope="col">Project</th>
+                @foreach (var day in _sheet.Days)
+                {
+                    <th scope="col" class="@DayClass(day)"><span class="block">@Format.Weekday(day)</span>@day.Day</th>
+                }
+                <th scope="col" class="hours__sum">Sum</th>
+            </Head>
+            <ChildContent>
+                @foreach (var row in _sheet.Rows)
+                {
+                    <tr @key="(row.ProjectId, row.WorkType)">
+                        <th class="hours__row" scope="row">
+                            <span class="block truncate">@row.ProjectName</span>
+                            <span class="block truncate text-xs font-normal text-muted">@Format.Words(row.WorkType) · @row.ClientName</span>
+                        </th>
                         @foreach (var day in _sheet.Days)
                         {
-                            <th scope="col" class="@DayClass(day)"><span class="block">@Format.Weekday(day)</span>@day.Day</th>
+                            var hours = _sheet.Hours(row, day);
+                            var open = hours > 0 || _sheet.CanBook(row, day);
+                            <td @key="day" class="@DayClass(day) @(open ? "" : "hours__closed")">
+                                @if (open)
+                                {
+                                    <button type="button" class="hours__cell" aria-label="@($"{row.ProjectName}, {Format.Words(row.WorkType)}, {Format.Spoken(day)}: {Format.Number(hours)} hours")" @onclick="() => _cell = new(row, day)">@(hours > 0 ? Format.Number(hours) : "")</button>
+                                }
+                            </td>
                         }
-                        <th scope="col" class="hours__sum">Sum</th>
+                        <td class="hours__sum">@Format.Number(_sheet.Hours(row))</td>
                     </tr>
-                </thead>
-                <tbody>
-                    @foreach (var row in _sheet.Rows)
-                    {
-                        <tr @key="(row.ProjectId, row.WorkType)">
-                            <th class="hours__row" scope="row">
-                                <span class="block truncate">@row.ProjectName</span>
-                                <span class="block truncate text-xs font-normal text-muted">@Format.Words(row.WorkType) · @row.ClientName</span>
-                            </th>
-                            @foreach (var day in _sheet.Days)
-                            {
-                                var hours = _sheet.Hours(row, day);
-                                var open = hours > 0 || _sheet.CanBook(row, day);
-                                <td @key="day" class="@DayClass(day) @(open ? "" : "hours__closed")">
-                                    @if (open)
-                                    {
-                                        <button type="button" class="hours__cell" aria-label="@($"{row.ProjectName}, {Format.Words(row.WorkType)}, {Format.Spoken(day)}: {Format.Number(hours)} hours")" @onclick="() => _cell = new(row, day)">@(hours > 0 ? Format.Number(hours) : "")</button>
-                                    }
-                                </td>
-                            }
-                            <td class="hours__sum">@Format.Number(_sheet.Hours(row))</td>
-                        </tr>
-                    }
-                </tbody>
-                <tfoot>
-                    <tr>
-                        <th class="hours__row" scope="row">Together</th>
-                        @foreach (var day in _sheet.Days)
-                        {
-                            var hours = _sheet.Hours(day);
-                            <td class="@DayClass(day)">@(hours > 0 ? Format.Number(hours) : "")</td>
-                        }
-                        <td class="hours__sum">@Format.Number(_sheet.Details.TotalHours)</td>
-                    </tr>
-                </tfoot>
-            </table>
-        </div>
+                }
+            </ChildContent>
+            <Foot>
+                <th class="hours__row" scope="row">Together</th>
+                @foreach (var day in _sheet.Days)
+                {
+                    var hours = _sheet.Hours(day);
+                    <td class="@DayClass(day)">@(hours > 0 ? Format.Number(hours) : "")</td>
+                }
+                <td class="hours__sum">@Format.Number(_sheet.Details.TotalHours)</td>
+            </Foot>
+        </Table>
     }
     @if (_cell is { } cell)
     {

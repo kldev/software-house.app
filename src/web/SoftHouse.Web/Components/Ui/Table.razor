@@ -1,0 +1,50 @@
+@* The base of every table: the frame that scrolls sideways on a phone, and the parts in their order. In its rows "num" is
+   the class of a number and "day" of a date. *@
+<div class="overflow-x-auto rounded-lg border border-border bg-surface">
+    <table class="@Class">
+        <thead>
+            <tr>@Head</tr>
+        </thead>
+        <tbody aria-busy="@(Busy ? "true" : "false")">
+            @ChildContent
+            @if (Empty is not null)
+            {
+                @* Wider than any table, so nobody has to count the columns. *@
+                <tr>
+                    <td colspan="20" class="py-10 text-center text-muted">@Empty</td>
+                </tr>
+            }
+        </tbody>
+        @if (Foot is not null)
+        {
+            <tfoot>
+                <tr>@Foot</tr>
+            </tfoot>
+        }
+    </table>
+</div>
+
+@code {
+    /// <summary>The cells of the heading row.</summary>
+    [Parameter, EditorRequired]
+    public RenderFragment Head { get; set; } = null!;
+
+    /// <summary>The rows.</summary>
+    [Parameter, EditorRequired]
+    public RenderFragment ChildContent { get; set; } = null!;
+
+    /// <summary>The cells of the row with sums.</summary>
+    [Parameter]
+    public RenderFragment? Foot { get; set; }
+
+    /// <summary>What to say when there are no rows; null when there are.</summary>
+    [Parameter]
+    public string? Empty { get; set; }
+
+    [Parameter]
+    public bool Busy { get; set; }
+
+    /// <summary>Its look, when it is not a list.</summary>
+    [Parameter]
+    public string Class { get; set; } = "data-table";
+}

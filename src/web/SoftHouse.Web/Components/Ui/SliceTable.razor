@@ -2,25 +2,12 @@
 @inherits ApiComponent
 @* A table that reads its rows page by page. Another Filter starts it again. *@
 <ErrorList Messages="Errors" />
-<div class="overflow-x-auto rounded-lg border border-border bg-surface">
-    <table class="data-table">
-        <thead>
-            <tr>@Head</tr>
-        </thead>
-        <tbody aria-busy="@(_loading ? "true" : "false")">
-            @foreach (var row in _rows)
-            {
-                @Row(row)
-            }
-            @if (_rows.Count == 0)
-            {
-                <tr>
-                    <td colspan="20" class="py-10 text-center text-muted">@(_loading ? "Loading…" : Errors.Count > 0 ? "Nothing to show." : Empty)</td>
-                </tr>
-            }
-        </tbody>
-    </table>
-</div>
+<Table Head="Head" Busy="_loading" Empty="@(_rows.Count > 0 ? null : _loading ? "Loading…" : Errors.Count > 0 ? "Nothing to show." : Empty)">
+    @foreach (var row in _rows)
+    {
+        @Row(row)
+    }
+</Table>
 @if (_hasMore || Errors.Count > 0)
 {
     <button type="button" class="button button--secondary mt-4" disabled="@_loading" @onclick="NextAsync">@(Errors.Count > 0 ? "Try again" : "Show more")</button>

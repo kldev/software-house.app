@@ -8,10 +8,10 @@
     <Head>
         <th>Project</th>
         <th>Status</th>
-        <th class="text-right">Hours</th>
+        <th class="num">Hours</th>
         <th>Used</th>
-        <th class="text-right">Sold for</th>
-        <th class="text-right">Worth of used hours</th>
+        <th class="num">Sold for</th>
+        <th class="num">Worth of used hours</th>
     </Head>
     <Row>
         @{
@@ -25,10 +25,10 @@
                 </button>
             </td>
             <td><StatusChip Value="context.Status" /></td>
-            <td class="text-right font-mono text-xs">@Format.Number(context.UsedHours) / @Format.Number(context.BudgetHours)</td>
+            <td class="num">@Format.Number(context.UsedHours) / @Format.Number(context.BudgetHours)</td>
             <td><UsedBar Percent="context.UsedPercent ?? 0" /></td>
-            <td class="text-right font-mono text-xs">@Format.Money(context.Value, context.Currency)</td>
-            <td class="text-right font-mono text-xs">@(context.PricingModel == PricingModel.FixedPrice ? "fixed price" : Format.Money(context.UsedValue, context.Currency))</td>
+            <td class="num">@Format.Money(context.Value, context.Currency)</td>
+            <td class="num">@(context.PricingModel == PricingModel.FixedPrice ? "fixed price" : Format.Money(context.UsedValue, context.Currency))</td>
         </tr>
         @if (open)
         {
@@ -36,7 +36,7 @@
             {
                 <tr @key="(context.Id, line.WorkType)" class="text-muted">
                     <td class="pl-10" colspan="2">@Format.Words(line.WorkType)</td>
-                    <td class="text-right font-mono text-xs">@Format.Number(line.UsedHours) / @Format.Number(line.BudgetHours)</td>
+                    <td class="num">@Format.Number(line.UsedHours) / @Format.Number(line.BudgetHours)</td>
                     <td colspan="3" class="font-mono text-xs">@(line.HourlyRate is null ? "" : $"{Format.Money(line.HourlyRate, context.Currency)} an hour")</td>
                 </tr>
             }

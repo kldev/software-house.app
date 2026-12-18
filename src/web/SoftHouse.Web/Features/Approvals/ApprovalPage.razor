@@ -33,29 +33,25 @@ else
     {
         <button type="button" class="button button--secondary mb-4" @onclick="() => CallAsync(ReadAsync)">Read it again</button>
     }
-    <div class="overflow-x-auto rounded-lg border border-border bg-surface">
-        <table class="data-table">
-            <thead>
-                <tr>
-                    <th>Day</th>
-                    <th>Work</th>
-                    <th>What was done</th>
-                    <th class="text-right">Hours</th>
+    <Table>
+        <Head>
+            <th>Day</th>
+            <th>Work</th>
+            <th>What was done</th>
+            <th class="num">Hours</th>
+        </Head>
+        <ChildContent>
+            @foreach (var entry in (_part.Entries ?? []).OrderBy(entry => entry.Day.GetValueOrDefault().ToDay()))
+            {
+                <tr @key="entry.Id">
+                    <td class="day">@(entry.Day is { } day ? Format.Day(day.ToDay()) : "")</td>
+                    <td class="whitespace-nowrap">@Format.Words(entry.WorkType)</td>
+                    <td class="break-words">@entry.Description</td>
+                    <td class="num">@Format.Number(entry.Hours)</td>
                 </tr>
-            </thead>
-            <tbody>
-                @foreach (var entry in (_part.Entries ?? []).OrderBy(entry => entry.Day.GetValueOrDefault().ToDay()))
-                {
-                    <tr @key="entry.Id">
-                        <td class="font-mono text-xs whitespace-nowrap">@(entry.Day is { } day ? Format.Day(day.ToDay()) : "")</td>
-                        <td class="whitespace-nowrap">@Format.Words(entry.WorkType)</td>
-                        <td class="break-words">@entry.Description</td>
-                        <td class="text-right font-mono text-xs">@Format.Number(entry.Hours)</td>
-                    </tr>
-                }
-            </tbody>
-        </table>
-    </div>
+            }
+        </ChildContent>
+    </Table>
     <a class="button button--secondary mt-4" href="approvals">All approvals</a>
     @if (_rejecting)
     {
