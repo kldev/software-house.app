@@ -29,6 +29,8 @@ public sealed class PersonMonthDbContext(DbContextOptions<PersonMonthDbContext> 
                     project.ToTable("person_month_project", Schema);
                     project.WithOwner().HasForeignKey(TimesheetId);
                     project.HasKey(TimesheetId, nameof(PersonMonthProjectRow.ProjectId));
+                    // Otherwise EF Core takes a new row with an id for a stored one, and its update finds nothing.
+                    project.Property(p => p.ProjectId).ValueGeneratedNever();
                 }
             );
             month.OwnsMany(
@@ -38,6 +40,7 @@ public sealed class PersonMonthDbContext(DbContextOptions<PersonMonthDbContext> 
                     entry.ToTable("person_month_entry", Schema);
                     entry.WithOwner().HasForeignKey(TimesheetId);
                     entry.HasKey(TimesheetId, nameof(PersonMonthEntryRow.EntryId));
+                    entry.Property(e => e.EntryId).ValueGeneratedNever();
                 }
             );
         });

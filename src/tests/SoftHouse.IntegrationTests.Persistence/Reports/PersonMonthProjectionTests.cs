@@ -73,6 +73,16 @@ public sealed class PersonMonthProjectionTests(TestInfrastructure infrastructure
         // In later batches: the rows come back from the tables.
         await AppendAsync(
             store,
+            rejected,
+            new TimeEntryLogged(rejected, Organization, Pat, Entry(Shop, 5, 1), Now),
+            new TimeEntryLogged(rejected, Organization, Pat, Entry(Portal, 6, 2), Now)
+        );
+        Assert.Equal(
+            ("Rejected", 10.5m, 0m, "Portal 2/0, Shop 8.5/0", "2 7.5, 5 1, 6 2"),
+            await ReadAsync(rejected)
+        );
+        await AppendAsync(
+            store,
             month,
             new TimesheetCorrectionStarted(month, Organization, Dev, "Not the portal", Now),
             new TimeEntryChanged(month, Organization, Dev, kept with { Hours = 6 }, Now),
