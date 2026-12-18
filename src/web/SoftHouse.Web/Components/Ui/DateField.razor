@@ -1,0 +1,31 @@
+@inherits PickerField<DateOnly?>
+@* A day: <label for="start">…</label> <DateField id="start" @bind-Value="_form.Start" /> *@
+<button type="button" @attributes="AdditionalAttributes" class="input picker-trigger @CssClass" aria-haspopup="dialog"
+        popovertarget="@PopoverId" style="anchor-name:--@PopoverId" @onclick="Opened">
+    @if (CurrentValue is { } day)
+    {
+        <span>@Format.Day(day)</span>
+    }
+    else
+    {
+        <span class="text-muted">@Placeholder</span>
+    }
+    <Icon Name="calendar" Class="size-4 text-muted" />
+</button>
+<div @ref="Popover" popover id="@PopoverId" class="anchored picker" style="position-anchor:--@PopoverId" role="dialog" aria-label="Pick a day">
+    <Calendar @ref="Calendar" Value="CurrentValue" ValueChanged="picked => CurrentValue = picked" Min="Min" Max="Max" ClosesPopover="@PopoverId" FocusMoved="FocusNext" />
+    @if (CurrentValue is not null)
+    {
+        <footer class="picker__footer">
+            <button type="button" class="button button--ghost button--sm" popovertarget="@PopoverId" popovertargetaction="hide" @onclick="() => CurrentValue = null">Clear</button>
+        </footer>
+    }
+</div>
+
+@code {
+    [Parameter]
+    public DateOnly? Min { get; set; }
+
+    [Parameter]
+    public DateOnly? Max { get; set; }
+}

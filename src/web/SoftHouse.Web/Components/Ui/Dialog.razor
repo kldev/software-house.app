@@ -1,0 +1,77 @@
+@implements IAsyncDisposable
+@inject IJSRuntime Js
+@* A modal window in a native <dialog>: focus stays inside, Esc and a click beside it close it. It is open as long as the
+   page renders it; OnClose is where the page stops doing that. *@
+<dialog @ref="_element" class="dialog" aria-labelledby="@_titleId">
+    <div class="modal__dialog">
+        <header class="mb-5">
+            <h2 id="@_titleId" class="font-heading text-xl font-semibold tracking-tight">@Title</h2>
+            @if (Description is not null)
+            {
+                <p class="mt-1 text-sm text-muted">@Description</p>
+            }
+        </header>
+        @ChildContent
+    </div>
+</dialog>
+
+@code {
+    private readonly string _titleId = $"dialog-{Guid.NewGuid():N}";
+    private ElementReference _element;
+    private IJSObjectReference? _module;
+    private IJSObjectReference? _shown;
+    private DotNetObjectReference<Dialog>? _self;
+
+    [Parameter, EditorRequired]
+    public string Title { get; set; } = "";
+
+    [Parameter]
+    public string? Description { get; set; }
+
+    [Parameter, EditorRequired]
+    public EventCallback OnClose { get; set; }
+
+    [Parameter, EditorRequired]
+    public RenderFragment ChildContent { get; set; } = null!;
+
+    [JSInvokable]
+    public Task Closed() => OnClose.InvokeAsync();
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+            return;
+        try
+        {
+            _self = DotNetObjectReference.Create(this);
+            _module = await Js.InvokeAsync<IJSObjectReference>("import", $"./{Assets["Components/Ui/Dialog.razor.js"]}");
+            _shown = await _module.InvokeAsync<IJSObjectReference>("show", _element, _self);
+        }
+        catch (JSDisconnectedException)
+        {
+            // The browser is gone, and the window with it.
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        try
+        {
+            if (_shown is not null)
+            {
+                await _shown.InvokeVoidAsync("leave");
+                await _shown.DisposeAsync();
+            }
+
+            if (_module is not null)
+                await _module.DisposeAsync();
+        }
+        catch (JSDisconnectedException)
+        {
+            // Nothing left to clean up there.
+        }
+
+        _self?.Dispose();
+        GC.SuppressFinalize(this);
+    }
+}

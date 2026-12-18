@@ -1,0 +1,108 @@
+@inject AppClock Clock
+@* One month of days in HeroUI's markup. Only the day the keyboard is on can be reached with Tab; the arrows, Home, End,
+   PageUp and PageDown move it. *@
+<div class="calendar">
+    <header class="calendar__header">
+        <button type="button" class="calendar__nav-button" aria-label="Previous month" disabled="@(Min >= _month)" @onclick="() => Turn(-1)">
+            <Icon Name="chevron-left" />
+        </button>
+        <span class="calendar__heading text-center" aria-live="polite">@Format.Month(_month)</span>
+        <button type="button" class="calendar__nav-button" aria-label="Next month" disabled="@(Max < _month.AddMonths(1))" @onclick="() => Turn(1)">
+            <Icon Name="chevron-right" />
+        </button>
+    </header>
+    <table class="calendar__grid" role="grid" @onkeydown="OnKeyDown">
+        <thead class="calendar__grid-header">
+            <tr>
+                @foreach (var name in DayNames)
+                {
+                    <th class="calendar__header-cell" scope="col">@name</th>
+                }
+            </tr>
+        </thead>
+        <tbody class="calendar__grid-body">
+            @foreach (var week in CalendarDays.Weeks(_month))
+            {
+                <tr @key="week[0]">
+                    @foreach (var day in week)
+                    {
+                        <td @key="day">
+                            <button type="button" id="@CellId(day)" class="calendar__cell" tabindex="@(day == _at ? 0 : -1)"
+                                    data-selected="@Flag(day == Value)" data-today="@Flag(day == Clock.Today)" data-outside-month="@Flag(day.Month != _month.Month)"
+                                    disabled="@(day < Min || day > Max)" aria-label="@Format.Spoken(day)" aria-pressed="@(day == Value ? "true" : "false")"
+                                    popovertarget="@ClosesPopover" popovertargetaction="@(ClosesPopover is null ? null : "hide")"
+                                    @onclick="() => PickAsync(day)">@day.Day</button>
+                        </td>
+                    }
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
+
+@code {
+    private static readonly string[] DayNames = ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"];
+
+    private readonly string _id = $"calendar-{Guid.NewGuid():N}";
+    private DateOnly _month;
+    private DateOnly _at;
+
+    [Parameter]
+    public DateOnly? Value { get; set; }
+
+    [Parameter]
+    public EventCallback<DateOnly> ValueChanged { get; set; }
+
+    [Parameter]
+    public DateOnly? Min { get; set; }
+
+    [Parameter]
+    public DateOnly? Max { get; set; }
+
+    /// <summary>The id of a popover that a picked day closes, without waiting for the server.</summary>
+    [Parameter]
+    public string? ClosesPopover { get; set; }
+
+    /// <summary>The keyboard moved to this day; the field gives it focus when it is rendered.</summary>
+    [Parameter]
+    public EventCallback<string> FocusMoved { get; set; }
+
+    /// <summary>The element of the day the keyboard is on.</summary>
+    public string FocusedCell => CellId(_at);
+
+    protected override void OnInitialized() => Reset();
+
+    /// <summary>Back to the picked day, or to today, whatever month was shown last.</summary>
+    public void Reset()
+    {
+        _at = CalendarDays.Clamp(Value ?? Clock.Today, Min, Max);
+        _month = CalendarDays.MonthOf(_at);
+        StateHasChanged();
+    }
+
+    private void Turn(int months)
+    {
+        _month = _month.AddMonths(months);
+        _at = CalendarDays.Clamp(_at.AddMonths(months), Min, Max);
+    }
+
+    private Task PickAsync(DateOnly day)
+    {
+        _at = day;
+        _month = CalendarDays.MonthOf(day);
+        return ValueChanged.InvokeAsync(day);
+    }
+
+    private async Task OnKeyDown(KeyboardEventArgs e)
+    {
+        if (CalendarDays.Move(_at, e.Key) is not { } next)
+            return;
+        _at = CalendarDays.Clamp(next, Min, Max);
+        _month = CalendarDays.MonthOf(_at);
+        await FocusMoved.InvokeAsync(FocusedCell);
+    }
+
+    private string CellId(DateOnly day) => $"{_id}-{day:yyyyMMdd}";
+
+    private static string? Flag(bool on) => on ? "true" : null;
+}

@@ -1,0 +1,40 @@
+@* Hours or minutes as a list: one stop for Tab, the arrows pick the next one. *@
+<div class="time-column" role="listbox" tabindex="0" aria-label="@Label" aria-activedescendant="@(Value is { } value ? OptionId(value) : null)" @onkeydown="OnKeyDown">
+    @foreach (var option in Options)
+    {
+        <div @key="option" id="@OptionId(option)" role="option" class="time-column__option" aria-selected="@(option == Value ? "true" : "false")" @onclick="() => ValueChanged.InvokeAsync(option)">@option.ToString("00")</div>
+    }
+</div>
+
+@code {
+    private readonly string _id = $"time-{Guid.NewGuid():N}";
+
+    [Parameter, EditorRequired]
+    public string Label { get; set; } = "";
+
+    [Parameter, EditorRequired]
+    public IReadOnlyList<int> Options { get; set; } = [];
+
+    [Parameter]
+    public int? Value { get; set; }
+
+    [Parameter]
+    public EventCallback<int> ValueChanged { get; set; }
+
+    private async Task OnKeyDown(KeyboardEventArgs e)
+    {
+        var at = Value is { } value ? Options.TakeWhile(option => option < value).Count() : -1;
+        int? next = e.Key switch
+        {
+            "ArrowDown" => at + 1,
+            "ArrowUp" => at - 1,
+            "Home" => 0,
+            "End" => Options.Count - 1,
+            _ => null,
+        };
+        if (next is { } index)
+            await ValueChanged.InvokeAsync(Options[Math.Clamp(index, 0, Options.Count - 1)]);
+    }
+
+    private string OptionId(int option) => $"{_id}-{option}";
+}

@@ -1,0 +1,63 @@
+@inherits PickerField<DateTime?>
+@inject AppClock Clock
+@* A day with a time, as people see it in the application's time zone (AppClock.ToInstant makes it an instant):
+   <DateTimeField id="due" @bind-Value="_form.DueAt" Min="Clock.Today" /> *@
+<button type="button" @attributes="AdditionalAttributes" class="input picker-trigger @CssClass" aria-haspopup="dialog"
+        popovertarget="@PopoverId" style="anchor-name:--@PopoverId" @onclick="Opened">
+    @if (CurrentValue is { } time)
+    {
+        <span>@Format.Time(time)</span>
+    }
+    else
+    {
+        <span class="text-muted">@Placeholder</span>
+    }
+    <Icon Name="calendar-clock" Class="size-4 text-muted" />
+</button>
+<div @ref="Popover" popover id="@PopoverId" class="anchored picker" style="position-anchor:--@PopoverId" role="dialog" aria-label="Pick a day and a time">
+    <div class="flex gap-4">
+        <Calendar @ref="Calendar" Value="Day" ValueChanged="day => Set(day, Time)" Min="Min" Max="Max" FocusMoved="FocusNext" />
+        <div class="flex gap-1 border-l border-border pl-4">
+            <TimeColumn Label="Hour" Options="Hours" Value="CurrentValue?.Hour" ValueChanged="hour => Set(AnyDay, new TimeOnly(hour, Time.Minute))" />
+            <TimeColumn Label="Minute" Options="Minutes" Value="CurrentValue?.Minute" ValueChanged="minute => Set(AnyDay, new TimeOnly(Time.Hour, minute))" />
+        </div>
+    </div>
+    <footer class="picker__footer">
+        <span class="font-mono text-xs text-muted">@(CurrentValue is { } picked ? Format.Time(picked) : "Nothing picked")</span>
+        <button type="button" class="button button--primary button--sm ml-auto" popovertarget="@PopoverId" popovertargetaction="hide">Done</button>
+    </footer>
+</div>
+
+@code {
+    private static readonly int[] Hours = [.. Enumerable.Range(0, 24)];
+
+    [Parameter]
+    public DateOnly? Min { get; set; }
+
+    [Parameter]
+    public DateOnly? Max { get; set; }
+
+    /// <summary>Minutes between the times that can be picked.</summary>
+    [Parameter]
+    public int MinuteStep { get; set; } = 15;
+
+    /// <summary>The time a day gets before one is picked.</summary>
+    [Parameter]
+    public TimeOnly DefaultTime { get; set; } = new(9, 0);
+
+    private DateOnly? Day => CurrentValue is { } value ? DateOnly.FromDateTime(value) : null;
+
+    private DateOnly AnyDay => Day ?? CalendarDays.Clamp(Clock.Today, Min, Max);
+
+    private TimeOnly Time => CurrentValue is { } value ? TimeOnly.FromDateTime(value) : DefaultTime;
+
+    // With the time it already has, also when that one is between the steps.
+    private IReadOnlyList<int> Minutes =>
+        [.. Enumerable.Range(0, 60).Where(minute => minute % MinuteStep == 0 || minute == CurrentValue?.Minute)];
+
+    private void Set(DateOnly day, TimeOnly time)
+    {
+        CurrentValue = day.ToDateTime(time);
+        RevealNext();
+    }
+}
