@@ -1,7 +1,7 @@
 @implements IAsyncDisposable
 @inject IJSRuntime Js
-@* A modal window in a native <dialog>: focus stays inside, Esc and a click beside it close it. It is open as long as the
-   page renders it; OnClose is where the page stops doing that. *@
+@* A modal window in a native <dialog>: focus stays inside and Esc closes it. A click beside it closes it too, unless there is
+   a form in it. It is open as long as the page renders it; OnClose is where the page stops doing that. *@
 <dialog @ref="_element" class="dialog" aria-labelledby="@_titleId">
     <div class="modal__dialog">
         <header class="mb-5">
