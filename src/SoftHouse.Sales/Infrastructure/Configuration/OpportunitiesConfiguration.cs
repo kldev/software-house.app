@@ -1,0 +1,31 @@
+using JasperFx.Events.Projections;
+using Marten;
+using SoftHouse.Sales.Events;
+using SoftHouse.Sales.Projections;
+
+namespace SoftHouse.Sales.Infrastructure.Configuration;
+
+/// <summary>What opportunities put in the store. Every index starts with the organization.</summary>
+internal static class OpportunitiesConfiguration
+{
+    public static void Configure(StoreOptions options)
+    {
+        options.Events.AddEventType<OpportunityOpened>();
+        options.Events.AddEventType<OpportunityStageChanged>();
+
+        options.Projections.Snapshot<OpportunityProjection>(SnapshotLifecycle.Async);
+        // One per filter of the list.
+        options
+            .Schema.For<OpportunityProjection>()
+            .DatabaseSchemaName(SalesModule.Schema)
+            .Index(o => new { o.OrganizationId, o.Stage })
+            .Index(
+                o => new { o.OrganizationId, o.Salesperson.Id },
+                index => index.Name = "idx_opportunity_salesperson"
+            )
+            .Index(
+                o => new { o.OrganizationId, o.Client.Id },
+                index => index.Name = "idx_opportunity_client"
+            );
+    }
+}

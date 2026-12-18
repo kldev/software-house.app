@@ -11,7 +11,12 @@ namespace SoftHouse.Hosting.Auth;
 /// Who is calling and for which organization, read from the checked token. An endpoint takes both from here, never
 /// from the request.
 /// </summary>
-public sealed record AppUserAuthenticated(UserRef User, OrganizationId OrganizationId)
+/// <param name="Roles">Names from <see cref="SoftHouse.SharedKernel.Security.Roles"/>, for a rule that depends on more than the endpoint's policy.</param>
+public sealed record AppUserAuthenticated(
+    UserRef User,
+    OrganizationId OrganizationId,
+    IReadOnlyList<string> Roles
+)
 {
     public const string IncompleteTokenMessage =
         "The token does not say who the user is and which organization they belong to.";
@@ -31,7 +36,8 @@ public sealed record AppUserAuthenticated(UserRef User, OrganizationId Organizat
 
         return new AppUserAuthenticated(
             new UserRef(userId, principal.FindFirstValue(TokenClaims.Name) ?? ""),
-            OrganizationId.From(organizationId)
+            OrganizationId.From(organizationId),
+            [.. principal.FindAll(TokenClaims.Role).Select(claim => claim.Value)]
         );
     }
 

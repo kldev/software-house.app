@@ -21,10 +21,15 @@ public static class SalesModule
     {
         services.AddScoped<IClientReservations, ClientReservations>();
         services.AddScoped<IClientQueries, ClientQueries>();
+        services.AddScoped<IClientSnapshots, ClientSnapshots>();
+        services.AddScoped<IOpportunityQueries, OpportunityQueries>();
     }
 
-    public static void ConfigureMarten(StoreOptions options) =>
+    public static void ConfigureMarten(StoreOptions options)
+    {
         ClientsConfiguration.Configure(options);
+        OpportunitiesConfiguration.Configure(options);
+    }
 
     public static void ConfigureWolverine(WolverineOptions options) =>
         options.Discovery.IncludeAssembly(typeof(SalesModule).Assembly);

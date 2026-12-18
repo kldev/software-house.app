@@ -1,0 +1,21 @@
+using SoftHouse.Sales.Domain;
+using SoftHouse.SharedKernel.Snapshots;
+
+namespace SoftHouse.Sales.Events;
+
+/// <summary>
+/// A salesperson sees a chance to sell something to a client; the funnel starts at <see cref="OpportunityStage.Lead"/>.
+/// </summary>
+/// <param name="Client">As the client was called at that moment.</param>
+/// <param name="Salesperson">Who opened it and leads it.</param>
+public sealed record OpportunityOpened(
+    Guid OpportunityId,
+    Guid OrganizationId,
+    ClientRef Client,
+    UserRef Salesperson,
+    ServiceKind ServiceKind,
+    decimal EstimatedValue,
+    string Currency,
+    DateOnly? PlannedStart,
+    DateTimeOffset OccurredAt
+);

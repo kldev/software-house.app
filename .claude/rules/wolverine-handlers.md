@@ -11,7 +11,11 @@ inspection.** Silence the suggestion with a reason; never "fix" it.
 public static class RenameProjectHandler
 {
     [AggregateHandler]
-    public static ProjectRenamed Handle(RenameProject command, Project? project, IClock clock) => ...;
+    public static (ProjectRenamed, Wolverine.Marten.Events) Handle(RenameProject command, Project? project, IClock clock)
+    {
+        ...
+        return (@event, [@event]);
+    }
 }
 ```
 
@@ -20,6 +24,8 @@ public static class RenameProjectHandler
 - Dependencies are method parameters: `IDocumentSession`, ports, `IClock`, `CancellationToken`.
 - The handler returns its event; the endpoint calls `bus.InvokeAsync<TEvent>(command)`. No `SaveChangesAsync`: the
   transaction policy commits the session and the outbox together.
+- Under `[AggregateHandler]` return the event twice, `(@event, [@event])`: the first is the reply, the second
+  (`Wolverine.Marten.Events`) is appended. An event returned alone is only appended, and the caller gets no reply.
 - Anything else to send goes into `OutgoingMessages` in the returned tuple. Do not inject `IMessageBus` to publish.
   Under `InvokeAsync<T>` the returned `T` is the reply and is **not** sent on to other handlers.
 

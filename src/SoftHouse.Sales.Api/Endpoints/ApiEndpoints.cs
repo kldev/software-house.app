@@ -6,4 +6,6 @@ internal static class ApiEndpoints
     private const string Base = "/api/sales";
 
     public const string Clients = $"{Base}/clients";
+
+    public const string Opportunities = $"{Base}/opportunities";
 }
