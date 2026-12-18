@@ -27,6 +27,8 @@ namespace SoftHouse.ApiClient.Sales.Models
 #endif
         /// <summary>The closedAt property</summary>
         public DateTimeOffset? ClosedAt { get; set; }
+        /// <summary>The contactId property</summary>
+        public Guid? ContactId { get; set; }
         /// <summary>ISO 4217 currency code.</summary>
         public global::SoftHouse.ApiClient.Sales.Models.Currency? Currency { get; set; }
         /// <summary>The estimatedValue property</summary>
@@ -111,6 +113,7 @@ namespace SoftHouse.ApiClient.Sales.Models
                 { "acceptedOfferVersion", n => { AcceptedOfferVersion = n.GetIntValue(); } },
                 { "client", n => { Client = n.GetObjectValue<global::SoftHouse.ApiClient.Sales.Models.ClientRef>(global::SoftHouse.ApiClient.Sales.Models.ClientRef.CreateFromDiscriminatorValue); } },
                 { "closedAt", n => { ClosedAt = n.GetDateTimeOffsetValue(); } },
+                { "contactId", n => { ContactId = n.GetGuidValue(); } },
                 { "currency", n => { Currency = n.GetEnumValue<global::SoftHouse.ApiClient.Sales.Models.Currency>(); } },
                 { "estimatedValue", n => { EstimatedValue = n.GetDecimalValue(); } },
                 { "followUps", n => { FollowUps = n.GetCollectionOfObjectValues<global::SoftHouse.ApiClient.Sales.Models.FollowUp>(global::SoftHouse.ApiClient.Sales.Models.FollowUp.CreateFromDiscriminatorValue)?.AsList(); } },
@@ -136,6 +139,7 @@ namespace SoftHouse.ApiClient.Sales.Models
             writer.WriteIntValue("acceptedOfferVersion", AcceptedOfferVersion);
             writer.WriteObjectValue<global::SoftHouse.ApiClient.Sales.Models.ClientRef>("client", Client);
             writer.WriteDateTimeOffsetValue("closedAt", ClosedAt);
+            writer.WriteGuidValue("contactId", ContactId);
             writer.WriteEnumValue<global::SoftHouse.ApiClient.Sales.Models.Currency>("currency", Currency);
             writer.WriteDecimalValue("estimatedValue", EstimatedValue);
             writer.WriteCollectionOfObjectValues<global::SoftHouse.ApiClient.Sales.Models.FollowUp>("followUps", FollowUps);

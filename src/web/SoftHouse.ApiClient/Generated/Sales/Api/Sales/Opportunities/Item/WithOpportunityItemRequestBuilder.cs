@@ -3,6 +3,7 @@
 using Microsoft.Kiota.Abstractions.Extensions;
 using Microsoft.Kiota.Abstractions.Serialization;
 using Microsoft.Kiota.Abstractions;
+using SoftHouse.ApiClient.Sales.Api.Sales.Opportunities.Item.Contact;
 using SoftHouse.ApiClient.Sales.Api.Sales.Opportunities.Item.FollowUps;
 using SoftHouse.ApiClient.Sales.Api.Sales.Opportunities.Item.Lose;
 using SoftHouse.ApiClient.Sales.Api.Sales.Opportunities.Item.Offers;
@@ -22,6 +23,11 @@ namespace SoftHouse.ApiClient.Sales.Api.Sales.Opportunities.Item
     [global::System.CodeDom.Compiler.GeneratedCode("Kiota", "1.0.0")]
     public partial class WithOpportunityItemRequestBuilder : BaseRequestBuilder
     {
+        /// <summary>The contact property</summary>
+        public global::SoftHouse.ApiClient.Sales.Api.Sales.Opportunities.Item.Contact.ContactRequestBuilder Contact
+        {
+            get => new global::SoftHouse.ApiClient.Sales.Api.Sales.Opportunities.Item.Contact.ContactRequestBuilder(PathParameters, RequestAdapter);
+        }
         /// <summary>The followUps property</summary>
         public global::SoftHouse.ApiClient.Sales.Api.Sales.Opportunities.Item.FollowUps.FollowUpsRequestBuilder FollowUps
         {

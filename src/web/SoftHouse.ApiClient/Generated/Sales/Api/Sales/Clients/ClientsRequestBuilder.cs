@@ -3,6 +3,7 @@
 using Microsoft.Kiota.Abstractions.Extensions;
 using Microsoft.Kiota.Abstractions.Serialization;
 using Microsoft.Kiota.Abstractions;
+using SoftHouse.ApiClient.Sales.Api.Sales.Clients.Item;
 using SoftHouse.ApiClient.Sales.Models;
 using System.Collections.Generic;
 using System.IO;
@@ -17,6 +18,18 @@ namespace SoftHouse.ApiClient.Sales.Api.Sales.Clients
     [global::System.CodeDom.Compiler.GeneratedCode("Kiota", "1.0.0")]
     public partial class ClientsRequestBuilder : BaseRequestBuilder
     {
+        /// <summary>Gets an item from the SoftHouse.ApiClient.Sales.api.sales.clients.item collection</summary>
+        /// <param name="position">Unique identifier of the item</param>
+        /// <returns>A <see cref="global::SoftHouse.ApiClient.Sales.Api.Sales.Clients.Item.WithClientItemRequestBuilder"/></returns>
+        public global::SoftHouse.ApiClient.Sales.Api.Sales.Clients.Item.WithClientItemRequestBuilder this[Guid position]
+        {
+            get
+            {
+                var urlTplParams = new Dictionary<string, object>(PathParameters);
+                urlTplParams.Add("clientId", position);
+                return new global::SoftHouse.ApiClient.Sales.Api.Sales.Clients.Item.WithClientItemRequestBuilder(urlTplParams, RequestAdapter);
+            }
+        }
         /// <summary>
         /// Instantiates a new <see cref="global::SoftHouse.ApiClient.Sales.Api.Sales.Clients.ClientsRequestBuilder"/> and sets the default values.
         /// </summary>

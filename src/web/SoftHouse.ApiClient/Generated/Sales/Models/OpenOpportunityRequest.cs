@@ -17,6 +17,8 @@ namespace SoftHouse.ApiClient.Sales.Models
         public IDictionary<string, object> AdditionalData { get; set; }
         /// <summary>A client of the caller&apos;s organization.</summary>
         public Guid? ClientId { get; set; }
+        /// <summary>A contact person of that client, when already known.</summary>
+        public Guid? ContactId { get; set; }
         /// <summary>EUR or PLN.</summary>
         public global::SoftHouse.ApiClient.Sales.Models.Currency? Currency { get; set; }
         /// <summary>Expected worth, positive, up to two decimal places.</summary>
@@ -59,6 +61,7 @@ namespace SoftHouse.ApiClient.Sales.Models
             return new Dictionary<string, Action<IParseNode>>
             {
                 { "clientId", n => { ClientId = n.GetGuidValue(); } },
+                { "contactId", n => { ContactId = n.GetGuidValue(); } },
                 { "currency", n => { Currency = n.GetEnumValue<global::SoftHouse.ApiClient.Sales.Models.Currency>(); } },
                 { "estimatedValue", n => { EstimatedValue = n.GetDecimalValue(); } },
                 { "plannedStart", n => { PlannedStart = n.GetDateValue(); } },
@@ -74,6 +77,7 @@ namespace SoftHouse.ApiClient.Sales.Models
         {
             if(ReferenceEquals(writer, null)) throw new ArgumentNullException(nameof(writer));
             writer.WriteGuidValue("clientId", ClientId);
+            writer.WriteGuidValue("contactId", ContactId);
             writer.WriteEnumValue<global::SoftHouse.ApiClient.Sales.Models.Currency>("currency", Currency);
             writer.WriteDecimalValue("estimatedValue", EstimatedValue);
             writer.WriteDateValue("plannedStart", PlannedStart);

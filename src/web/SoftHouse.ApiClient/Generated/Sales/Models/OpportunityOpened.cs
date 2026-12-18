@@ -23,6 +23,8 @@ namespace SoftHouse.ApiClient.Sales.Models
 #else
         public global::SoftHouse.ApiClient.Sales.Models.ClientRef Client { get; set; }
 #endif
+        /// <summary>The contactId property</summary>
+        public Guid? ContactId { get; set; }
         /// <summary>ISO 4217 currency code.</summary>
         public global::SoftHouse.ApiClient.Sales.Models.Currency? Currency { get; set; }
         /// <summary>The estimatedValue property</summary>
@@ -79,6 +81,7 @@ namespace SoftHouse.ApiClient.Sales.Models
             return new Dictionary<string, Action<IParseNode>>
             {
                 { "client", n => { Client = n.GetObjectValue<global::SoftHouse.ApiClient.Sales.Models.ClientRef>(global::SoftHouse.ApiClient.Sales.Models.ClientRef.CreateFromDiscriminatorValue); } },
+                { "contactId", n => { ContactId = n.GetGuidValue(); } },
                 { "currency", n => { Currency = n.GetEnumValue<global::SoftHouse.ApiClient.Sales.Models.Currency>(); } },
                 { "estimatedValue", n => { EstimatedValue = n.GetDecimalValue(); } },
                 { "occurredAt", n => { OccurredAt = n.GetDateTimeOffsetValue(); } },
@@ -98,6 +101,7 @@ namespace SoftHouse.ApiClient.Sales.Models
         {
             if(ReferenceEquals(writer, null)) throw new ArgumentNullException(nameof(writer));
             writer.WriteObjectValue<global::SoftHouse.ApiClient.Sales.Models.ClientRef>("client", Client);
+            writer.WriteGuidValue("contactId", ContactId);
             writer.WriteEnumValue<global::SoftHouse.ApiClient.Sales.Models.Currency>("currency", Currency);
             writer.WriteDecimalValue("estimatedValue", EstimatedValue);
             writer.WriteDateTimeOffsetValue("occurredAt", OccurredAt);
