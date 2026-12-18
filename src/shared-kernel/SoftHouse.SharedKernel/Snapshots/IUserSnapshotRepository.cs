@@ -14,6 +14,12 @@ public interface IUserSnapshotRepository
         OrganizationId organizationId,
         CancellationToken ct
     );
+
+    /// <summary>Everybody in this organization, by name.</summary>
+    Task<IReadOnlyList<UserSnapshot>> ListUsersAsync(
+        OrganizationId organizationId,
+        CancellationToken ct
+    );
 }
 
 /// <param name="Roles">Names from <see cref="Security.Roles"/>.</param>

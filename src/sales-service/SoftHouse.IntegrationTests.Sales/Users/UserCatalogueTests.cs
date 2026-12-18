@@ -44,6 +44,27 @@ public sealed class UserCatalogueTests
     }
 
     [Fact]
+    public async Task An_organization_lists_only_its_own_people_by_name()
+    {
+        await using var app = Build();
+
+        var users = await Catalogue(app)
+            .ListUsersAsync(OrganizationId.From(DemoHouse), CancellationToken.None);
+
+        Assert.Equal(
+            [
+                "Dev Builder",
+                "Mia Manager",
+                "Pat Planner",
+                "Sam Seller",
+                "Sky Seller",
+                "Tess Tester",
+            ],
+            users.Select(user => user.DisplayName)
+        );
+    }
+
+    [Fact]
     public async Task Settings_win_over_the_file_and_a_user_without_an_organization_stops_the_start()
     {
         await using var app = Build(

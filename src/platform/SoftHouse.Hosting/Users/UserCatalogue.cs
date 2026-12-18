@@ -42,6 +42,17 @@ internal sealed class UserCatalogue(IOptions<DemoUsersSettings> settings) : IUse
                 : null
         );
 
+    public Task<IReadOnlyList<UserSnapshot>> ListUsersAsync(
+        OrganizationId organizationId,
+        CancellationToken ct
+    ) =>
+        Task.FromResult<IReadOnlyList<UserSnapshot>>([
+            .. _users
+                .Values.Where(user => user.OrganizationId == organizationId.Value)
+                .OrderBy(user => user.DisplayName, StringComparer.OrdinalIgnoreCase)
+                .Select(ToSnapshot),
+        ]);
+
     private static UserSnapshot ToSnapshot(DemoUser user) =>
         new(user.Id, user.DisplayName, user.Email, user.Roles);
 }
