@@ -9,6 +9,7 @@ keeps their session in Redis, and each API checks every token by itself. The res
 - [The way back from Keycloak](#the-way-back-from-keycloak)
 - [Three tokens and a cookie](#three-tokens-and-a-cookie)
 - [Renewing the access token](#renewing-the-access-token)
+- [How an API checks a token](#how-an-api-checks-a-token)
 - [The end of a session](#the-end-of-a-session)
 - [The connection to Redis](#the-connection-to-redis)
 - [Where the code is](#where-the-code-is)
@@ -127,6 +128,67 @@ left it gets a new one first.
 **A refresh token works once.** Keycloak answers with the next one. If an old one is used again, somebody may have stolen
 it, and Keycloak ends the whole session. Two tabs renewing at once would look exactly like that, so a lock in Redis lets
 only one of them do it, and the others wait for the result.
+
+## How an API checks a token
+
+The web sends the access token with every call, as `Authorization: Bearer ...`. The gateway passes it on without checking
+it, and each API checks it by itself. `Sales.Api` and `Operations.Api` send each other no tokens: between them there are
+only events on RabbitMQ.
+
+An API knows no secret for this, only the public address of Keycloak:
+
+```json
+"Jwt": {
+  "Authority": "http://localhost:5125/realms/softhouse",
+  "RequireHttps": false
+}
+```
+
+It finds the rest by itself:
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant W as Web
+    participant A as API
+    participant K as Keycloak
+    W->>A: the first call with a token, through the gateway
+    A->>K: GET Authority + /.well-known/openid-configuration
+    K-->>A: the issuer and the address of the keys
+    A->>K: GET the keys
+    K-->>A: public keys, each with its kid
+    A->>A: checks the token with the key it names
+    A-->>W: the answer
+    W->>A: the next call
+    A->>A: checks with the key it remembers
+    A-->>W: the answer
+```
+
+| What is checked | Against |
+|---|---|
+| the signature, RS256 only | the public key whose `kid` is in the header of the token |
+| `iss`, who made the token | `Jwt:Authority`, exactly the same text |
+| `aud`, for whom it is | `Jwt:Audience`, by default `softhouse-api` |
+| `exp`, until when | the clock, with 30 seconds of tolerance (`Jwt:ClockSkew`) |
+
+- A missing or wrong token is a 401, a missing role a 403.
+- The keys stay in memory and are read again from time to time, so a short break of Keycloak does not stop the APIs. When
+  Keycloak starts to sign with a new key, the API meets an unknown `kid` and reads the keys again. Nothing has to be set
+  or restarted.
+- The description and the keys are public on purpose: a public key can check a signature but not make one.
+
+The address is set in one place for each way of running, and the web gets the same one as `Login:Authority`:
+
+| How it runs | Where `Jwt:Authority` comes from | Keycloak |
+|---|---|---|
+| `aspire run` | [`AppHost.cs`](../src/platform/SoftHouse.AppHost/AppHost.cs) sets `Jwt__Authority` | `localhost:5115` |
+| `infrastructure/start.sh` and `dotnet run` | `appsettings.Development.json` of each API | `localhost:5125` |
+| the production compose file | `LOGIN_AUTHORITY` in its `.env` | a provider of your own, over HTTPS |
+
+**The address must be the same for the browser, the web and the APIs.** Keycloak writes the address it was asked at into
+the token as `iss`. An API that knows it under another one, such as the name of a container, answers 401 although the
+signature is right. When an API cannot reach the public address, leave that in `Jwt:Authority` and put the full internal
+address of the description, with `/.well-known/openid-configuration`, into `Jwt:MetadataAddress`.
 
 ## The end of a session
 
@@ -249,7 +311,7 @@ quotes or backslashes.
 |---|---|
 | compose says `add it to .env` | an older `infrastructure/.env`: copy the missing lines from `.env-sample` |
 | "Invalid parameter: redirect_uri" | the web runs under another address than `WebAddress`, or `web-address` in Aspire |
-| the API answers 401 to a new token | `Jwt:Authority` of the API is not exactly the `iss` in the token |
+| the API answers 401 to a new token | `Jwt:Authority` of the API is not exactly the `iss` in the token ([why](#how-an-api-checks-a-token)) |
 | signed out after every restart | expected: Redis and Keycloak start empty |
 | signed out after a new version of the web | the volume with its keys, `web-keys`, is missing |
 
