@@ -9,28 +9,28 @@ using System.IO;
 using System.Threading.Tasks;
 using System.Threading;
 using System;
-namespace SoftHouse.ApiClient.Operations.Api.Timesheets.Item.Projects.Item.Reject
+namespace SoftHouse.ApiClient.Operations.Api.Timesheets.ToApprove.Item.Projects.Item.Reject
 {
     /// <summary>
-    /// Builds and executes requests for operations under \api\timesheets\{timesheet-id}\projects\{projectId}\reject
+    /// Builds and executes requests for operations under \api\timesheets\to-approve\{timesheetId}\projects\{projectId}\reject
     /// </summary>
     [global::System.CodeDom.Compiler.GeneratedCode("Kiota", "1.0.0")]
     public partial class RejectRequestBuilder : BaseRequestBuilder
     {
         /// <summary>
-        /// Instantiates a new <see cref="global::SoftHouse.ApiClient.Operations.Api.Timesheets.Item.Projects.Item.Reject.RejectRequestBuilder"/> and sets the default values.
+        /// Instantiates a new <see cref="global::SoftHouse.ApiClient.Operations.Api.Timesheets.ToApprove.Item.Projects.Item.Reject.RejectRequestBuilder"/> and sets the default values.
         /// </summary>
         /// <param name="pathParameters">Path parameters for the request</param>
         /// <param name="requestAdapter">The request adapter to use to execute the requests.</param>
-        public RejectRequestBuilder(Dictionary<string, object> pathParameters, IRequestAdapter requestAdapter) : base(requestAdapter, "{+baseurl}/api/timesheets/{timesheet%2Did}/projects/{projectId}/reject", pathParameters)
+        public RejectRequestBuilder(Dictionary<string, object> pathParameters, IRequestAdapter requestAdapter) : base(requestAdapter, "{+baseurl}/api/timesheets/to-approve/{timesheetId}/projects/{projectId}/reject", pathParameters)
         {
         }
         /// <summary>
-        /// Instantiates a new <see cref="global::SoftHouse.ApiClient.Operations.Api.Timesheets.Item.Projects.Item.Reject.RejectRequestBuilder"/> and sets the default values.
+        /// Instantiates a new <see cref="global::SoftHouse.ApiClient.Operations.Api.Timesheets.ToApprove.Item.Projects.Item.Reject.RejectRequestBuilder"/> and sets the default values.
         /// </summary>
         /// <param name="rawUrl">The raw URL to use for the request builder.</param>
         /// <param name="requestAdapter">The request adapter to use to execute the requests.</param>
-        public RejectRequestBuilder(string rawUrl, IRequestAdapter requestAdapter) : base(requestAdapter, "{+baseurl}/api/timesheets/{timesheet%2Did}/projects/{projectId}/reject", rawUrl)
+        public RejectRequestBuilder(string rawUrl, IRequestAdapter requestAdapter) : base(requestAdapter, "{+baseurl}/api/timesheets/to-approve/{timesheetId}/projects/{projectId}/reject", rawUrl)
         {
         }
         /// <summary>
@@ -91,11 +91,11 @@ namespace SoftHouse.ApiClient.Operations.Api.Timesheets.Item.Projects.Item.Rejec
         /// <summary>
         /// Returns a request builder with the provided arbitrary URL. Using this method means any other path or query parameters are ignored.
         /// </summary>
-        /// <returns>A <see cref="global::SoftHouse.ApiClient.Operations.Api.Timesheets.Item.Projects.Item.Reject.RejectRequestBuilder"/></returns>
+        /// <returns>A <see cref="global::SoftHouse.ApiClient.Operations.Api.Timesheets.ToApprove.Item.Projects.Item.Reject.RejectRequestBuilder"/></returns>
         /// <param name="rawUrl">The raw URL to use for the request builder.</param>
-        public global::SoftHouse.ApiClient.Operations.Api.Timesheets.Item.Projects.Item.Reject.RejectRequestBuilder WithUrl(string rawUrl)
+        public global::SoftHouse.ApiClient.Operations.Api.Timesheets.ToApprove.Item.Projects.Item.Reject.RejectRequestBuilder WithUrl(string rawUrl)
         {
-            return new global::SoftHouse.ApiClient.Operations.Api.Timesheets.Item.Projects.Item.Reject.RejectRequestBuilder(rawUrl, RequestAdapter);
+            return new global::SoftHouse.ApiClient.Operations.Api.Timesheets.ToApprove.Item.Projects.Item.Reject.RejectRequestBuilder(rawUrl, RequestAdapter);
         }
     }
 }

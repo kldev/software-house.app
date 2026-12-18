@@ -68,7 +68,8 @@ A new service is a new `<name>-service/` folder in `src/`.
 ## Web
 
 - Pages use the generated clients and their models; no models of our own for the same data. After a change of an API:
-  `src/web/SoftHouse.ApiClient/generate.sh --fetch` with the gateway running. Never edit `Generated/`.
+  `src/web/SoftHouse.ApiClient/generate.sh --fetch` with the gateway running. Do it before writing the pages that
+  need the change, because `aspire run` builds the web too. Never edit `Generated/`.
 - A component that calls the API derives from `ApiComponent` and wraps every call in `CallAsync`: it shows refusals and
   handles an ended session. Roles only decide what is shown; the API decides what is allowed.
 - Times go through `AppClock`, both ways. Days and times are picked with `DateField` and `DateTimeField`.

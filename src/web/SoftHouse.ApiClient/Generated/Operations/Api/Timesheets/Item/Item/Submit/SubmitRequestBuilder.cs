@@ -12,7 +12,7 @@ using System;
 namespace SoftHouse.ApiClient.Operations.Api.Timesheets.Item.Item.Submit
 {
     /// <summary>
-    /// Builds and executes requests for operations under \api\timesheets\{timesheet-id}\{month}\submit
+    /// Builds and executes requests for operations under \api\timesheets\{year}\{month}\submit
     /// </summary>
     [global::System.CodeDom.Compiler.GeneratedCode("Kiota", "1.0.0")]
     public partial class SubmitRequestBuilder : BaseRequestBuilder
@@ -22,7 +22,7 @@ namespace SoftHouse.ApiClient.Operations.Api.Timesheets.Item.Item.Submit
         /// </summary>
         /// <param name="pathParameters">Path parameters for the request</param>
         /// <param name="requestAdapter">The request adapter to use to execute the requests.</param>
-        public SubmitRequestBuilder(Dictionary<string, object> pathParameters, IRequestAdapter requestAdapter) : base(requestAdapter, "{+baseurl}/api/timesheets/{timesheet%2Did}/{month}/submit", pathParameters)
+        public SubmitRequestBuilder(Dictionary<string, object> pathParameters, IRequestAdapter requestAdapter) : base(requestAdapter, "{+baseurl}/api/timesheets/{year}/{month}/submit", pathParameters)
         {
         }
         /// <summary>
@@ -30,7 +30,7 @@ namespace SoftHouse.ApiClient.Operations.Api.Timesheets.Item.Item.Submit
         /// </summary>
         /// <param name="rawUrl">The raw URL to use for the request builder.</param>
         /// <param name="requestAdapter">The request adapter to use to execute the requests.</param>
-        public SubmitRequestBuilder(string rawUrl, IRequestAdapter requestAdapter) : base(requestAdapter, "{+baseurl}/api/timesheets/{timesheet%2Did}/{month}/submit", rawUrl)
+        public SubmitRequestBuilder(string rawUrl, IRequestAdapter requestAdapter) : base(requestAdapter, "{+baseurl}/api/timesheets/{year}/{month}/submit", rawUrl)
         {
         }
         /// <summary>

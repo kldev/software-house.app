@@ -4,6 +4,7 @@ using Microsoft.Kiota.Abstractions.Extensions;
 using Microsoft.Kiota.Abstractions.Serialization;
 using Microsoft.Kiota.Abstractions;
 using SoftHouse.ApiClient.Operations.Api.Timesheets.Item.Item.Entries;
+using SoftHouse.ApiClient.Operations.Api.Timesheets.Item.Item.Projects;
 using SoftHouse.ApiClient.Operations.Api.Timesheets.Item.Item.Submit;
 using SoftHouse.ApiClient.Operations.Models;
 using System.Collections.Generic;
@@ -14,7 +15,7 @@ using System;
 namespace SoftHouse.ApiClient.Operations.Api.Timesheets.Item.Item
 {
     /// <summary>
-    /// Builds and executes requests for operations under \api\timesheets\{timesheet-id}\{month}
+    /// Builds and executes requests for operations under \api\timesheets\{year}\{month}
     /// </summary>
     [global::System.CodeDom.Compiler.GeneratedCode("Kiota", "1.0.0")]
     public partial class WithMonthItemRequestBuilder : BaseRequestBuilder
@@ -23,6 +24,11 @@ namespace SoftHouse.ApiClient.Operations.Api.Timesheets.Item.Item
         public global::SoftHouse.ApiClient.Operations.Api.Timesheets.Item.Item.Entries.EntriesRequestBuilder Entries
         {
             get => new global::SoftHouse.ApiClient.Operations.Api.Timesheets.Item.Item.Entries.EntriesRequestBuilder(PathParameters, RequestAdapter);
+        }
+        /// <summary>The projects property</summary>
+        public global::SoftHouse.ApiClient.Operations.Api.Timesheets.Item.Item.Projects.ProjectsRequestBuilder Projects
+        {
+            get => new global::SoftHouse.ApiClient.Operations.Api.Timesheets.Item.Item.Projects.ProjectsRequestBuilder(PathParameters, RequestAdapter);
         }
         /// <summary>The submit property</summary>
         public global::SoftHouse.ApiClient.Operations.Api.Timesheets.Item.Item.Submit.SubmitRequestBuilder Submit
@@ -34,7 +40,7 @@ namespace SoftHouse.ApiClient.Operations.Api.Timesheets.Item.Item
         /// </summary>
         /// <param name="pathParameters">Path parameters for the request</param>
         /// <param name="requestAdapter">The request adapter to use to execute the requests.</param>
-        public WithMonthItemRequestBuilder(Dictionary<string, object> pathParameters, IRequestAdapter requestAdapter) : base(requestAdapter, "{+baseurl}/api/timesheets/{timesheet%2Did}/{month}", pathParameters)
+        public WithMonthItemRequestBuilder(Dictionary<string, object> pathParameters, IRequestAdapter requestAdapter) : base(requestAdapter, "{+baseurl}/api/timesheets/{year}/{month}", pathParameters)
         {
         }
         /// <summary>
@@ -42,7 +48,7 @@ namespace SoftHouse.ApiClient.Operations.Api.Timesheets.Item.Item
         /// </summary>
         /// <param name="rawUrl">The raw URL to use for the request builder.</param>
         /// <param name="requestAdapter">The request adapter to use to execute the requests.</param>
-        public WithMonthItemRequestBuilder(string rawUrl, IRequestAdapter requestAdapter) : base(requestAdapter, "{+baseurl}/api/timesheets/{timesheet%2Did}/{month}", rawUrl)
+        public WithMonthItemRequestBuilder(string rawUrl, IRequestAdapter requestAdapter) : base(requestAdapter, "{+baseurl}/api/timesheets/{year}/{month}", rawUrl)
         {
         }
         /// <summary>

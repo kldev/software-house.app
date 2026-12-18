@@ -3,6 +3,7 @@
 using Microsoft.Kiota.Abstractions.Extensions;
 using Microsoft.Kiota.Abstractions.Serialization;
 using Microsoft.Kiota.Abstractions;
+using SoftHouse.ApiClient.Operations.Api.Timesheets.ToApprove.Item;
 using SoftHouse.ApiClient.Operations.Models;
 using System.Collections.Generic;
 using System.IO;
@@ -17,6 +18,18 @@ namespace SoftHouse.ApiClient.Operations.Api.Timesheets.ToApprove
     [global::System.CodeDom.Compiler.GeneratedCode("Kiota", "1.0.0")]
     public partial class ToApproveRequestBuilder : BaseRequestBuilder
     {
+        /// <summary>Gets an item from the SoftHouse.ApiClient.Operations.api.timesheets.toApprove.item collection</summary>
+        /// <param name="position">Unique identifier of the item</param>
+        /// <returns>A <see cref="global::SoftHouse.ApiClient.Operations.Api.Timesheets.ToApprove.Item.WithTimesheetItemRequestBuilder"/></returns>
+        public global::SoftHouse.ApiClient.Operations.Api.Timesheets.ToApprove.Item.WithTimesheetItemRequestBuilder this[Guid position]
+        {
+            get
+            {
+                var urlTplParams = new Dictionary<string, object>(PathParameters);
+                urlTplParams.Add("timesheetId", position);
+                return new global::SoftHouse.ApiClient.Operations.Api.Timesheets.ToApprove.Item.WithTimesheetItemRequestBuilder(urlTplParams, RequestAdapter);
+            }
+        }
         /// <summary>
         /// Instantiates a new <see cref="global::SoftHouse.ApiClient.Operations.Api.Timesheets.ToApprove.ToApproveRequestBuilder"/> and sets the default values.
         /// </summary>

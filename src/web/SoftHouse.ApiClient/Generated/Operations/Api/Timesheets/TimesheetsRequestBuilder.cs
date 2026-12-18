@@ -29,14 +29,14 @@ namespace SoftHouse.ApiClient.Operations.Api.Timesheets
         }
         /// <summary>Gets an item from the SoftHouse.ApiClient.Operations.api.timesheets.item collection</summary>
         /// <param name="position">Unique identifier of the item</param>
-        /// <returns>A <see cref="global::SoftHouse.ApiClient.Operations.Api.Timesheets.Item.TimesheetItemRequestBuilder"/></returns>
-        public global::SoftHouse.ApiClient.Operations.Api.Timesheets.Item.TimesheetItemRequestBuilder this[Guid position]
+        /// <returns>A <see cref="global::SoftHouse.ApiClient.Operations.Api.Timesheets.Item.WithYearItemRequestBuilder"/></returns>
+        public global::SoftHouse.ApiClient.Operations.Api.Timesheets.Item.WithYearItemRequestBuilder this[int position]
         {
             get
             {
                 var urlTplParams = new Dictionary<string, object>(PathParameters);
-                urlTplParams.Add("timesheet%2Did", position);
-                return new global::SoftHouse.ApiClient.Operations.Api.Timesheets.Item.TimesheetItemRequestBuilder(urlTplParams, RequestAdapter);
+                urlTplParams.Add("year", position);
+                return new global::SoftHouse.ApiClient.Operations.Api.Timesheets.Item.WithYearItemRequestBuilder(urlTplParams, RequestAdapter);
             }
         }
         /// <summary>

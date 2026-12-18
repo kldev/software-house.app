@@ -9,35 +9,34 @@ using System.IO;
 using System.Threading.Tasks;
 using System.Threading;
 using System;
-namespace SoftHouse.ApiClient.Operations.Api.Timesheets.Item.Projects.Item.Approve
+namespace SoftHouse.ApiClient.Operations.Api.Timesheets.Item.Item.Projects
 {
     /// <summary>
-    /// Builds and executes requests for operations under \api\timesheets\{timesheet-id}\projects\{projectId}\approve
+    /// Builds and executes requests for operations under \api\timesheets\{year}\{month}\projects
     /// </summary>
     [global::System.CodeDom.Compiler.GeneratedCode("Kiota", "1.0.0")]
-    public partial class ApproveRequestBuilder : BaseRequestBuilder
+    public partial class ProjectsRequestBuilder : BaseRequestBuilder
     {
         /// <summary>
-        /// Instantiates a new <see cref="global::SoftHouse.ApiClient.Operations.Api.Timesheets.Item.Projects.Item.Approve.ApproveRequestBuilder"/> and sets the default values.
+        /// Instantiates a new <see cref="global::SoftHouse.ApiClient.Operations.Api.Timesheets.Item.Item.Projects.ProjectsRequestBuilder"/> and sets the default values.
         /// </summary>
         /// <param name="pathParameters">Path parameters for the request</param>
         /// <param name="requestAdapter">The request adapter to use to execute the requests.</param>
-        public ApproveRequestBuilder(Dictionary<string, object> pathParameters, IRequestAdapter requestAdapter) : base(requestAdapter, "{+baseurl}/api/timesheets/{timesheet%2Did}/projects/{projectId}/approve", pathParameters)
+        public ProjectsRequestBuilder(Dictionary<string, object> pathParameters, IRequestAdapter requestAdapter) : base(requestAdapter, "{+baseurl}/api/timesheets/{year}/{month}/projects", pathParameters)
         {
         }
         /// <summary>
-        /// Instantiates a new <see cref="global::SoftHouse.ApiClient.Operations.Api.Timesheets.Item.Projects.Item.Approve.ApproveRequestBuilder"/> and sets the default values.
+        /// Instantiates a new <see cref="global::SoftHouse.ApiClient.Operations.Api.Timesheets.Item.Item.Projects.ProjectsRequestBuilder"/> and sets the default values.
         /// </summary>
         /// <param name="rawUrl">The raw URL to use for the request builder.</param>
         /// <param name="requestAdapter">The request adapter to use to execute the requests.</param>
-        public ApproveRequestBuilder(string rawUrl, IRequestAdapter requestAdapter) : base(requestAdapter, "{+baseurl}/api/timesheets/{timesheet%2Did}/projects/{projectId}/approve", rawUrl)
+        public ProjectsRequestBuilder(string rawUrl, IRequestAdapter requestAdapter) : base(requestAdapter, "{+baseurl}/api/timesheets/{year}/{month}/projects", rawUrl)
         {
         }
         /// <summary>
-        /// The month is approved once every project in it is.
+        /// In progress, with you on the team. A team joined a moment ago may appear with a short delay.
         /// </summary>
-        /// <returns>A <see cref="global::SoftHouse.ApiClient.Operations.Models.ProjectHoursApproved"/></returns>
-        /// <param name="body">The request body</param>
+        /// <returns>A List&lt;global::SoftHouse.ApiClient.Operations.Models.BookableProject&gt;</returns>
         /// <param name="cancellationToken">Cancellation token to use when cancelling requests</param>
         /// <param name="requestConfiguration">Configuration for the request such as headers, query parameters, and middleware options.</param>
         /// <exception cref="global::SoftHouse.ApiClient.Operations.Models.BadRequestDetails">When receiving a 400 status code</exception>
@@ -47,15 +46,14 @@ namespace SoftHouse.ApiClient.Operations.Api.Timesheets.Item.Projects.Item.Appro
         /// <exception cref="global::SoftHouse.ApiClient.Operations.Models.ProblemDetails">When receiving a 409 status code</exception>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable
-        public async Task<global::SoftHouse.ApiClient.Operations.Models.ProjectHoursApproved?> PostAsync(global::SoftHouse.ApiClient.Operations.Models.ApproveProjectHoursRequest body, Action<RequestConfiguration<DefaultQueryParameters>>? requestConfiguration = default, CancellationToken cancellationToken = default)
+        public async Task<List<global::SoftHouse.ApiClient.Operations.Models.BookableProject>?> GetAsync(Action<RequestConfiguration<DefaultQueryParameters>>? requestConfiguration = default, CancellationToken cancellationToken = default)
         {
 #nullable restore
 #else
-        public async Task<global::SoftHouse.ApiClient.Operations.Models.ProjectHoursApproved> PostAsync(global::SoftHouse.ApiClient.Operations.Models.ApproveProjectHoursRequest body, Action<RequestConfiguration<DefaultQueryParameters>> requestConfiguration = default, CancellationToken cancellationToken = default)
+        public async Task<List<global::SoftHouse.ApiClient.Operations.Models.BookableProject>> GetAsync(Action<RequestConfiguration<DefaultQueryParameters>> requestConfiguration = default, CancellationToken cancellationToken = default)
         {
 #endif
-            if(ReferenceEquals(body, null)) throw new ArgumentNullException(nameof(body));
-            var requestInfo = ToPostRequestInformation(body, requestConfiguration);
+            var requestInfo = ToGetRequestInformation(requestConfiguration);
             var errorMapping = new Dictionary<string, ParsableFactory<IParsable>>
             {
                 { "400", global::SoftHouse.ApiClient.Operations.Models.BadRequestDetails.CreateFromDiscriminatorValue },
@@ -64,38 +62,36 @@ namespace SoftHouse.ApiClient.Operations.Api.Timesheets.Item.Projects.Item.Appro
                 { "404", global::SoftHouse.ApiClient.Operations.Models.ProblemDetails.CreateFromDiscriminatorValue },
                 { "409", global::SoftHouse.ApiClient.Operations.Models.ProblemDetails.CreateFromDiscriminatorValue },
             };
-            return await RequestAdapter.SendAsync<global::SoftHouse.ApiClient.Operations.Models.ProjectHoursApproved>(requestInfo, global::SoftHouse.ApiClient.Operations.Models.ProjectHoursApproved.CreateFromDiscriminatorValue, errorMapping, cancellationToken).ConfigureAwait(false);
+            var collectionResult = await RequestAdapter.SendCollectionAsync<global::SoftHouse.ApiClient.Operations.Models.BookableProject>(requestInfo, global::SoftHouse.ApiClient.Operations.Models.BookableProject.CreateFromDiscriminatorValue, errorMapping, cancellationToken).ConfigureAwait(false);
+            return collectionResult?.AsList();
         }
         /// <summary>
-        /// The month is approved once every project in it is.
+        /// In progress, with you on the team. A team joined a moment ago may appear with a short delay.
         /// </summary>
         /// <returns>A <see cref="RequestInformation"/></returns>
-        /// <param name="body">The request body</param>
         /// <param name="requestConfiguration">Configuration for the request such as headers, query parameters, and middleware options.</param>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable
-        public RequestInformation ToPostRequestInformation(global::SoftHouse.ApiClient.Operations.Models.ApproveProjectHoursRequest body, Action<RequestConfiguration<DefaultQueryParameters>>? requestConfiguration = default)
+        public RequestInformation ToGetRequestInformation(Action<RequestConfiguration<DefaultQueryParameters>>? requestConfiguration = default)
         {
 #nullable restore
 #else
-        public RequestInformation ToPostRequestInformation(global::SoftHouse.ApiClient.Operations.Models.ApproveProjectHoursRequest body, Action<RequestConfiguration<DefaultQueryParameters>> requestConfiguration = default)
+        public RequestInformation ToGetRequestInformation(Action<RequestConfiguration<DefaultQueryParameters>> requestConfiguration = default)
         {
 #endif
-            if(ReferenceEquals(body, null)) throw new ArgumentNullException(nameof(body));
-            var requestInfo = new RequestInformation(Method.POST, UrlTemplate, PathParameters);
+            var requestInfo = new RequestInformation(Method.GET, UrlTemplate, PathParameters);
             requestInfo.Configure(requestConfiguration);
             requestInfo.Headers.TryAdd("Accept", "application/json");
-            requestInfo.SetContentFromParsable(RequestAdapter, "application/json", body);
             return requestInfo;
         }
         /// <summary>
         /// Returns a request builder with the provided arbitrary URL. Using this method means any other path or query parameters are ignored.
         /// </summary>
-        /// <returns>A <see cref="global::SoftHouse.ApiClient.Operations.Api.Timesheets.Item.Projects.Item.Approve.ApproveRequestBuilder"/></returns>
+        /// <returns>A <see cref="global::SoftHouse.ApiClient.Operations.Api.Timesheets.Item.Item.Projects.ProjectsRequestBuilder"/></returns>
         /// <param name="rawUrl">The raw URL to use for the request builder.</param>
-        public global::SoftHouse.ApiClient.Operations.Api.Timesheets.Item.Projects.Item.Approve.ApproveRequestBuilder WithUrl(string rawUrl)
+        public global::SoftHouse.ApiClient.Operations.Api.Timesheets.Item.Item.Projects.ProjectsRequestBuilder WithUrl(string rawUrl)
         {
-            return new global::SoftHouse.ApiClient.Operations.Api.Timesheets.Item.Projects.Item.Approve.ApproveRequestBuilder(rawUrl, RequestAdapter);
+            return new global::SoftHouse.ApiClient.Operations.Api.Timesheets.Item.Item.Projects.ProjectsRequestBuilder(rawUrl, RequestAdapter);
         }
     }
 }

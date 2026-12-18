@@ -981,6 +981,112 @@
         ]
       }
     },
+    "/api/timesheets/{year}/{month}/projects": {
+      "get": {
+        "tags": [
+          "Timesheets"
+        ],
+        "summary": "Projects you may book hours on in this month",
+        "description": "In progress, with you on the team. A team joined a moment ago may appear with a short delay.",
+        "operationId": "ListBookableProjects",
+        "parameters": [
+          {
+            "name": "year",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "maximum": 2100,
+              "minimum": 2000,
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "month",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "maximum": 12,
+              "minimum": 1,
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/BookableProject"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BadRequestDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
+    },
     "/api/timesheets/entries": {
       "post": {
         "tags": [
@@ -1507,7 +1613,7 @@
         ]
       }
     },
-    "/api/timesheets/{timesheetId}/projects/{projectId}": {
+    "/api/timesheets/to-approve/{timesheetId}/projects/{projectId}": {
       "get": {
         "tags": [
           "Timesheets"
@@ -1604,7 +1710,7 @@
         ]
       }
     },
-    "/api/timesheets/{timesheetId}/projects/{projectId}/approve": {
+    "/api/timesheets/to-approve/{timesheetId}/projects/{projectId}/approve": {
       "post": {
         "tags": [
           "Timesheets"
@@ -1711,7 +1817,7 @@
         ]
       }
     },
-    "/api/timesheets/{timesheetId}/projects/{projectId}/reject": {
+    "/api/timesheets/to-approve/{timesheetId}/projects/{projectId}/reject": {
       "post": {
         "tags": [
           "Timesheets"
@@ -2070,6 +2176,51 @@
               "items": {
                 "type": "string"
               }
+            }
+          }
+        }
+      },
+      "BookablePeriod": {
+        "required": [
+          "workTypes",
+          "from",
+          "to"
+        ],
+        "type": "object",
+        "properties": {
+          "workTypes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WorkType"
+            }
+          },
+          "from": {
+            "type": "string",
+            "format": "date"
+          },
+          "to": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          }
+        }
+      },
+      "BookableProject": {
+        "required": [
+          "project",
+          "periods"
+        ],
+        "type": "object",
+        "properties": {
+          "project": {
+            "$ref": "#/components/schemas/ProjectRef"
+          },
+          "periods": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BookablePeriod"
             }
           }
         }
