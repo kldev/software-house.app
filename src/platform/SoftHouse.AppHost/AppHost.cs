@@ -23,9 +23,10 @@ const string salesDbUser = "sales_app";
 const string operationsDb = "softhouse_operations";
 const string operationsDbUser = "operations_app";
 
+// A fixed port, so a connection saved in a database tool works after every start; not the 5442 of the compose stack.
 // The tag first: WithDataVolume picks the data directory by the PostgreSQL version.
 var postgres = builder
-    .AddPostgres("postgres", password: postgresPassword)
+    .AddPostgres("postgres", password: postgresPassword, port: 7443)
     .WithImageTag("18")
     .WithDataVolume(
         builder.ExecutionContext.IsPublishMode ? "postgres-data" : "softhouse-aspire-postgres"

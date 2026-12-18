@@ -240,6 +240,7 @@ That starts PostgreSQL, RabbitMQ, the migrations, both hosts, the gateway and th
 | Gateway | http://localhost:5113 |
 | API docs, with "Try it" | http://localhost:5113/scalar |
 | Aspire dashboard | the address `aspire run` prints |
+| PostgreSQL | `127.0.0.1:7443`, databases `softhouse_sales` and `softhouse_operations` |
 
 ### Demo data
 
