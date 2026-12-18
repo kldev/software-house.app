@@ -139,6 +139,8 @@ internal static class ProductionCompose
             "The identity provider, e.g. https://login.example.com/realms/softhouse; docs/login.md says what it must send";
         env["WEB_CLIENT_SECRET"].Description =
             "The secret of the client softhouse-web at the identity provider";
+        env["ACCOUNTS_CLIENT_SECRET"].Description =
+            "The secret of the client softhouse-accounts in Keycloak. Empty: the system opens no accounts, as with another provider";
         env[GatewayAddress] = new CapturedEnvironmentVariable
         {
             Name = GatewayAddress,

@@ -1,5 +1,8 @@
 using DotNet.Testcontainers.Builders;
 using DotNet.Testcontainers.Containers;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
+using SoftHouse.People.Infrastructure.Keycloak;
 using Testcontainers.Redis;
 
 namespace SoftHouse.IntegrationTests.Login;
@@ -10,6 +13,7 @@ public sealed class LoginInfrastructure : IAsyncLifetime
 {
     public const string Password = "test-only-password";
     public const string WebClientSecret = "test-only-web-client";
+    public const string AccountsClientSecret = "test-only-accounts";
 
     /// <summary>The address of the web in these tests; Keycloak sends people back only there.</summary>
     public const string WebAddress = "https://localhost";
@@ -19,6 +23,7 @@ public sealed class LoginInfrastructure : IAsyncLifetime
         .WithEnvironment("KC_HEALTH_ENABLED", "true")
         .WithEnvironment("DEMO_USER_PASSWORD", Password)
         .WithEnvironment("WEB_CLIENT_SECRET", WebClientSecret)
+        .WithEnvironment("ACCOUNTS_CLIENT_SECRET", AccountsClientSecret)
         .WithEnvironment("WEB_ADDRESS", WebAddress)
         .WithResourceMapping(
             FilePath.Of(FileOf("softhouse-realm.json")),
@@ -40,8 +45,21 @@ public sealed class LoginInfrastructure : IAsyncLifetime
 
     private readonly RedisContainer _redis = new RedisBuilder("redis:8.12-alpine").Build();
 
+    private readonly ServiceProvider _services = new ServiceCollection()
+        .AddHttpClient()
+        .BuildServiceProvider();
+
     /// <summary>For asking Keycloak directly, past the web.</summary>
     public HttpClient Http { get; } = new();
+
+    /// <summary>What Operations opens accounts with, on this Keycloak.</summary>
+    public KeycloakAccounts Accounts =>
+        new(
+            _services.GetRequiredService<IHttpClientFactory>(),
+            Options.Create(
+                new AccountsSettings { Authority = Authority, ClientSecret = AccountsClientSecret }
+            )
+        );
 
     public string Authority =>
         $"http://localhost:{_keycloak.GetMappedPublicPort(8080)}/realms/softhouse";
@@ -53,6 +71,7 @@ public sealed class LoginInfrastructure : IAsyncLifetime
     public async Task DisposeAsync()
     {
         Http.Dispose();
+        await _services.DisposeAsync();
         await _keycloak.DisposeAsync();
         await _redis.DisposeAsync();
     }

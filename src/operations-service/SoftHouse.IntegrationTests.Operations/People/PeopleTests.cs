@@ -17,7 +17,7 @@ public sealed class PeopleTests(OperationsHostFixture fixture)
         var people = await client.GetFromJsonAsync<JsonElement[]>(Path);
 
         Assert.NotNull(people);
-        Assert.Equal(6, people.Length);
+        Assert.Equal(7, people.Length);
         var dev = Assert.Single(people, p => p.GetProperty("id").GetGuid() == DemoUsers.Dev.Id);
         Assert.Equal("Dev Builder", dev.GetProperty("displayName").GetString());
         Assert.Equal(

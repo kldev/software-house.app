@@ -15,11 +15,15 @@ public static class Roles
     /// <summary>Books hours on the projects they are a member of.</summary>
     public const string Developer = "Developer";
 
+    /// <summary>Adds the people of their organization and changes them. Nothing else comes with it.</summary>
+    public const string OrganizationAdmin = "OrganizationAdmin";
+
     public static readonly IReadOnlyList<string> All =
     [
         Sales,
         SalesManager,
         ProjectManager,
         Developer,
+        OrganizationAdmin,
     ];
 }

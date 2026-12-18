@@ -1,9 +1,9 @@
-using JasperFx;
 using Marten;
+using SoftHouse.People.Application.Port;
 using SoftHouse.People.Documents;
 using SoftHouse.SharedKernel.Exceptions;
 using SoftHouse.SharedKernel.Tenant;
-using Wolverine.ErrorHandling;
+using Wolverine;
 using Wolverine.Runtime.Handlers;
 
 namespace SoftHouse.People.Application.AddPerson;
@@ -13,13 +13,12 @@ public static class AddPersonHandler
     /// <summary>Says nothing about where: the person may be in another organization.</summary>
     public const string ExistsMessage = "This person cannot be added: the id is already in use.";
 
-    /// <summary>Two at the same moment: run once more, the second one finds the first and is refused.</summary>
-    public static void Configure(HandlerChain chain) =>
-        chain.OnException<DocumentAlreadyExistsException>().RetryOnce();
+    public static void Configure(HandlerChain chain) => PeopleAccess.RunAgainWhenTaken(chain);
 
-    public static async Task HandleAsync(
+    public static async Task<OutgoingMessages> HandleAsync(
         AddPerson command,
         IDocumentSession session,
+        IAccounts accounts,
         CancellationToken ct
     )
     {
@@ -35,15 +34,19 @@ public static class AddPersonHandler
             throw new NotFoundException("Organization", organizationId.Value);
         if (await session.LoadAsync<Person>(values.Id, ct) is not null)
             throw new ConflictException(ExistsMessage);
+        await PeopleAccess.EmailIsFreeAsync(session, values, ct);
 
+        var opens = command.OpenAccount && accounts.AreManaged;
         session.Insert(
             new Person(
                 values.Id,
                 organizationId.Value,
                 values.DisplayName,
                 values.Email,
-                values.Roles
+                values.Roles,
+                opens ? AccountState.Pending : AccountState.External
             )
         );
+        return opens ? [new SynchronizeAccount.SynchronizeAccount(values.Id)] : [];
     }
 }

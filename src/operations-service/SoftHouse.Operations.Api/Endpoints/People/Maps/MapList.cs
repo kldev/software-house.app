@@ -12,8 +12,12 @@ internal static class MapList
             .MapGet("", Handler)
             .WithName("ListPeople")
             .WithSummary("The people of the organization, by name")
-            .WithDescription("For a project manager to choose a team or the next manager from.")
-            .RequireAuthorization(policy => policy.RequireRole(Roles.ProjectManager))
+            .WithDescription(
+                "For a project manager to choose a team or the next manager from, and for an administrator."
+            )
+            .RequireAuthorization(policy =>
+                policy.RequireRole(Roles.ProjectManager, Roles.OrganizationAdmin)
+            )
             .ProducesStandardErrors()
             .Produces<IReadOnlyList<OrganizationMember>>();
 

@@ -4,6 +4,8 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
+using SoftHouse.People.Documents;
+using SoftHouse.SharedKernel.Security;
 using SoftHouse.Web.Features.SignIn;
 using SoftHouse.Web.Session;
 using StackExchange.Redis;
@@ -47,6 +49,35 @@ public sealed class WebSessionTests(LoginInfrastructure infrastructure) : IAsync
     }
 
     public async Task DisposeAsync() => await _web.DisposeAsync();
+
+    [Fact]
+    public async Task Somebody_new_chooses_their_own_password_and_is_signed_in_as_that_person()
+    {
+        var ivy = new Person(
+            Guid.CreateVersion7(),
+            Guid.NewGuid(),
+            "Ivy Example",
+            $"{Guid.NewGuid():N}@example.com",
+            [Roles.Developer]
+        );
+        await infrastructure.Accounts.SynchronizeAsync(ivy, CancellationToken.None);
+        await infrastructure.Accounts.SetTemporaryPasswordAsync(
+            ivy.Id,
+            "temporary",
+            CancellationToken.None
+        );
+        using var browser = new Browser(_web);
+
+        var page = await browser.SignInAsync(ivy.Email, password: "temporary");
+        Assert.Empty(await Store.ListAsync(ivy.Id.ToString()));
+        page = await browser.ChoosePasswordAsync(page.Body, "own-password");
+
+        Assert.Equal(HttpStatusCode.OK, page.Status);
+        Assert.Equal(new Uri(LoginInfrastructure.WebAddress), page.Address);
+        // The web knows them by our id, not by the one Keycloak made.
+        var session = Assert.Single(await Store.ListAsync(ivy.Id.ToString()));
+        Assert.Equal("Ivy Example", (await Store.FindAsync(session))!.Principal.Identity!.Name);
+    }
 
     [Fact]
     public async Task Signing_in_opens_the_page_that_was_asked_for()

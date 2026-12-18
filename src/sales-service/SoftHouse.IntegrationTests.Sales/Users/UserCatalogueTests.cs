@@ -53,6 +53,7 @@ public sealed class UserCatalogueTests
 
         Assert.Equal(
             [
+                "Ada Admin",
                 "Dev Builder",
                 "Mia Manager",
                 "Pat Planner",

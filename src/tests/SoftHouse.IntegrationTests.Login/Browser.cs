@@ -37,7 +37,8 @@ public sealed partial class Browser(WebApplicationFactory<WebEntryPoint> web) : 
 
     public async Task<(Uri Address, HttpStatusCode Status, string Body)> SignInAsync(
         string account,
-        string path = "/"
+        string path = "/",
+        string password = LoginInfrastructure.Password
     )
     {
         var page = await OpenAsync(path);
@@ -48,7 +49,26 @@ public sealed partial class Browser(WebApplicationFactory<WebEntryPoint> web) : 
             {
                 Content = new FormUrlEncodedContent([
                     new("username", account),
-                    new("password", LoginInfrastructure.Password),
+                    new("password", password),
+                ]),
+            }
+        );
+    }
+
+    /// <summary>What Keycloak asks for after a temporary password.</summary>
+    public async Task<(Uri Address, HttpStatusCode Status, string Body)> ChoosePasswordAsync(
+        string page,
+        string password
+    )
+    {
+        var form = PasswordForm().Match(page);
+        Assert.True(form.Success, "Not a page for a new password.");
+        return await FollowAsync(
+            new HttpRequestMessage(HttpMethod.Post, WebUtility.HtmlDecode(form.Groups["url"].Value))
+            {
+                Content = new FormUrlEncodedContent([
+                    new("password-new", password),
+                    new("password-confirm", password),
                 ]),
             }
         );
@@ -155,6 +175,9 @@ public sealed partial class Browser(WebApplicationFactory<WebEntryPoint> web) : 
 
     [GeneratedRegex("id=\"kc-form-login\"[^>]*action=\"(?<url>[^\"]+)\"")]
     private static partial Regex FormAction();
+
+    [GeneratedRegex("id=\"kc-passwd-update-form\"[^>]*action=\"(?<url>[^\"]+)\"")]
+    private static partial Regex PasswordForm();
 
     [GeneratedRegex(
         "<form action=\"(?<url>[^\"]+)\" method=\"post\">\\s*"

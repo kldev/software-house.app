@@ -137,6 +137,8 @@ services:
       DEMO_USER_PASSWORD: ${DemoUserPassword:?add it to .env, see .env-sample}
       # Must match Login__ClientSecret of SoftHouse.Web.
       WEB_CLIENT_SECRET: ${WebClientSecret:?add it to .env, see .env-sample}
+      # Must match Accounts__ClientSecret of SoftHouse.Operations.Api.
+      ACCOUNTS_CLIENT_SECRET: ${AccountsClientSecret:?add it to .env, see .env-sample}
       WEB_ADDRESS: ${WebAddress:-http://localhost:5114}
     ports:
       # Must match Login__Authority of the web and Jwt__Authority of both hosts: the address is in every token.

@@ -66,6 +66,14 @@
         "DisplayName": "Oli Outsider",
         "Email": "oli.outsider@example.org",
         "Roles": ["Sales", "SalesManager", "ProjectManager"]
+      },
+      {
+        "Id": "0f8b5a52-6c1e-4d7a-9b3e-2a1c5d7e9f08",
+        "OrganizationId": "5d2e7c10-3b4f-4a86-9c1d-7e0f2a6b8c01",
+        "UserName": "ada",
+        "DisplayName": "Ada Admin",
+        "Email": "ada.admin@example.com",
+        "Roles": ["OrganizationAdmin"]
       }
     ]
   }

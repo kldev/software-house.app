@@ -21,6 +21,9 @@ var redisPassword = builder.AddParameter("redis-password", secret: true);
 // The web proves with it to the identity provider that it is the web.
 var webClientSecret = builder.AddParameter("web-client-secret", secret: true);
 
+// Operations opens and changes the accounts of people with it.
+var accountsClientSecret = builder.AddParameter("accounts-client-secret", secret: true);
+
 const string salesDb = "softhouse_sales";
 const string salesDbUser = "sales_app";
 const string operationsDb = "softhouse_operations";
@@ -84,6 +87,7 @@ var operationsApi = AddMonolith(
     "ConnectionStrings__Operations",
     ConnectionString(operationsDb, operationsDbUser, operationsDbPassword)
 );
+operationsApi.WithEnvironment("Accounts__ClientSecret", accountsClientSecret);
 
 var gateway = builder
     .AddDotnetProject("gateway", "../../gateway/SoftHouse.Gateway/SoftHouse.Gateway.csproj")
@@ -148,6 +152,7 @@ IResourceBuilder<ContainerResource> AddKeycloak() =>
             builder.AddParameter("demo-user-password", secret: true)
         )
         .WithEnvironment("WEB_CLIENT_SECRET", webClientSecret)
+        .WithEnvironment("ACCOUNTS_CLIENT_SECRET", accountsClientSecret)
         // As the browser sees the web: Keycloak sends people back only there.
         .WithEnvironment("WEB_ADDRESS", builder.AddParameter("web-address"))
         // A fixed port, because the address is written in every token.

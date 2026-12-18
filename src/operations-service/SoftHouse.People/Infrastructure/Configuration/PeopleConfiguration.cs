@@ -1,4 +1,5 @@
 using Marten;
+using Marten.Schema;
 using SoftHouse.People.Documents;
 
 namespace SoftHouse.People.Infrastructure.Configuration;
@@ -12,6 +13,17 @@ internal static class PeopleConfiguration
         options
             .Schema.For<Person>()
             .DatabaseSchemaName(PeopleModule.Schema)
-            .Index(person => person.OrganizationId);
+            // A change made while the provider was being told about the one before it must not be taken for told.
+            .UseOptimisticConcurrency(true)
+            .Index(person => person.OrganizationId)
+            // Over all organizations: people sign in with it, and the provider has one list of accounts.
+            .Index(
+                person => person.Email,
+                index =>
+                {
+                    index.IsUnique = true;
+                    index.Casing = ComputedIndex.Casings.Lower;
+                }
+            );
     }
 }

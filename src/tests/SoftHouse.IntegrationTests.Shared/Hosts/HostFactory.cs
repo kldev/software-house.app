@@ -17,7 +17,8 @@ public class HostFactory<TEntryPoint>(
     string connectionString,
     TestInfrastructure infrastructure,
     string environment,
-    IReadOnlyDictionary<string, string?>? settings = null
+    IReadOnlyDictionary<string, string?>? settings = null,
+    Action<IServiceCollection>? configureServices = null
 ) : WebApplicationFactory<TEntryPoint>
     where TEntryPoint : class
 {
@@ -61,6 +62,7 @@ public class HostFactory<TEntryPoint>(
             TestAuthHandler.AddTo(services);
             TestIdentityProvider.Trust(services);
             services.AddSingleton<IStartupFilter, CallerProbe>();
+            configureServices?.Invoke(services);
         });
     }
 }
@@ -81,8 +83,16 @@ public sealed class OperationsHost(
     string connectionString,
     TestInfrastructure infrastructure,
     string environment,
-    IReadOnlyDictionary<string, string?>? settings = null
-) : HostFactory<OperationsApiEntryPoint>(connectionString, infrastructure, environment, settings)
+    IReadOnlyDictionary<string, string?>? settings = null,
+    Action<IServiceCollection>? configureServices = null
+)
+    : HostFactory<OperationsApiEntryPoint>(
+        connectionString,
+        infrastructure,
+        environment,
+        settings,
+        configureServices
+    )
 {
     public const string Database = "softhouse_operations";
 

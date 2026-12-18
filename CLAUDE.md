@@ -104,5 +104,7 @@ the files. It does not see calls from Wolverine's generated code, so "unused" th
   (schema `reports` of their host's database), one `DbContext` per report. A projection in the module that owns the
   events fills them and Marten creates them: no EF Core migrations.
 - Organizations and people are the People module's (Operations). Other modules see them through `IUserSnapshotRepository`.
+  An account in Keycloak follows the person, never the other way: a change goes through a command of the module, which
+  sends `SynchronizeAccount`.
   With `Seed:Enabled` the host adds the missing ones of `demo-users.json` when it starts; without it nobody is there.
 - Only `SoftHouse.DbMigrator` changes the schema outside a developer's machine.

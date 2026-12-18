@@ -25,7 +25,8 @@ SoftHouse is the backend, with a web front end, of a fictional software house. I
 | `Sales.Api` | Sales | `softhouse_sales` |
 | `Operations.Api` | People, Delivery, Timesheets | `softhouse_operations` |
 
-**People** knows the organizations and who works in them, so a project can get a manager and a team.
+**People** knows the organizations and who works in them, so a project can get a manager and a team. It also keeps their
+accounts in Keycloak the same ([how](login.md#where-organizations-and-people-are)).
 
 In front of them are a gateway (YARP) and a web (Blazor), neither with a database. The two services never call each
 other over HTTP. They exchange two messages through RabbitMQ: `OpportunityWon` and `ProjectBudgetThresholdReached`.

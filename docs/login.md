@@ -31,6 +31,7 @@ person signs you in.
 | `dev` | Dev Builder | Demo Software House | Developer | booking hours |
 | `tess` | Tess Tester | Demo Software House | Developer | booking hours |
 | `oli` | Oli Outsider | Other Software House | Sales, SalesManager, ProjectManager | that another organization sees nothing of the first |
+| `ada` | Ada Admin | Demo Software House | OrganizationAdmin | [adding people](#add-a-person), so far only through the API |
 
 The password is `DemoUserPassword` in `infrastructure/.env`, copied from
 [`.env-sample`](../infrastructure/.env-sample) with `infrastructure/start.sh --init-env`. Both ways of running read it
@@ -93,12 +94,42 @@ files.
 | organizations and the people who work there | schema `people` of Operations' database, the [People module](../src/operations-service/SoftHouse.People) | lists, reports, choosing a manager or a team |
 
 There is one realm for all organizations: a token says which one a person belongs to, and the APIs show only its data. A
-person has the same id in both places, the `sub` of the token.
+person has one id, and it is the `sub` of their tokens. Keycloak gives every account an id of its own, so ours is in its
+attribute `person_id`, which the realm sends as `sub`. The demo accounts come from the realm file with our id already.
 
 With `Seed:Enabled`, as in development, Operations adds the people of `demo-users.json` to its database when it starts,
 but only the missing ones. Sales needs no list of people; only its demo data reads the file.
 
-**The two places are not kept the same yet.** A role changed in one of them does not change in the other.
+**The database decides, and Keycloak follows.** An administrator (`OrganizationAdmin`) changes people only through
+Operations, and only those of their own organization:
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor A as Administrator
+    participant O as Operations
+    participant D as PostgreSQL
+    participant K as Keycloak
+    A->>O: POST /api/delivery/people
+    O->>D: the person and a message, in one transaction
+    O-->>A: 201 with the id, the account is Pending
+    O->>K: opens the account, sets organization and roles
+    O->>D: the account is Ready
+    A->>O: POST .../temporary-password
+    O->>K: sets it and ends the sessions of the person
+    O-->>A: the password, this one time
+```
+
+- When Keycloak does not answer, the message is tried again until it does. The person is already in the database.
+- `Refused` means that Keycloak will not take the values, as when another account has the e-mail. Changing the person
+  tries again.
+- `External` means that this system has not touched the account, as with the demo people. Changing such a person updates
+  their account too.
+- The temporary password is not stored or logged. Keycloak asks for an own one at the first sign-in.
+- A change made in Keycloak's console is not brought back here, and the next change of the person overwrites it.
+
+Operations does this as the client `softhouse-accounts`, whose only right in Keycloak is `manage-users`. The code is
+[`KeycloakAccounts`](../src/operations-service/SoftHouse.People/Infrastructure/Keycloak/KeycloakAccounts.cs).
 
 ## The way back from Keycloak
 
@@ -312,7 +343,24 @@ In the API docs (http://localhost:5113/scalar) paste the same token as the Beare
 Change `DemoUserPassword` in `infrastructure/.env` and start again. The value goes into a JSON file as it is, so no
 quotes or backslashes.
 
-### Add an account
+### Add a person
+
+As `ada`, with `token` from the recipe above. The same four endpoints are in the API docs under People.
+
+```bash
+people=http://localhost:5113/api/delivery/people
+as_ada=(-H "Authorization: Bearer $(token ada)" -H "Content-Type: application/json")
+
+id=$(curl -s "${as_ada[@]}" $people \
+  -d '{"displayName":"Bob Example","email":"bob@example.com","roles":["Developer"]}' | jq -r .personId)
+curl -s "${as_ada[@]}" $people/$id                              # "account": "Ready" after a moment
+curl -s "${as_ada[@]}" -X POST $people/$id/temporary-password   # give it to Bob
+```
+
+Bob signs in with the e-mail. Keycloak has no volume in development, so after a restart his account is gone while the
+person stays; changing him (`PUT`, also with the same values) opens it again.
+
+### Add a demo account
 
 1. Add the person to [`demo-users.json`](../src/platform/SoftHouse.Seed/demo-users.json). Operations puts them in its
    database at the next start; a person already there is not changed.
@@ -344,6 +392,10 @@ quotes or backslashes.
   may let the other browsers in again without a password.
 - The proxy in front of the web has to send `X-Forwarded-Proto`. `WEB_TRUSTED_PROXIES` says from which networks it is
   believed.
-- **The list of people starts empty.** The demo people are not added in a deployment, and there is no page or endpoint
-  yet to add real ones. Until then nobody can be chosen as a manager or for a team. The commands `RegisterOrganization`
-  and `AddPerson` of the People module are there for it.
+- **To open accounts Operations needs Keycloak**, with the client `softhouse-accounts` as in the realm file: the scope
+  `kc-admin-api`, the right `manage-users`, the attribute `person_id` sent as `sub`, and `editUsernameAllowed`. Its secret
+  is `ACCOUNTS_CLIENT_SECRET`. Left empty, or with another provider, people are added without accounts (`External`), and
+  somebody has to open them there.
+- **The first organization and its first administrator are not made by anything yet.** The demo ones are not added in a
+  deployment, and an administrator can add people only to an organization that is in the database. The command
+  `RegisterOrganization` is there for it, without an endpoint.

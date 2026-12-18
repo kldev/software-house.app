@@ -54,7 +54,8 @@ internal sealed class DemoPeopleImport(
                         user.OrganizationId,
                         user.DisplayName,
                         user.Email,
-                        user.Roles
+                        user.Roles,
+                        OpenAccount: false
                     ),
                     cancellationToken
                 );

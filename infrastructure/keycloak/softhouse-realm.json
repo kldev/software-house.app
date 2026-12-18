@@ -8,6 +8,7 @@
   "resetPasswordAllowed": false,
   "rememberMe": false,
   "loginWithEmailAllowed": true,
+  "editUsernameAllowed": true,
   "bruteForceProtected": true,
   "accessTokenLifespan": 600,
   "ssoSessionIdleTimeout": 3600,
@@ -31,6 +32,10 @@
       {
         "name": "Developer",
         "description": "Books hours on their projects"
+      },
+      {
+        "name": "OrganizationAdmin",
+        "description": "Adds and changes the people of their organization"
       }
     ]
   },
@@ -64,6 +69,19 @@
             "included.custom.audience": "softhouse-api",
             "access.token.claim": "true",
             "id.token.claim": "false"
+          }
+        },
+        {
+          "name": "person",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-attribute-mapper",
+          "config": {
+            "user.attribute": "person_id",
+            "claim.name": "sub",
+            "jsonType.label": "String",
+            "access.token.claim": "true",
+            "id.token.claim": "true",
+            "userinfo.token.claim": "true"
           }
         },
         {
@@ -117,6 +135,19 @@
           }
         },
         {
+          "name": "person",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-attribute-mapper",
+          "config": {
+            "user.attribute": "person_id",
+            "claim.name": "sub",
+            "jsonType.label": "String",
+            "access.token.claim": "true",
+            "id.token.claim": "true",
+            "userinfo.token.claim": "true"
+          }
+        },
+        {
           "name": "organization",
           "protocol": "openid-connect",
           "protocolMapper": "oidc-usermodel-attribute-mapper",
@@ -143,8 +174,38 @@
           }
         }
       ]
+    },
+    {
+      "clientId": "softhouse-accounts",
+      "name": "SoftHouse accounts",
+      "description": "Operations opens and changes the accounts of people with it. Its only right is manage-users.",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "secret": "${ACCOUNTS_CLIENT_SECRET}",
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "implicitFlowEnabled": false,
+      "serviceAccountsEnabled": true,
+      "fullScopeAllowed": false,
+      "defaultClientScopes": [
+        "basic",
+        "roles",
+        "kc-admin-api"
+      ],
+      "optionalClientScopes": []
     }
   ],
+  "clientScopeMappings": {
+    "realm-management": [
+      {
+        "client": "softhouse-accounts",
+        "roles": [
+          "manage-users"
+        ]
+      }
+    ]
+  },
   "users": [
     {
       "id": "0f8b5a52-6c1e-4d7a-9b3e-2a1c5d7e9f01",
@@ -316,6 +377,40 @@
         "SalesManager",
         "ProjectManager"
       ]
+    },
+    {
+      "id": "0f8b5a52-6c1e-4d7a-9b3e-2a1c5d7e9f08",
+      "username": "ada",
+      "enabled": true,
+      "email": "ada.admin@example.com",
+      "emailVerified": true,
+      "firstName": "Ada",
+      "lastName": "Admin",
+      "attributes": {
+        "organization_id": [
+          "5d2e7c10-3b4f-4a86-9c1d-7e0f2a6b8c01"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "${DEMO_USER_PASSWORD}",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "OrganizationAdmin"
+      ]
+    },
+    {
+      "username": "service-account-softhouse-accounts",
+      "enabled": true,
+      "serviceAccountClientId": "softhouse-accounts",
+      "clientRoles": {
+        "realm-management": [
+          "manage-users"
+        ]
+      }
     }
   ],
   "components": {

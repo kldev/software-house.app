@@ -112,6 +112,11 @@ public sealed class GlobalExceptionHandler(
                 "Already exists",
                 $"{document.DocumentType.Name} already exists."
             ),
+            UnavailableException => (
+                StatusCodes.Status503ServiceUnavailable,
+                "Unavailable",
+                exception.Message
+            ),
             _ => (
                 StatusCodes.Status500InternalServerError,
                 "Internal server error",

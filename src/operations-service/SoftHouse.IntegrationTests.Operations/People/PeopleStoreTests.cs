@@ -83,7 +83,7 @@ public sealed class PeopleStoreTests(TestInfrastructure infrastructure)
                 .Services.GetRequiredService<IDocumentStore>()
                 .LightweightSession();
             Assert.Equal(2, await session.Query<Organization>().CountAsync());
-            Assert.Equal(7, await session.Query<Person>().CountAsync());
+            Assert.Equal(8, await session.Query<Person>().CountAsync());
             var dev = await session.LoadAsync<Person>(DemoUsers.Dev.Id);
             session.Update(dev! with { DisplayName = "Dev Renamed" });
             await session.SaveChangesAsync();
@@ -93,7 +93,7 @@ public sealed class PeopleStoreTests(TestInfrastructure infrastructure)
         _ = second.CreateClient();
 
         await using var after = second.Services.GetRequiredService<IDocumentStore>().QuerySession();
-        Assert.Equal(7, await after.Query<Person>().CountAsync());
+        Assert.Equal(8, await after.Query<Person>().CountAsync());
         Assert.Equal("Dev Renamed", (await after.LoadAsync<Person>(DemoUsers.Dev.Id))!.DisplayName);
     }
 
@@ -109,7 +109,14 @@ public sealed class PeopleStoreTests(TestInfrastructure infrastructure)
     }
 
     private static AddPerson Adding(Guid organizationId, string name) =>
-        new(Guid.NewGuid(), organizationId, name, "person@example.com", [Roles.Developer]);
+        new(
+            Guid.NewGuid(),
+            organizationId,
+            name,
+            $"{Guid.NewGuid():N}@example.com",
+            [Roles.Developer],
+            OpenAccount: false
+        );
 
     private async Task<OperationsHost> HostAsync(string database)
     {

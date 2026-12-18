@@ -3,6 +3,7 @@
 using Microsoft.Kiota.Abstractions.Extensions;
 using Microsoft.Kiota.Abstractions.Serialization;
 using Microsoft.Kiota.Abstractions;
+using SoftHouse.ApiClient.Operations.Api.Delivery.People.Item;
 using SoftHouse.ApiClient.Operations.Models;
 using System.Collections.Generic;
 using System.IO;
@@ -17,6 +18,18 @@ namespace SoftHouse.ApiClient.Operations.Api.Delivery.People
     [global::System.CodeDom.Compiler.GeneratedCode("Kiota", "1.0.0")]
     public partial class PeopleRequestBuilder : BaseRequestBuilder
     {
+        /// <summary>Gets an item from the SoftHouse.ApiClient.Operations.api.delivery.people.item collection</summary>
+        /// <param name="position">Unique identifier of the item</param>
+        /// <returns>A <see cref="global::SoftHouse.ApiClient.Operations.Api.Delivery.People.Item.WithPersonItemRequestBuilder"/></returns>
+        public global::SoftHouse.ApiClient.Operations.Api.Delivery.People.Item.WithPersonItemRequestBuilder this[Guid position]
+        {
+            get
+            {
+                var urlTplParams = new Dictionary<string, object>(PathParameters);
+                urlTplParams.Add("personId", position);
+                return new global::SoftHouse.ApiClient.Operations.Api.Delivery.People.Item.WithPersonItemRequestBuilder(urlTplParams, RequestAdapter);
+            }
+        }
         /// <summary>
         /// Instantiates a new <see cref="global::SoftHouse.ApiClient.Operations.Api.Delivery.People.PeopleRequestBuilder"/> and sets the default values.
         /// </summary>
@@ -34,7 +47,7 @@ namespace SoftHouse.ApiClient.Operations.Api.Delivery.People
         {
         }
         /// <summary>
-        /// For a project manager to choose a team or the next manager from.
+        /// For a project manager to choose a team or the next manager from, and for an administrator.
         /// </summary>
         /// <returns>A List&lt;global::SoftHouse.ApiClient.Operations.Models.OrganizationMember&gt;</returns>
         /// <param name="cancellationToken">Cancellation token to use when cancelling requests</param>
@@ -66,7 +79,40 @@ namespace SoftHouse.ApiClient.Operations.Api.Delivery.People
             return collectionResult?.AsList();
         }
         /// <summary>
-        /// For a project manager to choose a team or the next manager from.
+        /// Their account is opened a moment later. To let them sign in, set a temporary password then.
+        /// </summary>
+        /// <returns>A <see cref="global::SoftHouse.ApiClient.Operations.Models.PersonAdded"/></returns>
+        /// <param name="body">The request body</param>
+        /// <param name="cancellationToken">Cancellation token to use when cancelling requests</param>
+        /// <param name="requestConfiguration">Configuration for the request such as headers, query parameters, and middleware options.</param>
+        /// <exception cref="global::SoftHouse.ApiClient.Operations.Models.BadRequestDetails">When receiving a 400 status code</exception>
+        /// <exception cref="global::SoftHouse.ApiClient.Operations.Models.ProblemDetails">When receiving a 401 status code</exception>
+        /// <exception cref="global::SoftHouse.ApiClient.Operations.Models.ProblemDetails">When receiving a 403 status code</exception>
+        /// <exception cref="global::SoftHouse.ApiClient.Operations.Models.ProblemDetails">When receiving a 404 status code</exception>
+        /// <exception cref="global::SoftHouse.ApiClient.Operations.Models.ProblemDetails">When receiving a 409 status code</exception>
+#if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
+#nullable enable
+        public async Task<global::SoftHouse.ApiClient.Operations.Models.PersonAdded?> PostAsync(global::SoftHouse.ApiClient.Operations.Models.AddPersonRequest body, Action<RequestConfiguration<DefaultQueryParameters>>? requestConfiguration = default, CancellationToken cancellationToken = default)
+        {
+#nullable restore
+#else
+        public async Task<global::SoftHouse.ApiClient.Operations.Models.PersonAdded> PostAsync(global::SoftHouse.ApiClient.Operations.Models.AddPersonRequest body, Action<RequestConfiguration<DefaultQueryParameters>> requestConfiguration = default, CancellationToken cancellationToken = default)
+        {
+#endif
+            if(ReferenceEquals(body, null)) throw new ArgumentNullException(nameof(body));
+            var requestInfo = ToPostRequestInformation(body, requestConfiguration);
+            var errorMapping = new Dictionary<string, ParsableFactory<IParsable>>
+            {
+                { "400", global::SoftHouse.ApiClient.Operations.Models.BadRequestDetails.CreateFromDiscriminatorValue },
+                { "401", global::SoftHouse.ApiClient.Operations.Models.ProblemDetails.CreateFromDiscriminatorValue },
+                { "403", global::SoftHouse.ApiClient.Operations.Models.ProblemDetails.CreateFromDiscriminatorValue },
+                { "404", global::SoftHouse.ApiClient.Operations.Models.ProblemDetails.CreateFromDiscriminatorValue },
+                { "409", global::SoftHouse.ApiClient.Operations.Models.ProblemDetails.CreateFromDiscriminatorValue },
+            };
+            return await RequestAdapter.SendAsync<global::SoftHouse.ApiClient.Operations.Models.PersonAdded>(requestInfo, global::SoftHouse.ApiClient.Operations.Models.PersonAdded.CreateFromDiscriminatorValue, errorMapping, cancellationToken).ConfigureAwait(false);
+        }
+        /// <summary>
+        /// For a project manager to choose a team or the next manager from, and for an administrator.
         /// </summary>
         /// <returns>A <see cref="RequestInformation"/></returns>
         /// <param name="requestConfiguration">Configuration for the request such as headers, query parameters, and middleware options.</param>
@@ -82,6 +128,28 @@ namespace SoftHouse.ApiClient.Operations.Api.Delivery.People
             var requestInfo = new RequestInformation(Method.GET, UrlTemplate, PathParameters);
             requestInfo.Configure(requestConfiguration);
             requestInfo.Headers.TryAdd("Accept", "application/json");
+            return requestInfo;
+        }
+        /// <summary>
+        /// Their account is opened a moment later. To let them sign in, set a temporary password then.
+        /// </summary>
+        /// <returns>A <see cref="RequestInformation"/></returns>
+        /// <param name="body">The request body</param>
+        /// <param name="requestConfiguration">Configuration for the request such as headers, query parameters, and middleware options.</param>
+#if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
+#nullable enable
+        public RequestInformation ToPostRequestInformation(global::SoftHouse.ApiClient.Operations.Models.AddPersonRequest body, Action<RequestConfiguration<DefaultQueryParameters>>? requestConfiguration = default)
+        {
+#nullable restore
+#else
+        public RequestInformation ToPostRequestInformation(global::SoftHouse.ApiClient.Operations.Models.AddPersonRequest body, Action<RequestConfiguration<DefaultQueryParameters>> requestConfiguration = default)
+        {
+#endif
+            if(ReferenceEquals(body, null)) throw new ArgumentNullException(nameof(body));
+            var requestInfo = new RequestInformation(Method.POST, UrlTemplate, PathParameters);
+            requestInfo.Configure(requestConfiguration);
+            requestInfo.Headers.TryAdd("Accept", "application/json");
+            requestInfo.SetContentFromParsable(RequestAdapter, "application/json", body);
             return requestInfo;
         }
         /// <summary>
