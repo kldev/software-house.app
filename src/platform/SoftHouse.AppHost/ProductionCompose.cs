@@ -8,7 +8,7 @@ namespace SoftHouse.AppHost;
 
 /// <summary>
 /// What `aspire publish` adds to the generated compose file, because a development run does not need it: health checks
-/// and starting in their order, restarts, a volume for the broker, and only the gateway reachable from outside.
+/// and starting in their order, restarts, a volume for the broker, and only the gateway and the web reachable from outside.
 /// Nothing here changes `aspire run`.
 /// </summary>
 internal static class ProductionCompose
@@ -16,6 +16,7 @@ internal static class ProductionCompose
     private const int HostPort = 8080;
     private const string DatabasesScript = "create-databases.sh";
     private const string GatewayAddress = "GATEWAY_ADDRESS";
+    private const string WebAddress = "WEB_ADDRESS";
 
     public static void AddProductionCompose(this IDistributedApplicationBuilder builder)
     {
@@ -83,10 +84,11 @@ internal static class ProductionCompose
             new ConfigReference { Source = DatabasesScript, Target = $"/init/{DatabasesScript}" }
         );
 
-        foreach (var host in new[] { "sales-api", "operations-api", "gateway" })
+        foreach (var host in new[] { "sales-api", "operations-api", "gateway", "web" })
             file.Services[host].Healthcheck = Ready();
         // With a default here: an empty address would open the port on every interface.
         file.Services["gateway"].Ports = [$"${{{GatewayAddress}:-127.0.0.1:8080}}:{HostPort}"];
+        file.Services["web"].Ports = [$"${{{WebAddress}:-127.0.0.1:8081}}:{HostPort}"];
 
         foreach (var service in file.Services.Values)
         {
@@ -114,6 +116,11 @@ internal static class ProductionCompose
             Name = GatewayAddress,
             Description =
                 "Where the gateway listens, 127.0.0.1:8080 when empty. Plain HTTP: keep it behind a proxy that ends TLS",
+        };
+        env[WebAddress] = new CapturedEnvironmentVariable
+        {
+            Name = WebAddress,
+            Description = "Where the web listens, 127.0.0.1:8081 when empty. Plain HTTP as well",
         };
     }
 

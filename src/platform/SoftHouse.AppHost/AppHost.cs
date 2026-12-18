@@ -72,7 +72,7 @@ var operationsApi = AddMonolith(
     ConnectionString(operationsDb, operationsDbUser, operationsDbPassword)
 );
 
-builder
+var gateway = builder
     .AddDotnetProject("gateway", "../../gateway/SoftHouse.Gateway/SoftHouse.Gateway.csproj")
     .WithEnvironment(
         "ReverseProxy__Clusters__sales__Destinations__main__Address",
@@ -93,6 +93,14 @@ builder
     })
     .WaitFor(salesApi)
     .WaitFor(operationsApi);
+
+builder
+    .AddDotnetProject("web", "../../web/SoftHouse.Web/SoftHouse.Web.csproj")
+    .WithEnvironment("Web__GatewayAddress", gateway.GetEndpoint("http"))
+    .PublishFrom("Dockerfile.web")
+    .WithHttpHealthCheck("/health/ready")
+    .WithExternalHttpEndpoints()
+    .WaitFor(gateway);
 
 builder.Build().Run();
 

@@ -1,0 +1,34 @@
+# The web front end. Its styles, fonts and icons are in git, so the build needs no Node.
+#   docker build -f Dockerfile.web -t softhouse-web .
+FROM mcr.microsoft.com/dotnet/sdk:11.0 AS build
+
+WORKDIR /src
+
+COPY global.json Directory.Build.props Directory.Build.targets Directory.Packages.props ./
+
+# Project files first: the packages are restored again only when one of these changes. All the projects this one
+# needs, because a missing one fails the restore in the image only.
+# The project and the two it uses
+COPY src/platform/SoftHouse.Observability/SoftHouse.Observability.csproj src/platform/SoftHouse.Observability/
+COPY src/web/SoftHouse.ApiClient/SoftHouse.ApiClient.csproj src/web/SoftHouse.ApiClient/
+COPY src/web/SoftHouse.Web/SoftHouse.Web.csproj src/web/SoftHouse.Web/
+
+RUN dotnet restore src/web/SoftHouse.Web/SoftHouse.Web.csproj
+
+COPY src src/
+
+RUN dotnet publish src/web/SoftHouse.Web/SoftHouse.Web.csproj \
+    --configuration Release \
+    --no-restore \
+    --output /app/publish \
+    -p:UseAppHost=false
+
+FROM mcr.microsoft.com/dotnet/aspnet:11.0 AS runtime
+
+WORKDIR /app
+
+COPY --from=build --chown=app:app /app/publish .
+
+USER app
+
+ENTRYPOINT ["dotnet", "SoftHouse.Web.dll"]
