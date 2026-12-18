@@ -1,0 +1,55 @@
+using SoftHouse.SharedKernel.Tenant;
+
+namespace SoftHouse.SharedKernel.Snapshots;
+
+/// <summary>
+/// Projects as Timesheets sees them when hours are booked. Delivery implements it, so it may be asked only in the host
+/// that runs Delivery.
+/// </summary>
+public interface IProjectSnapshotRepository
+{
+    /// <summary>
+    /// The project as of its last event, or null when it is not this organization's - "not there", never "forbidden".
+    /// </summary>
+    Task<ProjectSnapshot?> GetProjectAsync(
+        Guid projectId,
+        OrganizationId organizationId,
+        CancellationToken ct
+    );
+}
+
+/// <summary>
+/// What a rule about booking hours needs. <see cref="Status"/> and <see cref="Members"/> default to "we do not know",
+/// on which a rule refuses.
+/// </summary>
+public sealed record ProjectSnapshot(
+    Guid Id,
+    string Name,
+    string ClientName,
+    PricingModel PricingModel,
+    ProjectSnapshotStatus Status = ProjectSnapshotStatus.Unknown
+)
+{
+    public IReadOnlyList<ProjectMemberSnapshot> Members { get; init; } = [];
+
+    public ProjectRef ToRef() => new(Id, Name, ClientName);
+}
+
+public enum ProjectSnapshotStatus
+{
+    Unknown = 0,
+    Planned = 1,
+    Active = 2,
+    OnHold = 3,
+    Closed = 4,
+}
+
+/// <param name="WorkTypes">What the person may book on this project.</param>
+/// <param name="From">The first day of the membership.</param>
+/// <param name="To">The last day, included; null while it is open.</param>
+public sealed record ProjectMemberSnapshot(
+    Guid UserId,
+    IReadOnlyList<WorkType> WorkTypes,
+    DateOnly From,
+    DateOnly? To
+);

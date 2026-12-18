@@ -6,10 +6,12 @@ using SoftHouse.Hosting.Health;
 using SoftHouse.Hosting.Messaging;
 using SoftHouse.Hosting.OpenApi;
 using SoftHouse.Operations.Api.Infrastructure;
+using SoftHouse.SharedKernel.Time;
 
 var builder = WebApplication.CreateBuilder(args);
 {
     builder.Services.AddGlobalExceptionHandler();
+    builder.Services.AddSingleton<IClock, SystemClock>();
     builder.Services.AddDataSource();
     builder.Services.SetupMartenForHost(
         builder.Configuration,
