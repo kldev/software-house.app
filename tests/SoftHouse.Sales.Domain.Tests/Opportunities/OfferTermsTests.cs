@@ -13,11 +13,11 @@ public sealed class OfferTermsTests
             PricingModel.TimeAndMaterials,
             [new(WorkType.Development, 200, 180), new(WorkType.Testing, 60, 140)],
             null,
-            "pln"
+            Currency.PLN
         );
 
         Assert.Equal(44_400m, terms.Total);
-        Assert.Equal("PLN", terms.Currency.Code);
+        Assert.Equal(Currency.PLN, terms.Currency);
         Assert.Null(terms.FixedAmount);
         Assert.Equal(
             [
@@ -36,7 +36,7 @@ public sealed class OfferTermsTests
             PricingModel.TimeAndMaterials,
             [new(WorkType.Development, 0.05m, 0.05m), new(WorkType.Testing, 0.05m, 0.05m)],
             null,
-            "EUR"
+            Currency.EUR
         );
 
         Assert.Equal(0.01m, terms.Total);
@@ -49,7 +49,7 @@ public sealed class OfferTermsTests
             PricingModel.FixedPrice,
             [new(WorkType.Development, 300, null), new(WorkType.ProjectManagement, 40, null)],
             60_000,
-            "PLN"
+            Currency.PLN
         );
 
         Assert.Equal(60_000m, terms.Total);
@@ -64,7 +64,7 @@ public sealed class OfferTermsTests
                     PricingModel.TimeAndMaterials,
                     [new(WorkType.Development, 0, null), new(WorkType.Testing, 1.001m, -1)],
                     100,
-                    "PLN"
+                    Currency.PLN
                 ),
             OfferTerms.HoursMessage(1),
             OfferTerms.HourlyRateMessage(1),
@@ -81,7 +81,7 @@ public sealed class OfferTermsTests
                     PricingModel.FixedPrice,
                     [new(WorkType.Development, 10, 100)],
                     0,
-                    "PLN"
+                    Currency.PLN
                 ),
             OfferTerms.NoHourlyRateMessage(1),
             OfferTerms.FixedAmountMessage
@@ -99,7 +99,7 @@ public sealed class OfferTermsTests
                         new(WorkType.Development, 20, null),
                     ],
                     100,
-                    "PLN"
+                    Currency.PLN
                 ),
             OfferTerms.RepeatedWorkTypeMessage(WorkType.Development)
         );
@@ -110,13 +110,13 @@ public sealed class OfferTermsTests
             () => OfferTerms.Create(null, null, null, null),
             OfferTerms.PricingModelMessage,
             OfferTerms.NoLinesMessage,
-            Currency.InvalidMessage
+            OfferTerms.CurrencyMessage
         );
 
     [Fact]
     public void An_empty_line_is_reported_not_a_crash() =>
         AssertErrors(
-            () => OfferTerms.Create(PricingModel.FixedPrice, [null], 100, "EUR"),
+            () => OfferTerms.Create(PricingModel.FixedPrice, [null], 100, Currency.EUR),
             OfferTerms.WorkTypeMessage(1),
             OfferTerms.HoursMessage(1)
         );

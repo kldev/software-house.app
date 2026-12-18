@@ -1,6 +1,7 @@
 using SoftHouse.Sales.Application;
 using SoftHouse.Sales.Application.ChangeOpportunityStage;
 using SoftHouse.Sales.Events;
+using SoftHouse.SharedKernel;
 using SoftHouse.SharedKernel.Exceptions;
 using SoftHouse.SharedKernel.Snapshots;
 using SoftHouse.SharedKernel.Time;
@@ -24,7 +25,7 @@ public sealed class ChangeOpportunityStageHandlerTests
         Owner,
         ServiceKind.Consulting,
         1_000m,
-        "EUR",
+        Currency.EUR,
         null,
         Clock.UtcNow
     );

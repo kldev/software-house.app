@@ -13,6 +13,7 @@ public sealed record OfferTerms
 
     public const string PricingModelMessage =
         "Pricing model must be TimeAndMaterials or FixedPrice.";
+    public const string CurrencyMessage = "Currency must be EUR or PLN.";
     public const string NoLinesMessage = "An offer needs at least one line.";
     public const string FixedAmountMessage =
         "A fixed price needs an amount: positive, at most 1,000,000,000, with up to two decimal places.";
@@ -69,7 +70,7 @@ public sealed record OfferTerms
         PricingModel? pricingModel,
         IReadOnlyList<OfferLineInput?>? lines,
         decimal? fixedAmount,
-        string? currency
+        Currency? currency
     )
     {
         var errors = new Errors();
@@ -80,7 +81,8 @@ public sealed record OfferTerms
             errors.Require(Amounts.IsValid(fixedAmount, MaxFixedAmount), FixedAmountMessage);
         else if (model == PricingModel.TimeAndMaterials)
             errors.Require(fixedAmount is null, NoFixedAmountMessage);
-        var checkedCurrency = errors.Take(Currency.TryCreate(currency));
+        var checkedCurrency = currency.GetValueOrDefault();
+        errors.Require(Enum.IsDefined(checkedCurrency), CurrencyMessage);
         errors.ThrowIfAny();
         return new OfferTerms(model, checkedLines, fixedAmount, checkedCurrency);
     }

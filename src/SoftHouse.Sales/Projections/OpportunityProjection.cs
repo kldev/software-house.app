@@ -1,5 +1,6 @@
 using SoftHouse.Sales.Domain;
 using SoftHouse.Sales.Events;
+using SoftHouse.SharedKernel;
 using SoftHouse.SharedKernel.Snapshots;
 
 namespace SoftHouse.Sales.Projections;
@@ -14,7 +15,7 @@ public sealed record OpportunityProjection(
     ServiceKind ServiceKind,
     OpportunityStage Stage,
     decimal EstimatedValue,
-    string Currency,
+    Currency Currency,
     DateOnly? PlannedStart,
     DateTimeOffset OpenedAt
 )

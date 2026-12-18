@@ -5,6 +5,7 @@ using SoftHouse.Sales.Application;
 using SoftHouse.Sales.Application.OpenOpportunity;
 using SoftHouse.Sales.Domain;
 using SoftHouse.Sales.Events;
+using SoftHouse.SharedKernel;
 using SoftHouse.SharedKernel.Security;
 using Wolverine;
 
@@ -39,7 +40,7 @@ internal static class MapOpen
         [property: Description("What the client would buy.")] ServiceKind? ServiceKind,
         [property: Description("Expected worth, positive, up to two decimal places.")]
             decimal? EstimatedValue,
-        [property: Description("EUR or PLN.")] string? Currency,
+        [property: Description("EUR or PLN.")] Currency? Currency,
         [property: Description("When the work could start, when known.")]
             DateOnly? PlannedStart = null
     )

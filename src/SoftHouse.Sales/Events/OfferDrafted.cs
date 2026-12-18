@@ -15,7 +15,7 @@ public sealed record OfferDrafted(
     PricingModel PricingModel,
     IReadOnlyList<OfferLine> Lines,
     decimal? FixedAmount,
-    string Currency,
+    Currency Currency,
     decimal Total,
     UserRef DraftedBy,
     DateTimeOffset OccurredAt

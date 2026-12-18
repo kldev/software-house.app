@@ -1,4 +1,5 @@
 using SoftHouse.Sales.Domain;
+using SoftHouse.SharedKernel;
 using SoftHouse.SharedKernel.Snapshots;
 
 namespace SoftHouse.Sales.Events;
@@ -16,7 +17,7 @@ public sealed record OpportunityOpened(
     UserRef Salesperson,
     ServiceKind ServiceKind,
     decimal EstimatedValue,
-    string Currency,
+    Currency Currency,
     DateOnly? PlannedStart,
     DateTimeOffset OccurredAt
 );

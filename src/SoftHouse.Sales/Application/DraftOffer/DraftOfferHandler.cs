@@ -48,7 +48,7 @@ public static class DraftOfferHandler
             terms.PricingModel,
             terms.Lines,
             terms.FixedAmount,
-            terms.Currency.Code,
+            terms.Currency,
             terms.Total,
             command.Actor.User,
             clock.UtcNow

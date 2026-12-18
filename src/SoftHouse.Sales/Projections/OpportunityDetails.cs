@@ -18,7 +18,7 @@ public sealed record OpportunityDetails(
     ServiceKind ServiceKind,
     OpportunityStage Stage,
     decimal EstimatedValue,
-    string Currency,
+    Currency Currency,
     DateOnly? PlannedStart,
     DateTimeOffset OpenedAt,
     int? AcceptedOfferVersion,
@@ -79,7 +79,7 @@ public sealed record OfferVersion(
     PricingModel PricingModel,
     IReadOnlyList<OfferLine> Lines,
     decimal? FixedAmount,
-    string Currency,
+    Currency Currency,
     decimal Total,
     UserRef DraftedBy,
     DateTimeOffset DraftedAt

@@ -1,5 +1,6 @@
 using SoftHouse.Sales.Domain;
 using SoftHouse.Sales.Projections;
+using SoftHouse.SharedKernel;
 using SoftHouse.SharedKernel.Paging;
 using SoftHouse.SharedKernel.Snapshots;
 using SoftHouse.SharedKernel.Tenant;
@@ -39,7 +40,7 @@ public sealed record OpportunityListItem(
     ServiceKind ServiceKind,
     OpportunityStage Stage,
     decimal EstimatedValue,
-    string Currency,
+    Currency Currency,
     DateOnly? PlannedStart,
     DateTimeOffset OpenedAt
 );

@@ -29,7 +29,7 @@ public sealed class OfferHandlersTests
         Owner.User,
         ServiceKind.WebApplication,
         1_000m,
-        "EUR",
+        Currency.EUR,
         null,
         Clock.UtcNow
     );
@@ -41,7 +41,7 @@ public sealed class OfferHandlersTests
         PricingModel.TimeAndMaterials,
         [new OfferLineInput(WorkType.Development, 200, 180)],
         null,
-        "PLN",
+        Currency.PLN,
         Owner
     );
 
@@ -62,7 +62,7 @@ public sealed class OfferHandlersTests
 
         Assert.Equal(1, first.Version);
         Assert.Equal(36_000m, first.Total);
-        Assert.Equal("PLN", first.Currency);
+        Assert.Equal(Currency.PLN, first.Currency);
         Assert.Equal(Owner.User, first.DraftedBy);
         Assert.Equal(Clock.UtcNow, first.OccurredAt);
         Assert.Equal(2, second.Version);

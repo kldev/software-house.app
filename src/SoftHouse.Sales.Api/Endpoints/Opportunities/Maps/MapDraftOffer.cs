@@ -47,7 +47,7 @@ internal static class MapDraftOffer
             "Hours per work type, each type once. With an hourly rate for time and materials, without for a fixed price."
         )]
             IReadOnlyList<OfferLineInput?>? Lines,
-        [property: Description("EUR or PLN.")] string? Currency,
+        [property: Description("EUR or PLN.")] Currency? Currency,
         [property: Description("The whole price; only for a fixed price.")]
             decimal? FixedAmount = null,
         [property: Description("The latest version the caller has seen; leave out for the first.")]

@@ -18,21 +18,6 @@ public sealed class OpportunityValuesTests
     }
 
     [Theory]
-    [InlineData(" eur ", "EUR")]
-    [InlineData("PLN", "PLN")]
-    public void Currency_is_euro_or_zloty(string written, string code) =>
-        Assert.Equal(code, Currency.TryCreate(written).Value?.Code);
-
-    [Theory]
-    [InlineData(null)]
-    [InlineData("")]
-    [InlineData("EURO")]
-    [InlineData("USD")]
-    [InlineData("GBP")]
-    public void Any_other_currency_is_refused(string? value) =>
-        Assert.Equal((null, Currency.InvalidMessage), Currency.TryCreate(value));
-
-    [Theory]
     [InlineData("0.01")]
     [InlineData("44400.50")]
     [InlineData("1000000000")]

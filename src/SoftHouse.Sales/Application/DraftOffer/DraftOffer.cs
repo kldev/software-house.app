@@ -13,6 +13,6 @@ public sealed record DraftOffer(
     PricingModel? PricingModel,
     IReadOnlyList<OfferLineInput?>? Lines,
     decimal? FixedAmount,
-    string? Currency,
+    Currency? Currency,
     SalesActor Actor
 );

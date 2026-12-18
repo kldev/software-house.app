@@ -5,6 +5,7 @@ using SoftHouse.Sales.Application.OpenOpportunity;
 using SoftHouse.Sales.Application.Port;
 using SoftHouse.Sales.Domain.ValueObjects;
 using SoftHouse.Sales.Events;
+using SoftHouse.SharedKernel;
 using SoftHouse.SharedKernel.Exceptions;
 using SoftHouse.SharedKernel.Snapshots;
 using SoftHouse.SharedKernel.Tenant;
@@ -26,7 +27,7 @@ public sealed class OpenOpportunityHandlerTests
         Acme.Id,
         ServiceKind.WebApplication,
         44_400m,
-        "pln",
+        Currency.PLN,
         new DateOnly(2026, 4, 1),
         new SalesActor(new UserRef(Guid.NewGuid(), "Test Seller"), IsManager: false)
     );
@@ -57,7 +58,7 @@ public sealed class OpenOpportunityHandlerTests
                 Valid.Actor.User,
                 ServiceKind.WebApplication,
                 44_400m,
-                "PLN",
+                Currency.PLN,
                 new DateOnly(2026, 4, 1),
                 Clock.UtcNow
             ),
@@ -99,7 +100,7 @@ public sealed class OpenOpportunityHandlerTests
                 OpenOpportunityHandler.ClientRequiredMessage,
                 OpenOpportunityHandler.ServiceKindMessage,
                 EstimatedValue.InvalidMessage,
-                Currency.InvalidMessage,
+                OpenOpportunityHandler.CurrencyMessage,
             ],
             thrown.Errors
         );

@@ -3,6 +3,7 @@ using SoftHouse.Sales.Application.Port;
 using SoftHouse.Sales.Domain;
 using SoftHouse.Sales.Domain.ValueObjects;
 using SoftHouse.Sales.Events;
+using SoftHouse.SharedKernel;
 using SoftHouse.SharedKernel.Tenant;
 using SoftHouse.SharedKernel.Time;
 using SoftHouse.SharedKernel.Validation;
@@ -13,6 +14,7 @@ public static class OpenOpportunityHandler
 {
     public const string ClientRequiredMessage = "Client is required.";
     public const string ServiceKindMessage = "Service kind must be one of the known values.";
+    public const string CurrencyMessage = "Currency must be EUR or PLN.";
 
     public static async Task<OpportunityOpened> HandleAsync(
         OpenOpportunity command,
@@ -34,7 +36,7 @@ public static class OpenOpportunityHandler
             command.Actor.User,
             serviceKind,
             value.Amount,
-            currency.Code,
+            currency,
             command.PlannedStart,
             clock.UtcNow
         );
@@ -55,7 +57,8 @@ public static class OpenOpportunityHandler
         var serviceKind = command.ServiceKind.GetValueOrDefault();
         errors.Require(Enum.IsDefined(serviceKind), ServiceKindMessage);
         var value = errors.Take(EstimatedValue.TryCreate(command.EstimatedValue));
-        var currency = errors.Take(Currency.TryCreate(command.Currency));
+        var currency = command.Currency.GetValueOrDefault();
+        errors.Require(Enum.IsDefined(currency), CurrencyMessage);
         errors.ThrowIfAny();
         return (title, serviceKind, value, currency);
     }

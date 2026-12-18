@@ -216,6 +216,31 @@ public sealed class OpportunitiesTests(SalesHostFixture fixture) : IClassFixture
         Assert.Equal(HttpStatusCode.NotFound, missing.StatusCode);
     }
 
+    [Theory]
+    [InlineData("EUR", HttpStatusCode.Created)]
+    [InlineData("USD", HttpStatusCode.BadRequest)]
+    [InlineData(99, HttpStatusCode.BadRequest)]
+    [InlineData(null, HttpStatusCode.BadRequest)]
+    public async Task Only_known_currencies_are_taken(object? currency, HttpStatusCode expected)
+    {
+        using var client = fixture.Host.CreateClientFor(TestUser.With(Roles.Sales));
+        var clientId = await RegisterClientAsync(client, "Acme");
+
+        var response = await client.PostAsJsonAsync(
+            Path,
+            new
+            {
+                title = "Online shop",
+                clientId,
+                serviceKind = "Consulting",
+                estimatedValue = 100,
+                currency,
+            }
+        );
+
+        Assert.Equal(expected, response.StatusCode);
+    }
+
     [Fact]
     public async Task Only_sales_roles_open_move_and_offer()
     {
