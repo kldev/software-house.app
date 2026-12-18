@@ -40,9 +40,11 @@ public static class SetupWolverine
             // A handler that touches Marten commits its session (and the outbox) without SaveChangesAsync.
             options.Policies.AutoApplyTransactions();
 
-            // A brief database problem or a write race: try again a few times, then the dead letter table.
+            // A brief database problem or a write race: try again a few times, then the dead letter table. Marten wraps
+            // what fails while it saves in an exception of its own, so the cause inside counts too.
             options
                 .OnException<NpgsqlException>()
+                .OrInner<NpgsqlException>(exception => exception.IsTransient)
                 .RetryWithCooldown(
                     TimeSpan.FromMilliseconds(100),
                     TimeSpan.FromMilliseconds(500),
