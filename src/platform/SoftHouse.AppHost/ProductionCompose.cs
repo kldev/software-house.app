@@ -8,7 +8,7 @@ namespace SoftHouse.AppHost;
 
 /// <summary>
 /// What `aspire publish` adds to the generated compose file, because a development run does not need it: health checks
-/// and starting in their order, restarts, a volume for the broker, and only the gateway and the web reachable from outside.
+/// and starting in their order, restarts, volumes for the broker and the web's keys, and only the gateway and the web reachable from outside.
 /// Nothing here changes `aspire run`.
 /// </summary>
 internal static class ProductionCompose
@@ -73,6 +73,19 @@ internal static class ProductionCompose
             }
         );
         file.AddVolume(new Volume { Name = "rabbitmq-data", Driver = "local" });
+
+        // The keys that protect the session cookies: in a new container without them everybody is signed out.
+        file.Services["web"]
+            .AddVolume(
+                new Volume
+                {
+                    Name = "web-keys",
+                    Type = "volume",
+                    Source = "web-keys",
+                    Target = "/home/app/.aspnet/DataProtection-Keys",
+                }
+            );
+        file.AddVolume(new Volume { Name = "web-keys", Driver = "local" });
 
         // Inside the file instead of next to it: the server needs nothing but the compose file and its .env.
         var init = file.Services["postgres-init"];

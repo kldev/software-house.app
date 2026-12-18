@@ -270,7 +270,8 @@ aspire publish -o artifacts/production
 ```
 
 This writes `docker-compose.yaml` and an `.env` to fill in with passwords and image names. The images are built
-separately from the five `Dockerfile.*` files. Put a proxy with HTTPS in front of the gateway and the web. The demo
+separately from the five `Dockerfile.*` files. Volumes keep the databases, the broker's queues and the keys of the
+web's sessions, so a new version signs nobody out. Put a proxy with HTTPS in front of the gateway and the web. The demo
 sign-in is off there, and the web has no other yet.
 
 ## Tests

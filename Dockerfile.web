@@ -31,4 +31,7 @@ COPY --from=build --chown=app:app /app/publish .
 
 USER app
 
+# The production compose file keeps a volume here. It takes the owner from this directory; without it, root.
+RUN mkdir -p /home/app/.aspnet/DataProtection-Keys
+
 ENTRYPOINT ["dotnet", "SoftHouse.Web.dll"]
