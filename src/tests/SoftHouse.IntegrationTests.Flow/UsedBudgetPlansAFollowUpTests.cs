@@ -83,6 +83,32 @@ public sealed class UsedBudgetPlansAFollowUpTests(TestInfrastructure infrastruct
         Assert.Equal(HttpStatusCode.OK, done.StatusCode);
     }
 
+    [Fact]
+    public async Task Even_when_sales_is_stopped_at_that_moment()
+    {
+        var salesDatabase = await infrastructure.CreateDatabaseAsync("sales_stopped");
+        await using var operations = new OperationsHost(
+            await infrastructure.CreateDatabaseAsync("operations_alone"),
+            infrastructure,
+            "Testing"
+        );
+        using var manager = operations.CreateClientFor(Pat);
+        using var developer = operations.CreateClientFor(Dev);
+        Guid id;
+        await using (var sales = new SalesHost(salesDatabase, infrastructure, "Testing"))
+        {
+            using var seller = sales.CreateClientFor(Pat);
+            id = await seller.WinAsync("Acme");
+            await StartAsync(manager, id);
+        }
+
+        await WorkAsync(developer, manager, id, month: 3, days: 10, hoursADay: 22);
+
+        await using var restarted = new SalesHost(salesDatabase, infrastructure, "Testing");
+        using var again = restarted.CreateClientFor(Pat);
+        Assert.Single(await FollowUpsAsync(again, id, 1));
+    }
+
     private static async Task StartAsync(HttpClient manager, Guid id)
     {
         var project = $"/api/delivery/projects/{id}";

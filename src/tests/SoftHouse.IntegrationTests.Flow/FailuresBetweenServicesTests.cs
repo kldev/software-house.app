@@ -21,6 +21,68 @@ public sealed class FailuresBetweenServicesTests(TestInfrastructure infrastructu
     private static readonly TestUser User = TestUser.With(Roles.Sales, Roles.ProjectManager);
 
     [Fact]
+    public async Task A_sale_made_without_the_broker_waits_for_it()
+    {
+        var salesDatabase = await DatabaseAsync(SalesHost.Database);
+        await using var sales = Sales(salesDatabase);
+        await using var operations = Operations(await DatabaseAsync(OperationsHost.Database));
+        using var seller = sales.CreateClientFor(User);
+        using var manager = operations.CreateClientFor(User);
+
+        await infrastructure.StopBrokerAsync();
+        Guid id;
+        try
+        {
+            id = await seller.WinAsync("Acme");
+            Assert.Equal(1, await CountAsync(salesDatabase, "wolverine_outgoing_envelopes"));
+        }
+        finally
+        {
+            await infrastructure.StartBrokerAsync();
+        }
+
+        await AssertPlannedAsync(manager, id);
+    }
+
+    [Fact]
+    public async Task A_message_left_by_a_dead_host_is_sent_by_the_next_one()
+    {
+        var salesDatabase = await DatabaseAsync(SalesHost.Database);
+        await using var operations = Operations(await DatabaseAsync(OperationsHost.Database));
+        using var manager = operations.CreateClientFor(User);
+
+        Guid id;
+        await using (var sales = Sales(salesDatabase))
+        {
+            using var seller = sales.CreateClientFor(User);
+            await infrastructure.StopBrokerAsync();
+            try
+            {
+                id = await seller.WinAsync("Acme");
+            }
+            catch
+            {
+                await infrastructure.StartBrokerAsync();
+                throw;
+            }
+        }
+        await infrastructure.StartBrokerAsync();
+        // A host that is stopped gives its messages back; one that is killed leaves them under its own number.
+        Assert.Equal(
+            1,
+            await ExecuteAsync(
+                salesDatabase,
+                "UPDATE messages.wolverine_outgoing_envelopes SET owner_id = 4711"
+            )
+        );
+
+        await using var next = Sales(salesDatabase);
+        using var _ = next.CreateClientFor(User);
+
+        await AssertPlannedAsync(manager, id);
+    }
+
+    [Fact]
     public async Task A_short_database_failure_is_tried_again()
     {
         var database = await DatabaseAsync(OperationsHost.Database);

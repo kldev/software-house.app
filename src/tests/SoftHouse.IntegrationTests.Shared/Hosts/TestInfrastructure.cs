@@ -46,6 +46,24 @@ public sealed class TestInfrastructure : IAsyncLifetime
         }.ConnectionString;
     }
 
+    /// <summary>
+    /// The broker is gone for the hosts, with what its queues hold kept. Not a stopped container: that would come back
+    /// on another port.
+    /// </summary>
+    public Task StopBrokerAsync() => BrokerAsync("stop_app");
+
+    public async Task StartBrokerAsync()
+    {
+        await BrokerAsync("start_app");
+        await BrokerAsync("await_startup");
+    }
+
+    private async Task BrokerAsync(string command)
+    {
+        var result = await _rabbitMq.ExecAsync(["rabbitmqctl", command]);
+        Assert.True(result.ExitCode == 0, $"rabbitmqctl {command}: {result.Stderr}");
+    }
+
     /// <summary>Takes everything waiting in a queue that no host listens to: what was really sent, as it was sent.</summary>
     public async Task<IReadOnlyList<SentMessage>> TakeMessagesAsync(string queue)
     {
