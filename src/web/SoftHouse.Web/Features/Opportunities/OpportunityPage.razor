@@ -90,7 +90,7 @@ else
                 <dt>Estimated value</dt>
                 <dd class="font-mono">@Format.Money(_deal.EstimatedValue, _deal.Currency)</dd>
                 <dt>Planned start</dt>
-                <dd>@(_deal.PlannedStart is { } start ? Format.Day(new DateOnly(start.Year, start.Month, start.Day)) : "Not known")</dd>
+                <dd>@(_deal.PlannedStart is { } start ? Format.Day(start.ToDay()) : "Not known")</dd>
                 <dt>Opened</dt>
                 <dd>@(_deal.OpenedAt is { } opened ? Format.Day(Clock.ToLocal(opened)) : "")</dd>
                 @if (_deal.ClosedAt is { } closed)

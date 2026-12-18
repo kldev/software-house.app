@@ -1,4 +1,3 @@
-@using Microsoft.Kiota.Abstractions
 @inherits ApiComponent
 @inject AppClock Clock
 @inject SalesClient Sales
@@ -83,7 +82,7 @@
                         ServiceKind = _form.Service,
                         EstimatedValue = _form.Value,
                         Currency = _form.Currency,
-                        PlannedStart = _form.Start is { } start ? new Date(start.Year, start.Month, start.Day) : null,
+                        PlannedStart = _form.Start?.ToDate(),
                     },
                     cancellationToken: ct
                 )
