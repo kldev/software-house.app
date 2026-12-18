@@ -29,7 +29,7 @@ public static class CancelProjectHandler
         if (found.Status != ProjectStatus.Planned)
             throw new BusinessRuleException(NotPlannedMessage);
         var errors = new Errors();
-        var reason = errors.Take(StatusReason.TryCreate(command.Reason));
+        var reason = errors.Take(StatusReason.TryCreate(command.Reason), nameof(command.Reason));
         errors.ThrowIfAny();
 
         var @event = new ProjectCancelled(

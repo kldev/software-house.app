@@ -27,8 +27,8 @@ public static class AddMilestoneHandler
         );
         var dueOn = command.DueOn.GetValueOrDefault();
         var errors = new Errors();
-        var name = errors.Take(MilestoneName.TryCreate(command.Name));
-        errors.Require(command.DueOn is not null, DueRequiredMessage);
+        var name = errors.Take(MilestoneName.TryCreate(command.Name), nameof(command.Name));
+        errors.Require(command.DueOn is not null, DueRequiredMessage, nameof(command.DueOn));
         errors.ThrowIfAny();
 
         var @event = new MilestoneAdded(

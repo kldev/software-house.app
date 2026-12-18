@@ -8,28 +8,25 @@
             <p class="text-sm">Their account was refused, most often because another account has this e-mail. Correct it and save, or save again to retry.</p>
         </div>
     }
-    <ErrorList Messages="Errors" />
-    <EditForm Model="_form" OnSubmit="SaveAsync" class="grid gap-4">
-        <div class="field">
-            <label class="label" for="name">First and last name</label>
-            <InputText id="name" class="input" maxlength="200" autocomplete="off" @bind-Value="_form.Name" />
-        </div>
-        <div class="field">
-            <label class="label" for="email">E-mail, to sign in with</label>
-            <InputText id="email" class="input" inputmode="email" maxlength="254" autocomplete="off" @bind-Value="_form.Email" />
-        </div>
-        <fieldset>
-            <legend class="label mb-1.5">Roles</legend>
+    <EditForm EditContext="_edit" OnSubmit="SaveAsync" class="grid gap-4">
+        <FormErrors Refusal="Refusal" />
+        <Field Context="control" Id="name" Label="First and last name" Name="@nameof(AddPersonRequest.DisplayName)" For="() => _form.Name">
+            <InputText @attributes="control" class="input" maxlength="200" autocomplete="off" @bind-Value="_form.Name" />
+        </Field>
+        <Field Context="control" Id="email" Label="E-mail, to sign in with" Name="@nameof(AddPersonRequest.Email)" For="() => _form.Email">
+            <InputText @attributes="control" class="input" inputmode="email" maxlength="254" autocomplete="off" @bind-Value="_form.Email" />
+        </Field>
+        <Field Context="control" Group Id="roles" Label="Roles" Name="@nameof(AddPersonRequest.Roles)" For="() => _form.Roles">
             <div class="grid gap-2 text-sm">
                 @foreach (var (role, allows) in Common.Person.KnownRoles)
                 {
                     <label @key="role" class="flex cursor-pointer items-start gap-2">
-                        <input type="checkbox" class="mt-0.5 size-4 accent-ink" checked="@_form.Roles.Contains(role)" disabled="@(IsSelf && role == Common.Person.OrganizationAdmin)" @onchange="change => Toggle(role, change.Value is true)" />
+                        <input type="checkbox" @attributes="control" class="mt-0.5 size-4 accent-ink" checked="@_form.Roles.Contains(role)" disabled="@(IsSelf && role == Common.Person.OrganizationAdmin)" @onchange="change => Toggle(role, change.Value is true)" />
                         <span>@Format.Words(role) <span class="text-muted">· @allows</span></span>
                     </label>
                 }
             </div>
-        </fieldset>
+        </Field>
         <div class="dialog-actions">
             <button type="button" class="button button--ghost" @onclick="OnClose">Cancel</button>
             <button type="submit" class="button button--primary" disabled="@_saving">@(Person is null ? "Add" : "Save")</button>
@@ -39,6 +36,7 @@
 
 @code {
     private readonly Form _form = new();
+    private EditContext _edit = null!;
     private bool _saving;
 
     /// <summary>Who is changed; null for a new person.</summary>
@@ -60,6 +58,7 @@
 
     protected override void OnInitialized()
     {
+        _edit = new EditContext(_form);
         _form.Name = Person?.DisplayName;
         _form.Email = Person?.Email;
         _form.Roles.UnionWith(Person?.Roles ?? []);
@@ -71,6 +70,7 @@
             _form.Roles.Add(role);
         else
             _form.Roles.Remove(role);
+        _edit.NotifyFieldChanged(_edit.Field(nameof(Form.Roles)));
     }
 
     private async Task SaveAsync()

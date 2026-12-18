@@ -22,7 +22,7 @@ public static class RegisterOrganizationHandler
     {
         var id = OrganizationId.From(command.OrganizationId);
         var errors = new Errors();
-        var name = errors.Take(OrganizationName.TryCreate(command.Name));
+        var name = errors.Take(OrganizationName.TryCreate(command.Name), nameof(command.Name));
         errors.ThrowIfAny();
 
         if (await session.LoadAsync<Organization>(id.Value, ct) is not null)

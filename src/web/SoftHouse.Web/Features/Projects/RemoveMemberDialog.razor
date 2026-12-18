@@ -2,12 +2,11 @@
 @inject AppClock Clock
 @inject OperationsClient Operations
 <Dialog Title="@($"Take {Member.Person?.DisplayName} off the team")" Description="From that day on, later periods included. The days before it stay." OnClose="OnClose">
-    <ErrorList Messages="Errors" />
     <EditForm Model="_form" OnSubmit="SaveAsync" class="grid gap-4">
-        <div class="field">
-            <label class="label" for="off">First day without them</label>
-            <DateField id="off" Min="FirstDay" Max="LastDay" @bind-Value="_form.From" />
-        </div>
+        <FormErrors Refusal="Refusal" />
+        <Field Context="control" Id="off" Label="First day without them" Name="@nameof(RemoveTeamMemberRequest.From)" For="() => _form.From">
+            <DateField @attributes="control" Min="FirstDay" Max="LastDay" @bind-Value="_form.From" />
+        </Field>
         @if (_form.From == FirstDay)
         {
             <p class="text-sm text-muted">That is their first day, so nothing of this period will be left.</p>

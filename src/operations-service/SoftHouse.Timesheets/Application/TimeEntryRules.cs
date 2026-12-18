@@ -69,30 +69,42 @@ public static class TimeEntryRules
         var day = input.Day.GetValueOrDefault();
         var workType = input.WorkType.GetValueOrDefault();
         var hours = input.Hours.GetValueOrDefault();
-        errors.Require(projectId != Guid.Empty, ProjectRequiredMessage);
-        errors.Require(input.Day is not null, DayRequiredMessage);
+        errors.Require(projectId != Guid.Empty, ProjectRequiredMessage, nameof(input.ProjectId));
+        errors.Require(input.Day is not null, DayRequiredMessage, nameof(input.Day));
         // East of Greenwich the next day begins while it is still today in UTC.
-        errors.Require(day <= DateOnly.FromDateTime(now.UtcDateTime).AddDays(1), FutureDayMessage);
-        errors.Require(Enum.IsDefined(workType), WorkTypeMessage);
-        errors.Require(hours is > 0 and <= MaxHoursPerDay && hours % 0.25m == 0, HoursMessage);
-        var description = errors.Take(EntryDescription.TryCreate(input.Description));
+        errors.Require(
+            day <= DateOnly.FromDateTime(now.UtcDateTime).AddDays(1),
+            FutureDayMessage,
+            nameof(input.Day)
+        );
+        errors.Require(Enum.IsDefined(workType), WorkTypeMessage, nameof(input.WorkType));
+        errors.Require(
+            hours is > 0 and <= MaxHoursPerDay && hours % 0.25m == 0,
+            HoursMessage,
+            nameof(input.Hours)
+        );
+        var description = errors.Take(
+            EntryDescription.TryCreate(input.Description),
+            nameof(input.Description)
+        );
         errors.ThrowIfAny();
 
         var project = await projects.GetProjectAsync(projectId, organizationId, ct)
             ?? throw new NotFoundException("Project", projectId);
-        errors.Require(IsInProgress(project), ProjectStatusMessage);
+        errors.Require(IsInProgress(project), ProjectStatusMessage, nameof(input.ProjectId));
         var membership = project.Members.FirstOrDefault(member =>
             member.UserId == personId
             && member.From <= day
             && (member.To is null || day <= member.To)
         );
-        errors.Require(membership is not null, NotOnTeamMessage);
+        errors.Require(membership is not null, NotOnTeamMessage, nameof(input.Day));
         errors.Require(
             membership is null || membership.WorkTypes.Contains(workType),
-            WorkTypeNotYoursMessage(workType)
+            WorkTypeNotYoursMessage(workType),
+            nameof(input.WorkType)
         );
         var total = hours + (timesheet?.HoursOn(day, except: entryId) ?? 0);
-        errors.Require(total <= MaxHoursPerDay, DayTotalMessage(total));
+        errors.Require(total <= MaxHoursPerDay, DayTotalMessage(total), nameof(input.Hours));
         errors.ThrowIfAny();
 
         return new TimeEntry(entryId, day, project.ToRef(), workType, hours, description.Value);

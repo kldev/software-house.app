@@ -69,15 +69,16 @@ public static class AddTeamMemberHandler
         var workTypes = command.WorkTypes ?? [];
         var from = command.From.GetValueOrDefault();
         var errors = new Errors();
-        errors.Require(userId != Guid.Empty, UserRequiredMessage);
+        errors.Require(userId != Guid.Empty, UserRequiredMessage, nameof(command.UserId));
         errors.Require(
             workTypes.Count > 0
                 && workTypes.All(Enum.IsDefined)
                 && workTypes.Distinct().Count() == workTypes.Count,
-            WorkTypesMessage
+            WorkTypesMessage,
+            nameof(command.WorkTypes)
         );
-        errors.Require(command.From is not null, FromRequiredMessage);
-        errors.Require(command.To is not { } to || to >= from, ToMessage);
+        errors.Require(command.From is not null, FromRequiredMessage, nameof(command.From));
+        errors.Require(command.To is not { } to || to >= from, ToMessage, nameof(command.To));
         errors.ThrowIfAny();
         return (userId, workTypes, from);
     }

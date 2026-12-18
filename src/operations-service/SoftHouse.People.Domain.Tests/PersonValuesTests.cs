@@ -43,6 +43,8 @@ public sealed class PersonValuesTests
             ],
             thrown.Errors
         );
+        // The id comes from the address, not from a field.
+        Assert.Equal(["displayName", "email", "roles"], thrown.FieldErrors?.Keys);
     }
 
     [Theory]

@@ -1,18 +1,17 @@
 @inherits ApiComponent
 @inject OperationsClient Operations
 <Dialog Title="Who runs the project" Description="The manager alone changes the project and its team, and approves the hours on it." OnClose="OnClose">
-    <ErrorList Messages="Errors" />
     <EditForm Model="_form" OnSubmit="SaveAsync" class="grid gap-4">
-        <div class="field">
-            <label class="label" for="manager">Manager</label>
-            <InputSelect id="manager" class="input" @bind-Value="_form.ManagerId">
+        <FormErrors Refusal="Refusal" />
+        <Field Context="control" Id="manager" Label="Manager" Name="@nameof(AssignProjectManagerRequest.ManagerId)" For="() => _form.ManagerId">
+            <InputSelect @attributes="control" class="input" @bind-Value="_form.ManagerId">
                 <option value="">Choose</option>
                 @foreach (var person in _managers)
                 {
                     <option value="@person.Id">@person.DisplayName</option>
                 }
             </InputSelect>
-        </div>
+        </Field>
         <div class="dialog-actions">
             <button type="button" class="button button--ghost" @onclick="OnClose">Cancel</button>
             <button type="submit" class="button button--primary" disabled="@_saving">Save</button>

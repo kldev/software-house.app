@@ -121,6 +121,24 @@ public sealed class TimeEntryHandlersTests
         Assert.NotEqual(id, TimesheetId.For(Guid.NewGuid(), Dev.Id, new DateOnly(2026, 3, 1)));
     }
 
+    [Fact]
+    public async Task Every_error_names_the_field_of_the_form()
+    {
+        var empty = await Assert.ThrowsAsync<ValidationException>(() =>
+            LogAsync(new TimeEntryInput(null, null, null, null, null))
+        );
+        Assert.Equal(
+            ["projectId", "day", "workType", "hours", "description"],
+            empty.FieldErrors?.Keys
+        );
+
+        await LogAsync(Valid with { Hours = 20 });
+        var tooMany = await Assert.ThrowsAsync<ValidationException>(() =>
+            LogAsync(Valid with { Hours = 5, WorkType = WorkType.Design })
+        );
+        Assert.Equal(["workType", "hours"], tooMany.FieldErrors?.Keys);
+    }
+
     /// <summary>Stored months are found by it: if this fails, the rule changed and they are lost.</summary>
     [Fact]
     public void The_id_of_a_month_never_changes() =>

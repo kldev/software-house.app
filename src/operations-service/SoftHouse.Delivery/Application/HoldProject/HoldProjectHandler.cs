@@ -28,7 +28,7 @@ public static class HoldProjectHandler
         if (found.Status != ProjectStatus.Active)
             throw new BusinessRuleException(NotActiveMessage);
         var errors = new Errors();
-        var reason = errors.Take(StatusReason.TryCreate(command.Reason));
+        var reason = errors.Take(StatusReason.TryCreate(command.Reason), nameof(command.Reason));
         errors.ThrowIfAny();
 
         var @event = new ProjectPutOnHold(

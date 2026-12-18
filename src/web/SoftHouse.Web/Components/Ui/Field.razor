@@ -6,23 +6,28 @@
    <Field Context="control" Id="tax-id" Label="Tax ID" Name="@nameof(RegisterClientRequest.TaxId)" For="() => _form.TaxId">
        <InputText @attributes="control" class="input" @bind-Value="_form.TaxId" />
    </Field>
+   With Group the controls are several (checkboxes): each takes the attributes, which have no id then, and the dialog calls
+   NotifyFieldChanged when one changes.
    Without a Label it has no box of its own: the control and the message are parts of the grid around them. *@
-<div class="@(Label is null ? "contents" : $"field {Class}")">
-    @if (Label is not null)
-    {
-        <label class="label" for="@Id">@Label</label>
-    }
-    @ChildContent(Attributes)
-    @if (_messages.Count > 0)
-    {
-        <div id="@ErrorId" class="field-message @(Label is null ? "order-1 col-span-full" : "")">
-            @foreach (var message in _messages)
-            {
-                <p class="flex gap-1.5"><Icon Name="triangle-alert" Class="mt-px size-3.5" />@message</p>
-            }
-        </div>
-    }
-</div>
+@if (Group)
+{
+    <fieldset class="@Class">
+        <legend class="label mb-1.5">@Label</legend>
+        @ChildContent(Attributes)
+        @Messages("mt-1.5")
+    </fieldset>
+}
+else
+{
+    <div class="@(Label is null ? "contents" : $"field {Class}")">
+        @if (Label is not null)
+        {
+            <label class="label" for="@Id">@Label</label>
+        }
+        @ChildContent(Attributes)
+        @Messages(Label is null ? "order-1 col-span-full" : "")
+    </div>
+}
 
 @code {
     private IReadOnlyList<string> _messages = [];
@@ -50,20 +55,31 @@
     [Parameter]
     public string Class { get; set; } = "";
 
+    /// <summary>Several controls for one value, with the label over all of them.</summary>
+    [Parameter]
+    public bool Group { get; set; }
+
     [Parameter, EditorRequired]
     public RenderFragment<IReadOnlyDictionary<string, object>> ChildContent { get; set; } = null!;
 
     private string ErrorId => $"{Id}-error";
 
-    private IReadOnlyDictionary<string, object> Attributes =>
-        _messages.Count == 0
-            ? new Dictionary<string, object> { ["id"] = Id }
-            : new Dictionary<string, object>
+    private IReadOnlyDictionary<string, object> Attributes
+    {
+        get
+        {
+            var attributes = new Dictionary<string, object>();
+            if (!Group)
+                attributes["id"] = Id;
+            if (_messages.Count > 0)
             {
-                ["id"] = Id,
-                ["aria-invalid"] = "true",
-                ["aria-describedby"] = ErrorId,
-            };
+                attributes["aria-invalid"] = "true";
+                attributes["aria-describedby"] = ErrorId;
+            }
+
+            return attributes;
+        }
+    }
 
     public void Dispose()
     {
@@ -94,6 +110,19 @@
         Read();
         StateHasChanged();
     }
+
+    private RenderFragment Messages(string place) =>
+        @<text>
+            @if (_messages.Count > 0)
+            {
+                <div id="@ErrorId" class="field-message @place">
+                    @foreach (var message in _messages)
+                    {
+                        <p class="flex gap-1.5"><Icon Name="triangle-alert" Class="mt-px size-3.5" />@message</p>
+                    }
+                </div>
+            }
+        </text>;
 
     private void Read() => _messages = [.. _form!.GetValidationMessages(_identifier)];
 }

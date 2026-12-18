@@ -2,38 +2,34 @@
 @inject AppClock Clock
 @inject OperationsClient Operations
 <Dialog Title="Add a person to the team" Description="They can book hours of these kinds on these days." OnClose="OnClose">
-    <ErrorList Messages="Errors" />
-    <EditForm Model="_form" OnSubmit="SaveAsync" class="grid gap-4 sm:grid-cols-2">
-        <div class="field sm:col-span-2">
-            <label class="label" for="person">Person</label>
-            <InputSelect id="person" class="input" @bind-Value="_form.UserId">
+    <EditForm EditContext="_edit" OnSubmit="SaveAsync" class="grid gap-4 sm:grid-cols-2">
+        <FormErrors Refusal="Refusal" />
+        <Field Context="control" Id="person" Label="Person" Name="@nameof(AddTeamMemberRequest.UserId)" For="() => _form.UserId" Class="sm:col-span-2">
+            <InputSelect @attributes="control" class="input" @bind-Value="_form.UserId">
                 <option value="">Choose</option>
                 @foreach (var person in _people)
                 {
                     <option value="@person.Id">@person.DisplayName</option>
                 }
             </InputSelect>
-        </div>
-        <fieldset class="sm:col-span-2">
-            <legend class="label mb-1.5">Work the project has a budget for</legend>
+        </Field>
+        <Field Context="control" Group Id="work" Label="Work the project has a budget for" Name="@nameof(AddTeamMemberRequest.WorkTypes)" For="() => _form.WorkTypes" Class="sm:col-span-2">
             <div class="flex flex-wrap gap-x-5 gap-y-2 text-sm">
                 @foreach (var workType in BudgetedWork)
                 {
                     <label @key="workType" class="flex cursor-pointer items-center gap-2">
-                        <input type="checkbox" class="size-4 accent-ink" checked="@_form.WorkTypes.Contains(workType)" @onchange="change => Toggle(workType, change.Value is true)" />
+                        <input type="checkbox" @attributes="control" class="size-4 accent-ink" checked="@_form.WorkTypes.Contains(workType)" @onchange="change => Toggle(workType, change.Value is true)" />
                         @Format.Words(workType)
                     </label>
                 }
             </div>
-        </fieldset>
-        <div class="field">
-            <label class="label" for="from">First day</label>
-            <DateField id="from" @bind-Value="_form.From" />
-        </div>
-        <div class="field">
-            <label class="label" for="to">Last day</label>
-            <DateField id="to" Placeholder="Open" Min="_form.From" @bind-Value="_form.To" />
-        </div>
+        </Field>
+        <Field Context="control" Id="from" Label="First day" Name="@nameof(AddTeamMemberRequest.From)" For="() => _form.From">
+            <DateField @attributes="control" @bind-Value="_form.From" />
+        </Field>
+        <Field Context="control" Id="to" Label="Last day" Name="@nameof(AddTeamMemberRequest.To)" For="() => _form.To">
+            <DateField @attributes="control" Placeholder="Open" Min="_form.From" @bind-Value="_form.To" />
+        </Field>
         <div class="dialog-actions sm:col-span-2">
             <button type="button" class="button button--ghost" @onclick="OnClose">Cancel</button>
             <button type="submit" class="button button--primary" disabled="@_saving">Add</button>
@@ -43,6 +39,7 @@
 
 @code {
     private readonly Form _form = new();
+    private EditContext _edit = null!;
     private IReadOnlyList<OrganizationMember> _people = [];
     private bool _saving;
 
@@ -57,6 +54,7 @@
 
     protected override Task OnInitializedAsync()
     {
+        _edit = new EditContext(_form);
         _form.From = Clock.Today;
         if (BudgetedWork.ToList() is [var only])
             _form.WorkTypes.Add(only);
@@ -74,6 +72,7 @@
             _form.WorkTypes.Add(workType);
         else
             _form.WorkTypes.Remove(workType);
+        _edit.NotifyFieldChanged(_edit.Field(nameof(Form.WorkTypes)));
     }
 
     private async Task SaveAsync()

@@ -79,6 +79,7 @@ public sealed class MilestoneHandlersTests
             [MilestoneName.RequiredMessage, AddMilestoneHandler.DueRequiredMessage],
             empty.Errors
         );
+        Assert.Equal(["name", "dueOn"], empty.FieldErrors?.Keys);
         Assert.Equal([MilestoneName.TooLongMessage], tooLong.Errors);
     }
 

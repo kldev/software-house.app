@@ -2,7 +2,6 @@
 @inject OperationsClient Operations
 @* What was done on one day in one row of the sheet. One entry opens ready to be corrected; more are listed first. *@
 <Dialog Title="@Row.ProjectName" Description="@($"{Format.Words(Row.WorkType)} · {Format.Spoken(Day)}")" OnClose="OnClose">
-    <ErrorList Messages="Errors" />
     @if (Entries.Count > 0)
     {
         <ul class="mb-4 divide-y divide-border rounded-md border border-border">
@@ -13,7 +12,7 @@
                     <span class="min-w-0 flex-1 wrap-break-word">@entry.Description</span>
                     @if (CanBook && entry.Id != _form.EntryId)
                     {
-                        <button type="button" class="button button--ghost button--sm" @onclick="() => _form = Form.Of(entry)">Correct</button>
+                        <button type="button" class="button button--ghost button--sm" @onclick="() => Open(Form.Of(entry))">Correct</button>
                     }
                     @if (CanRemove)
                     {
@@ -28,18 +27,17 @@
     @if (CanBook)
     {
         <EditForm Model="_form" OnSubmit="SaveAsync" novalidate class="grid gap-4">
-            <div class="field">
-                <label class="label" for="hours">@(_form.EntryId is null ? "Hours" : "Corrected hours")</label>
-                <InputNumber id="hours" class="input max-w-32 font-mono" step="0.25" min="0.25" max="24" autofocus @bind-Value="_form.Hours" />
-            </div>
-            <div class="field">
-                <label class="label" for="done">What was done</label>
-                <InputTextArea id="done" class="textarea" rows="3" maxlength="500" @bind-Value="_form.Description" />
-            </div>
+            <FormErrors Refusal="Refusal" />
+            <Field Context="control" Id="hours" Label="@(_form.EntryId is null ? "Hours" : "Corrected hours")" Name="@nameof(TimeEntryRequest.Hours)" For="() => _form.Hours">
+                <InputNumber @attributes="control" class="input max-w-32 font-mono" step="0.25" min="0.25" max="24" autofocus @bind-Value="_form.Hours" />
+            </Field>
+            <Field Context="control" Id="done" Label="What was done" Name="@nameof(TimeEntryRequest.Description)" For="() => _form.Description">
+                <InputTextArea @attributes="control" class="textarea" rows="3" maxlength="500" @bind-Value="_form.Description" />
+            </Field>
             <div class="dialog-actions">
                 @if (_form.EntryId is not null)
                 {
-                    <button type="button" class="button button--ghost mr-auto" @onclick="() => _form = new()"><Icon Name="plus" />Another entry</button>
+                    <button type="button" class="button button--ghost mr-auto" @onclick="() => Open(new Form())"><Icon Name="plus" />Another entry</button>
                 }
                 <button type="button" class="button button--ghost" @onclick="OnClose">Cancel</button>
                 <button type="submit" class="button button--primary" disabled="@_saving">Save</button>
@@ -48,6 +46,7 @@
     }
     else
     {
+        <ErrorList Messages="Errors" />
         <div class="flex justify-end">
             <button type="button" class="button button--secondary" @onclick="OnClose">Close</button>
         </div>
@@ -85,6 +84,12 @@
     {
         if (CanBook && Entries is [var only])
             _form = Form.Of(only);
+    }
+
+    private void Open(Form form)
+    {
+        _form = form;
+        ForgetRefusal();
     }
 
     private Task SaveAsync() =>

@@ -2,6 +2,7 @@ using SoftHouse.Delivery.Domain;
 using SoftHouse.Delivery.Events;
 using SoftHouse.SharedKernel.Exceptions;
 using SoftHouse.SharedKernel.Time;
+using SoftHouse.SharedKernel.Validation;
 using Wolverine.Marten;
 
 namespace SoftHouse.Delivery.Application.RemoveTeamMember;
@@ -25,8 +26,10 @@ public static class RemoveTeamMemberHandler
             command.OrganizationId,
             command.RemovedBy
         );
-        if (command.From is not { } from)
-            throw new ValidationException(FromRequiredMessage);
+        var from = command.From.GetValueOrDefault();
+        var errors = new Errors();
+        errors.Require(command.From is not null, FromRequiredMessage, nameof(command.From));
+        errors.ThrowIfAny();
         if (!found.Team.Any(m => m.Person.Id == command.UserId && m.Overlaps(from, null)))
             throw new BusinessRuleException(NotOnTeamMessage);
 

@@ -107,6 +107,7 @@ public sealed class TeamHandlersTests
             ],
             empty.Errors
         );
+        Assert.Equal(["userId", "workTypes", "from"], empty.FieldErrors?.Keys);
 
         var wrong = await Assert.ThrowsAsync<ValidationException>(() =>
             AddAsync(
@@ -191,6 +192,7 @@ public sealed class TeamHandlersTests
 
         Assert.Equal(RemoveTeamMemberHandler.NotOnTeamMessage, after.Message);
         Assert.Equal([RemoveTeamMemberHandler.FromRequiredMessage], missing.Errors);
+        Assert.Equal(["from"], missing.FieldErrors?.Keys);
 
         Remove(Dev.Id, new DateOnly(2026, 3, 2));
         Assert.Empty(_project.Team);

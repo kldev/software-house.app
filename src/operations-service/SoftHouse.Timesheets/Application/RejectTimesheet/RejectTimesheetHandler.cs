@@ -26,7 +26,7 @@ public static class RejectTimesheetHandler
             ct
         );
         var errors = new Errors();
-        var reason = errors.Take(RejectionReason.TryCreate(command.Reason));
+        var reason = errors.Take(RejectionReason.TryCreate(command.Reason), nameof(command.Reason));
         errors.ThrowIfAny();
 
         var @event = new TimesheetRejected(

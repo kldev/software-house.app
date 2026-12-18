@@ -146,8 +146,7 @@ has every message in `validationErrors`, and in `fieldErrors` those that belong 
 3. [`FormErrors`](../src/web/SoftHouse.Web/Components/Ui/FormErrors.razor), first in the `EditForm`, gives the messages to
    the fields and shows the rest above them, so a message without a field is never lost.
 
-The forms of Sales work this way. Those of Operations still show everything above the form, because its handlers do not
-name the fields yet.
+Checkboxes for one value are a `Field` with `Group`.
 
 ## How a page is built
 

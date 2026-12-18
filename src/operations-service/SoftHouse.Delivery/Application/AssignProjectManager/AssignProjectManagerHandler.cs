@@ -5,6 +5,7 @@ using SoftHouse.SharedKernel.Security;
 using SoftHouse.SharedKernel.Snapshots;
 using SoftHouse.SharedKernel.Tenant;
 using SoftHouse.SharedKernel.Time;
+using SoftHouse.SharedKernel.Validation;
 using Wolverine.Marten;
 
 namespace SoftHouse.Delivery.Application.AssignProjectManager;
@@ -33,8 +34,10 @@ public static class AssignProjectManagerHandler
             command.ProjectId,
             command.OrganizationId
         );
-        if (command.ManagerId is not { } managerId)
-            throw new ValidationException(RequiredMessage);
+        var managerId = command.ManagerId.GetValueOrDefault();
+        var errors = new Errors();
+        errors.Require(command.ManagerId is not null, RequiredMessage, nameof(command.ManagerId));
+        errors.ThrowIfAny();
 
         var manager = await OrganizationAccess.UserAsync(
             users,

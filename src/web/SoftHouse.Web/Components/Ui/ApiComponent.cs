@@ -28,6 +28,9 @@ public abstract class ApiComponent : ComponentBase, IDisposable
         GC.SuppressFinalize(this);
     }
 
+    /// <summary>What was refused is not on the screen any more, as when a form turns to something else.</summary>
+    protected void ForgetRefusal() => Refusal = Refusal.None;
+
     /// <summary>True when the call went through.</summary>
     protected async Task<bool> CallAsync(Func<CancellationToken, Task> call)
     {

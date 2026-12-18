@@ -1,16 +1,14 @@
 @inherits ApiComponent
 @inject OperationsClient Operations
 <Dialog Title="Add a milestone" Description="Something the client can see, and the day it is due." OnClose="OnClose">
-    <ErrorList Messages="Errors" />
     <EditForm Model="_form" OnSubmit="SaveAsync" class="grid gap-4">
-        <div class="field">
-            <label class="label" for="milestone">What will be ready</label>
-            <InputText id="milestone" class="input" maxlength="200" autocomplete="off" @bind-Value="_form.Name" />
-        </div>
-        <div class="field">
-            <label class="label" for="due">Due</label>
-            <DateField id="due" @bind-Value="_form.DueOn" />
-        </div>
+        <FormErrors Refusal="Refusal" />
+        <Field Context="control" Id="milestone" Label="What will be ready" Name="@nameof(AddMilestoneRequest.Name)" For="() => _form.Name">
+            <InputText @attributes="control" class="input" maxlength="200" autocomplete="off" @bind-Value="_form.Name" />
+        </Field>
+        <Field Context="control" Id="due" Label="Due" Name="@nameof(AddMilestoneRequest.DueOn)" For="() => _form.DueOn">
+            <DateField @attributes="control" @bind-Value="_form.DueOn" />
+        </Field>
         <div class="dialog-actions">
             <button type="button" class="button button--ghost" @onclick="OnClose">Cancel</button>
             <button type="submit" class="button button--primary" disabled="@_saving">Add</button>

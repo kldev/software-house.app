@@ -22,7 +22,10 @@ public static class CorrectTimesheetHandler
         if (timesheet is not { Status: TimesheetStatus.Approved })
             throw new BusinessRuleException(NotApprovedMessage);
         var errors = new Errors();
-        var reason = errors.Take(CorrectionReason.TryCreate(command.Reason));
+        var reason = errors.Take(
+            CorrectionReason.TryCreate(command.Reason),
+            nameof(command.Reason)
+        );
         errors.ThrowIfAny();
 
         var @event = new TimesheetCorrectionStarted(

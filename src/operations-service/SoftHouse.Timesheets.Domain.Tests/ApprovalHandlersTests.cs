@@ -255,6 +255,7 @@ public sealed class ApprovalHandlersTests
         );
 
         Assert.Equal([RejectionReason.RequiredMessage], missing.Errors);
+        Assert.Equal(["reason"], missing.FieldErrors?.Keys);
         Assert.Equal([RejectionReason.TooLongMessage], tooLong.Errors);
     }
 
@@ -320,6 +321,7 @@ public sealed class ApprovalHandlersTests
             Correct(new string('a', CorrectionReason.MaxLength + 1))
         );
         Assert.Equal([CorrectionReason.RequiredMessage], missing.Errors);
+        Assert.Equal(["reason"], missing.FieldErrors?.Keys);
         Assert.Equal([CorrectionReason.TooLongMessage], tooLong.Errors);
 
         Assert.Equal(

@@ -82,6 +82,7 @@ public sealed class ProjectLifecycleHandlersTests
         );
 
         Assert.Equal([AssignProjectManagerHandler.RequiredMessage], missing.Errors);
+        Assert.Equal(["managerId"], missing.FieldErrors?.Keys);
         Assert.Equal(AssignProjectManagerHandler.NotAManagerMessage, developer.Message);
         await Assert.ThrowsAsync<NotFoundException>(() => AssignAsync(Guid.NewGuid(), Manager));
     }
@@ -171,6 +172,7 @@ public sealed class ProjectLifecycleHandlersTests
         Assert.Throws<ForbiddenException>(() => Cancel(Other));
         var empty = Assert.Throws<ValidationException>(() => Cancel(Manager, " "));
         Assert.Equal([StatusReason.RequiredMessage], empty.Errors);
+        Assert.Equal(["reason"], empty.FieldErrors?.Keys);
         Assert.Equal(ProjectStatus.Planned, _project.Status);
     }
 
@@ -186,6 +188,7 @@ public sealed class ProjectLifecycleHandlersTests
         );
 
         Assert.Equal([StatusReason.RequiredMessage], empty.Errors);
+        Assert.Equal(["reason"], empty.FieldErrors?.Keys);
         Assert.Equal([StatusReason.TooLongMessage], tooLong.Errors);
     }
 

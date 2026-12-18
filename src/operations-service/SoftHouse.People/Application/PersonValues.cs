@@ -29,10 +29,14 @@ public sealed record PersonValues(
         var errors = new Errors();
         var known = (roles ?? []).Distinct().ToList();
         errors.Require(id != Guid.Empty, IdRequiredMessage);
-        var name = errors.Take(PersonName.TryCreate(displayName));
-        var address = errors.Take(EmailAddress.TryCreate(email));
-        errors.Require(known.Count > 0, RolesRequiredMessage);
-        errors.Require(known.All(SharedKernel.Security.Roles.All.Contains), UnknownRoleMessage);
+        var name = errors.Take(PersonName.TryCreate(displayName), nameof(DisplayName));
+        var address = errors.Take(EmailAddress.TryCreate(email), nameof(Email));
+        errors.Require(known.Count > 0, RolesRequiredMessage, nameof(Roles));
+        errors.Require(
+            known.All(SharedKernel.Security.Roles.All.Contains),
+            UnknownRoleMessage,
+            nameof(Roles)
+        );
         errors.ThrowIfAny();
         return new PersonValues(id, name.Value, address.Value, known);
     }
