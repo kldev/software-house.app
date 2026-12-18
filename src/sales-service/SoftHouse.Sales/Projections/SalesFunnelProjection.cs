@@ -52,7 +52,9 @@ public sealed class SalesFunnelProjection
         {
             Id = @event.OpportunityId,
             OrganizationId = @event.OrganizationId,
-            Title = @event.Title,
+            // The first events were stored before opportunities had titles.
+            // ReSharper disable once NullCoalescingConditionIsAlwaysNotNullAccordingToAPIContract - not in old events
+            Title = @event.Title ?? "",
             ClientName = @event.Client.Name,
             Salesperson = @event.Salesperson.DisplayName,
             Stage = nameof(OpportunityStage.Lead),

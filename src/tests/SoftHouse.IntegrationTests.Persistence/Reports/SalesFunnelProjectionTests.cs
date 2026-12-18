@@ -54,7 +54,8 @@ public sealed class SalesFunnelProjectionTests(TestInfrastructure infrastructure
             Moved(lost, OpportunityStage.Lead, OpportunityStage.Proposal),
             Moved(lost, OpportunityStage.Proposal, OpportunityStage.Qualified)
         );
-        await AppendAsync(store, lead, NewOpportunity(lead));
+        // Stored before opportunities had titles.
+        await AppendAsync(store, lead, NewOpportunity(lead) with { Title = null! });
         await store.WaitForNonStaleProjectionDataAsync(TimeSpan.FromSeconds(30));
         // In a later batch: the rows come back from the table.
         await AppendAsync(
@@ -101,6 +102,7 @@ public sealed class SalesFunnelProjectionTests(TestInfrastructure infrastructure
         Assert.Equal(("Won", "Won", 12_000m, "EUR", Opened.AddDays(30)), StateOf(rows[won]));
         Assert.Equal(("Lost", "Proposal", 40_000m, "PLN", Opened.AddDays(9)), StateOf(rows[lost]));
         Assert.Equal(("Lead", "Lead", 40_000m, "PLN", null), StateOf(rows[lead]));
+        Assert.Equal("", rows[lead].Title);
     }
 
     private static (string, string, decimal, string, DateTimeOffset?) StateOf(SalesFunnelRow row) =>
