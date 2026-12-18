@@ -68,7 +68,31 @@ public sealed class ProjectSnapshots(IDocumentSession session) : IProjectSnapsho
             .Where(p => p.OrganizationId == organizationId.Value && p.UserIds.Contains(userId))
             .Select(p => p.Id)
             .ToListAsync(ct);
+        return await GetProjectsAsync(ids, organizationId, ct);
+    }
 
+    public async Task<IReadOnlyList<ProjectSnapshot>> GetProjectsInProgressAsync(
+        OrganizationId organizationId,
+        CancellationToken ct
+    )
+    {
+        var ids = await session
+            .Query<ProjectProjection>()
+            .Where(p =>
+                p.OrganizationId == organizationId.Value
+                && (p.Status == ProjectStatus.Active || p.Status == ProjectStatus.OnHold)
+            )
+            .Select(p => p.Id)
+            .ToListAsync(ct);
+        return await GetProjectsAsync(ids, organizationId, ct);
+    }
+
+    private async Task<IReadOnlyList<ProjectSnapshot>> GetProjectsAsync(
+        IReadOnlyList<Guid> ids,
+        OrganizationId organizationId,
+        CancellationToken ct
+    )
+    {
         var projects = new List<ProjectSnapshot>();
         foreach (var id in ids)
             if (await GetProjectAsync(id, organizationId, ct) is { } project)

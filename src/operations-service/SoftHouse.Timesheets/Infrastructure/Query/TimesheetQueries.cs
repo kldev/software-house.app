@@ -42,9 +42,7 @@ internal sealed class TimesheetQueries(IQuerySession session, IProjectSnapshotRe
                     [
                         .. project
                             .Members.Where(member =>
-                                member.UserId == personId
-                                && member.From <= lastDay
-                                && (member.To is null || month <= member.To)
+                                member.UserId == personId && member.IsWithin(month, lastDay)
                             )
                             .OrderBy(member => member.From)
                             .Select(member => new BookablePeriod(

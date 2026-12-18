@@ -17,7 +17,7 @@ internal static class MapPersonHours
             .WithName("GetPersonHoursReport")
             .WithSummary("Booked and approved hours of every person in a month")
             .WithDescription(
-                "Only people who booked something in it. A change made a moment ago may appear with a short delay."
+                "Also people on the team of a project in progress who booked nothing: they have no status. A change made a moment ago may appear with a short delay."
             )
             .ProducesStandardErrors()
             .Produces<Slice<PersonHoursItem>>();

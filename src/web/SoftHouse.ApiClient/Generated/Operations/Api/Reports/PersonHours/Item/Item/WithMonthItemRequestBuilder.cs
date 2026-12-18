@@ -34,7 +34,7 @@ namespace SoftHouse.ApiClient.Operations.Api.Reports.PersonHours.Item.Item
         {
         }
         /// <summary>
-        /// Only people who booked something in it. A change made a moment ago may appear with a short delay.
+        /// Also people on the team of a project in progress who booked nothing: they have no status. A change made a moment ago may appear with a short delay.
         /// </summary>
         /// <returns>A <see cref="global::SoftHouse.ApiClient.Operations.Models.SliceOfPersonHoursItem"/></returns>
         /// <param name="cancellationToken">Cancellation token to use when cancelling requests</param>
@@ -65,7 +65,7 @@ namespace SoftHouse.ApiClient.Operations.Api.Reports.PersonHours.Item.Item
             return await RequestAdapter.SendAsync<global::SoftHouse.ApiClient.Operations.Models.SliceOfPersonHoursItem>(requestInfo, global::SoftHouse.ApiClient.Operations.Models.SliceOfPersonHoursItem.CreateFromDiscriminatorValue, errorMapping, cancellationToken).ConfigureAwait(false);
         }
         /// <summary>
-        /// Only people who booked something in it. A change made a moment ago may appear with a short delay.
+        /// Also people on the team of a project in progress who booked nothing: they have no status. A change made a moment ago may appear with a short delay.
         /// </summary>
         /// <returns>A <see cref="RequestInformation"/></returns>
         /// <param name="requestConfiguration">Configuration for the request such as headers, query parameters, and middleware options.</param>
@@ -93,7 +93,7 @@ namespace SoftHouse.ApiClient.Operations.Api.Reports.PersonHours.Item.Item
             return new global::SoftHouse.ApiClient.Operations.Api.Reports.PersonHours.Item.Item.WithMonthItemRequestBuilder(rawUrl, RequestAdapter);
         }
         /// <summary>
-        /// Only people who booked something in it. A change made a moment ago may appear with a short delay.
+        /// Also people on the team of a project in progress who booked nothing: they have no status. A change made a moment ago may appear with a short delay.
         /// </summary>
         [global::System.CodeDom.Compiler.GeneratedCode("Kiota", "1.0.0")]
         public partial class WithMonthItemRequestBuilderGetQueryParameters 

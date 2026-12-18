@@ -48,8 +48,39 @@ public sealed class PersonHoursReportTests(OperationsHostFixture fixture)
         );
 
         Assert.Empty(await RowsAsync(manager, "2026/7?page=2"));
-        Assert.Empty(await RowsAsync(manager, "2026/6"));
         Assert.Empty(await RowsAsync(stranger, "2026/7"));
+    }
+
+    [Fact]
+    public async Task Shows_who_could_have_booked_hours_but_did_not()
+    {
+        using var manager = Host.CreateClientFor(DemoUsers.Pat);
+        using var stranger = Host.CreateClientFor(TestUser.With(Roles.ProjectManager));
+        var project = await StartProjectAsync();
+
+        JsonElement row = default;
+        await Eventually.AssertAsync(async () =>
+        {
+            row = Assert.Single(await RowsAsync(manager, "2026/5"));
+            Assert.Contains(project, ProjectsOf(row));
+        });
+        Assert.Equal("Dev Builder", row.GetProperty("personName").GetString());
+        Assert.Equal(JsonValueKind.Null, row.GetProperty("status").ValueKind);
+        Assert.Equal(0, row.GetProperty("bookedHours").GetDecimal());
+        Assert.Empty(await RowsAsync(manager, "2026/5?page=2"));
+        Assert.Empty(await RowsAsync(stranger, "2026/5"));
+        // Before anybody was on the team, and a month nobody can book in yet.
+        Assert.Empty(await RowsAsync(manager, "2025/12"));
+        Assert.Empty(await RowsAsync(manager, $"{DateTime.UtcNow.AddMonths(2):yyyy/M}"));
+
+        // Nothing can be booked on a closed project any more.
+        var closed = await manager.PostAsync($"/api/delivery/projects/{project}/close", null);
+        Assert.Equal(HttpStatusCode.OK, closed.StatusCode);
+        await Eventually.AssertAsync(async () =>
+            Assert.DoesNotContain(await RowsAsync(manager, "2026/5"), person =>
+                ProjectsOf(person).Contains(project)
+            )
+        );
     }
 
     [Theory]
@@ -64,6 +95,14 @@ public sealed class PersonHoursReportTests(OperationsHostFixture fixture)
 
         Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
     }
+
+    private static IReadOnlyList<Guid> ProjectsOf(JsonElement person) =>
+        [
+            .. person
+                .GetProperty("projects")
+                .EnumerateArray()
+                .Select(project => project.GetProperty("projectId").GetGuid()),
+        ];
 
     private static async Task<IReadOnlyList<JsonElement>> RowsAsync(HttpClient client, string month)
     {

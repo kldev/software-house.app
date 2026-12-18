@@ -36,6 +36,15 @@ public interface IProjectSnapshotRepository
         OrganizationId organizationId,
         CancellationToken ct
     );
+
+    /// <summary>
+    /// Every project hours can be booked on now: started and not closed, also on hold. Which ones they are may be a
+    /// moment late; each is as of its last event.
+    /// </summary>
+    Task<IReadOnlyList<ProjectSnapshot>> GetProjectsInProgressAsync(
+        OrganizationId organizationId,
+        CancellationToken ct
+    );
 }
 
 /// <summary>
@@ -76,4 +85,9 @@ public sealed record ProjectMemberSnapshot(
     IReadOnlyList<WorkType> WorkTypes,
     DateOnly From,
     DateOnly? To
-);
+)
+{
+    /// <summary>On the team on at least one of these days.</summary>
+    public bool IsWithin(DateOnly firstDay, DateOnly lastDay) =>
+        From <= lastDay && (To is null || firstDay <= To);
+}

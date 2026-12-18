@@ -4,7 +4,7 @@
 @inject AppClock Clock
 @inject OperationsClient Operations
 <PageTitle>Hours in @Format.Month(_month) · SoftHouse</PageTitle>
-<PageHeader Section="Delivery" Title="@($"Hours in {Format.Month(_month)}")" Description="Everybody who booked something this month, on any project. Approved hours are the ones that count in the budgets.">
+<PageHeader Section="Delivery" Title="@($"Hours in {Format.Month(_month)}")" Description="Everybody who booked hours this month or could have: was on the team of a project still in progress. Approved hours are the ones that count in the budgets.">
     <Actions>
         <a class="button button--secondary button--icon-only" href="@Address(_month.AddMonths(-1))" aria-label="Previous month"><Icon Name="chevron-left" /></a>
         @if (_month < Clock.Today.FirstOfMonth())
@@ -14,7 +14,7 @@
         }
     </Actions>
 </PageHeader>
-<SliceTable TRow="PersonHoursItem" Load="LoadAsync" Filter="_month" Empty="Nobody has booked hours in this month.">
+<SliceTable TRow="PersonHoursItem" Load="LoadAsync" Filter="_month" Empty="Nobody has booked hours in this month, or could have.">
     <Head>
         <th>Person</th>
         <th>Month</th>
@@ -32,7 +32,7 @@
                     <span>@context.PersonName</span>
                 </button>
             </td>
-            <td><StatusChip Value="context.Status" /></td>
+            <td><StatusChip Value="@(context.Status?.ToString() ?? "NoHours")" /></td>
             <td class="num">@Format.Number(context.BookedHours)</td>
             <td class="num">@Format.Number(context.ApprovedHours)</td>
         </tr>

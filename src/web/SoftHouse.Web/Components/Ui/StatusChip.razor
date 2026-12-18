@@ -1,7 +1,7 @@
 <span class="status-chip status-chip--@Tone">@Format.Words(Value)</span>
 
 @code {
-    /// <summary>A stage or a status from the API.</summary>
+    /// <summary>A stage or a status from the API, or "NoHours" for a person without any.</summary>
     [Parameter, EditorRequired]
     public object? Value { get; set; }
 
@@ -10,7 +10,7 @@
         {
             "Won" or "Active" or "Approved" => "good",
             "Lost" or "Rejected" => "bad",
-            "OnHold" or "Negotiation" or "Submitted" or "Correcting" => "warm",
+            "OnHold" or "Negotiation" or "Submitted" or "Correcting" or "NoHours" => "warm",
             "Closed" or "Cancelled" => "quiet",
             _ => "cool",
         };

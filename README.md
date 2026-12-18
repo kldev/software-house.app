@@ -50,7 +50,7 @@ salesperson is told to call the client. Two event-sourced services, one message 
 - **Lists made for many clients.** Nothing loads all of them: a client is picked from the 25 newest or found by typing a
   part of the name or the tax ID. Trigram indexes of PostgreSQL keep a search at a few milliseconds, measured with
   20,000 clients and 40,000 opportunities.
-- **484 tests**, 190 of them against real PostgreSQL and RabbitMQ containers or a running host.
+- **485 tests**, 191 of them against real PostgreSQL and RabbitMQ containers or a running host.
 
 ## Screenshots
 
@@ -69,7 +69,7 @@ Taken from the running system with the demo data below; nothing on them is a moc
 | <img src="docs/screens/09-budgets.png" alt="The budget report" /> | <img src="docs/screens/01-today.png" alt="The start page of a sales manager" /> |
 | **Budgets**: sold and approved hours, and what they are worth. | **Today**: open deals by stage and how much of each budget is used. |
 | <img src="docs/screens/15-funnel.png" alt="The sales funnel" /> | <img src="docs/screens/16-hours.png" alt="Hours of every person in a month" /> |
-| **The funnel**: how far opportunities get and where they are lost. For sales managers. | **Hours**: what everybody booked in a month, and how much of it is approved. For project managers. |
+| **The funnel**: how far opportunities get and where they are lost. For sales managers. | **Hours**: what everybody booked in a month, how much of it is approved, and who booked nothing. For project managers. |
 
 The same pages on a phone:
 
@@ -288,7 +288,7 @@ sign-in is off there, and the web has no other yet.
 | Tests | Number | Need Docker |
 |---|---|---|
 | Rules of Sales, Delivery and Timesheets (`*.Domain.Tests`) | 202 | no |
-| Each host over HTTP, the gateway, the store and the migrator (`IntegrationTests.*`) | 180 | yes |
+| Each host over HTTP, the gateway, the store and the migrator (`IntegrationTests.*`) | 181 | yes |
 | The web: signing in, dates and times, the calendar, offers, the month of hours, suggestions and filters (`Web.Tests`) | 92 | no |
 | Both hosts with a broker between them (`IntegrationTests.Flow`) | 10 | yes |
 
