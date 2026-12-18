@@ -11,7 +11,7 @@
             "Won" or "Active" or "Approved" => "good",
             "Lost" or "Rejected" => "bad",
             "OnHold" or "Negotiation" or "Submitted" => "warm",
-            "Closed" => "quiet",
+            "Closed" or "Cancelled" => "quiet",
             _ => "cool",
         };
 }

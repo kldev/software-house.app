@@ -8,7 +8,7 @@
             <InputTextArea id="reason" class="textarea" rows="3" maxlength="500" @bind-Value="_form.Reason" />
         </div>
         <div class="flex justify-end gap-2">
-            <button type="button" class="button button--ghost" @onclick="OnClose">Cancel</button>
+            <button type="button" class="button button--ghost" @onclick="OnClose">@Dismiss</button>
             <button type="submit" class="button button--primary" disabled="@_saving">@Confirm</button>
         </div>
     </EditForm>
@@ -31,6 +31,10 @@
     /// <summary>What the button says.</summary>
     [Parameter, EditorRequired]
     public string Confirm { get; set; } = "";
+
+    /// <summary>What the button that does nothing says.</summary>
+    [Parameter]
+    public string Dismiss { get; set; } = "Cancel";
 
     [Parameter, EditorRequired]
     public Func<string?, CancellationToken, Task> Call { get; set; } = null!;

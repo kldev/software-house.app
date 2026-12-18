@@ -1,6 +1,6 @@
 @inherits ApiComponent
 @inject OperationsClient Operations
-@* What a project manager can do with a project that is not closed: take it or hand it over, and - their own - move it on. *@
+@* What a project manager can do with a project that has not ended: take it or hand it over, and - their own - move it on. *@
 <section class="mb-5 rounded-lg border border-border bg-surface p-3" aria-label="Project management">
     <ErrorList Messages="Errors" />
     <div class="flex flex-wrap items-center gap-2">
@@ -15,6 +15,7 @@
             @switch (Project.Status)
             {
                 case ProjectStatus.Planned:
+                    <button type="button" class="button button--secondary button--sm" @onclick="() => _asking = Question.Cancel">Cancel the project</button>
                     <button type="button" class="button button--primary button--sm" disabled="@_saving" @onclick="() => DoAsync(ct => Path.Start.PostAsync(cancellationToken: ct))"><Icon Name="arrow-right" />Start</button>
                     break;
                 case ProjectStatus.Active:
@@ -35,6 +36,10 @@
     case Question.Hold:
         <ReasonDialog Title="Put the project on hold" Description="Hours worked before the break can still be booked." Label="Why the work stops" Confirm="Put on hold"
                       Call="(reason, ct) => Path.Hold.PostAsync(new HoldProjectRequest { Reason = reason }, cancellationToken: ct)" OnClose="AnsweredAsync" />
+        break;
+    case Question.Cancel:
+        <ReasonDialog Title="Cancel the project" Description="This is final: the work never starts and nothing about the project can change. The sale stays won." Label="Why it will not start" Confirm="Cancel the project" Dismiss="Keep it"
+                      Call="(reason, ct) => Path.Cancel.PostAsync(new CancelProjectRequest { Reason = reason }, cancellationToken: ct)" OnClose="AnsweredAsync" />
         break;
     case Question.Close:
         <ConfirmDialog Title="Close the project" Description="This is final: nobody can book hours on it any more, and nothing about it can change." Confirm="Close the project"
@@ -82,6 +87,7 @@
     private enum Question
     {
         Manager,
+        Cancel,
         Hold,
         Close,
     }
