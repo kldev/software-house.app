@@ -30,8 +30,7 @@ internal static class MapOpen
     )
     {
         var opened = await bus.InvokeAsync<OpportunityOpened>(request.ToCommand(caller), ct);
-        // No Location: there is no endpoint for a single opportunity yet.
-        return TypedResults.Created((string?)null, opened);
+        return TypedResults.Created($"{ApiEndpoints.Opportunities}/{opened.OpportunityId}", opened);
     }
 
     private sealed record OpenOpportunityRequest(

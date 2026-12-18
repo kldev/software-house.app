@@ -47,4 +47,17 @@ internal sealed class OpportunityQueries(IQuerySession session) : IOpportunityQu
             )),
         ]);
     }
+
+    public async Task<OpportunityDetails?> GetAsync(
+        Guid opportunityId,
+        OrganizationId organizationId,
+        CancellationToken ct
+    )
+    {
+        var details = await session.Events.AggregateStreamAsync<OpportunityDetails>(
+            opportunityId,
+            token: ct
+        );
+        return details?.OrganizationId == organizationId.Value ? details : null;
+    }
 }

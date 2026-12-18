@@ -19,6 +19,11 @@ public sealed class Opportunity : IOrganizationDomain
 
     public OpportunityStage Stage { get; private set; }
 
+    /// <summary>0 while there is no offer.</summary>
+    public int LatestOfferVersion { get; private set; }
+
+    public int? AcceptedOfferVersion { get; private set; }
+
     public static Opportunity Create(OpportunityOpened @event) =>
         new()
         {
@@ -29,4 +34,8 @@ public sealed class Opportunity : IOrganizationDomain
         };
 
     public void Apply(OpportunityStageChanged @event) => Stage = @event.To;
+
+    public void Apply(OfferDrafted @event) => LatestOfferVersion = @event.Version;
+
+    public void Apply(OfferAccepted @event) => AcceptedOfferVersion = @event.Version;
 }

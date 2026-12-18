@@ -12,6 +12,8 @@ internal static class OpportunitiesConfiguration
     {
         options.Events.AddEventType<OpportunityOpened>();
         options.Events.AddEventType<OpportunityStageChanged>();
+        options.Events.AddEventType<OfferDrafted>();
+        options.Events.AddEventType<OfferAccepted>();
 
         options.Projections.Snapshot<OpportunityProjection>(SnapshotLifecycle.Async);
         // One per filter of the list.

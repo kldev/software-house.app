@@ -12,7 +12,7 @@ public sealed record EstimatedValue
     public decimal Amount { get; }
 
     public static (EstimatedValue? Value, string? Error) TryCreate(decimal? value) =>
-        value is > 0 and <= Max && decimal.Round(value.Value, 2) == value
+        Amounts.IsValid(value, Max)
             ? (new EstimatedValue(value.Value), null)
             : (null, InvalidMessage);
 }

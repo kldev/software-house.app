@@ -1,0 +1,86 @@
+using SoftHouse.Sales.Domain;
+using SoftHouse.Sales.Events;
+using SoftHouse.SharedKernel;
+using SoftHouse.SharedKernel.Snapshots;
+
+namespace SoftHouse.Sales.Projections;
+
+/// <summary>
+/// One opportunity with every version of its offer. Built from the stream on each read, never stored: whoever has just
+/// changed something sees it.
+/// </summary>
+public sealed record OpportunityDetails(
+    Guid Id,
+    Guid OrganizationId,
+    string Title,
+    ClientRef Client,
+    UserRef Salesperson,
+    ServiceKind ServiceKind,
+    OpportunityStage Stage,
+    decimal EstimatedValue,
+    string Currency,
+    DateOnly? PlannedStart,
+    DateTimeOffset OpenedAt,
+    int? AcceptedOfferVersion,
+    IReadOnlyList<OfferVersion> Offers
+)
+{
+    public static OpportunityDetails Create(OpportunityOpened @event) =>
+        new(
+            @event.OpportunityId,
+            @event.OrganizationId,
+            @event.Title,
+            @event.Client,
+            @event.Salesperson,
+            @event.ServiceKind,
+            OpportunityStage.Lead,
+            @event.EstimatedValue,
+            @event.Currency,
+            @event.PlannedStart,
+            @event.OccurredAt,
+            null,
+            []
+        );
+
+    public OpportunityDetails Apply(OpportunityStageChanged @event) =>
+        this with
+        {
+            Stage = @event.To,
+        };
+
+    public OpportunityDetails Apply(OfferDrafted @event) =>
+        this with
+        {
+            Offers =
+            [
+                .. Offers,
+                new OfferVersion(
+                    @event.Version,
+                    @event.PricingModel,
+                    @event.Lines,
+                    @event.FixedAmount,
+                    @event.Currency,
+                    @event.Total,
+                    @event.DraftedBy,
+                    @event.OccurredAt
+                ),
+            ],
+        };
+
+    public OpportunityDetails Apply(OfferAccepted @event) =>
+        this with
+        {
+            AcceptedOfferVersion = @event.Version,
+        };
+}
+
+public sealed record OfferVersion(
+    int Version,
+    PricingModel PricingModel,
+    IReadOnlyList<OfferLine> Lines,
+    decimal? FixedAmount,
+    string Currency,
+    decimal Total,
+    UserRef DraftedBy,
+    DateTimeOffset DraftedAt
+);

@@ -142,13 +142,92 @@ public sealed class OpportunitiesTests(SalesHostFixture fixture) : IClassFixture
     }
 
     [Fact]
-    public async Task Only_sales_roles_open_and_move()
+    public async Task Offer_versions_stay_in_the_details_and_the_latest_is_accepted()
+    {
+        using var client = fixture.Host.CreateClientFor(TestUser.With(Roles.Sales));
+        var id = await OpenAsync(client, await RegisterClientAsync(client, "Acme"));
+
+        var first = await PostOfferAsync(client, id, 0);
+        var second = await client.PostAsJsonAsync(
+            $"{Path}/{id}/offers",
+            new
+            {
+                previousVersion = 1,
+                pricingModel = "FixedPrice",
+                lines = new[] { new { workType = "Development", hours = 300 } },
+                fixedAmount = 60_000,
+                currency = "EUR",
+            }
+        );
+        var older = await client.PostAsync($"{Path}/{id}/offers/1/accept", null);
+        var latest = await client.PostAsync($"{Path}/{id}/offers/2/accept", null);
+        var tooLate = await PostOfferAsync(client, id, 2);
+
+        Assert.Equal(HttpStatusCode.Created, first.StatusCode);
+        Assert.Equal(HttpStatusCode.Created, second.StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, older.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, latest.StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, tooLate.StatusCode);
+
+        // Built from the stream, so there is nothing to wait for.
+        var details = await client.GetFromJsonAsync<JsonElement>(
+            second.Headers.Location?.ToString()
+        );
+        Assert.Equal(id, details.GetProperty("id").GetGuid());
+        Assert.Equal("Online shop", details.GetProperty("title").GetString());
+        Assert.Equal(2, details.GetProperty("acceptedOfferVersion").GetInt32());
+        var offers = details.GetProperty("offers").EnumerateArray().ToList();
+        Assert.Equal([1, 2], offers.Select(o => o.GetProperty("version").GetInt32()));
+        Assert.Equal([44_400m, 60_000m], offers.Select(o => o.GetProperty("total").GetDecimal()));
+        var line = offers[0].GetProperty("lines")[0];
+        Assert.Equal("Development", line.GetProperty("workType").GetString());
+        Assert.Equal(200m, line.GetProperty("hours").GetDecimal());
+        Assert.Equal(180m, line.GetProperty("hourlyRate").GetDecimal());
+    }
+
+    [Fact]
+    public async Task Of_simultaneous_drafts_one_becomes_the_version_and_the_rest_conflict()
+    {
+        using var client = fixture.Host.CreateClientFor(TestUser.With(Roles.Sales));
+        var id = await OpenAsync(client, await RegisterClientAsync(client, "Acme"));
+
+        // ReSharper disable once AccessToDisposedClosure - every request is awaited before the client is disposed
+        var responses = await Task.WhenAll(
+            Enumerable.Range(0, 6).Select(_ => PostOfferAsync(client, id, 0))
+        );
+
+        Assert.Single(responses, r => r.StatusCode == HttpStatusCode.Created);
+        Assert.Equal(5, responses.Count(r => r.StatusCode == HttpStatusCode.Conflict));
+        var details = await client.GetFromJsonAsync<JsonElement>($"{Path}/{id}");
+        Assert.Equal(1, details.GetProperty("offers").GetArrayLength());
+    }
+
+    [Fact]
+    public async Task Details_of_another_organizations_opportunity_are_not_found()
+    {
+        using var ours = fixture.Host.CreateClientFor(TestUser.With(Roles.Sales));
+        using var theirs = fixture.Host.CreateClientFor(TestUser.With(Roles.SalesManager));
+        var id = await OpenAsync(ours, await RegisterClientAsync(ours, "Acme"));
+
+        var foreign = await theirs.GetAsync($"{Path}/{id}");
+        var missing = await ours.GetAsync($"{Path}/{Guid.NewGuid()}");
+
+        Assert.Equal(HttpStatusCode.NotFound, foreign.StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, missing.StatusCode);
+    }
+
+    [Fact]
+    public async Task Only_sales_roles_open_move_and_offer()
     {
         using var client = fixture.Host.CreateClientFor(TestUser.With(Roles.ProjectManager));
 
         var opened = await PostOpenAsync(client, Guid.NewGuid());
         var moved = await PostStageAsync(client, Guid.NewGuid(), "Lead", "Qualified");
+        var drafted = await PostOfferAsync(client, Guid.NewGuid(), 0);
+        var accepted = await client.PostAsync($"{Path}/{Guid.NewGuid()}/offers/1/accept", null);
 
+        Assert.Equal(HttpStatusCode.Forbidden, drafted.StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, accepted.StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, opened.StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, moved.StatusCode);
     }
@@ -186,6 +265,37 @@ public sealed class OpportunitiesTests(SalesHostFixture fixture) : IClassFixture
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
         return (await ReadAsync(response)).GetProperty("opportunityId").GetGuid();
     }
+
+    /// <summary>200 h at 180 and 60 h at 140: 44 400.</summary>
+    private static Task<HttpResponseMessage> PostOfferAsync(
+        HttpClient client,
+        Guid id,
+        int previousVersion
+    ) =>
+        client.PostAsJsonAsync(
+            $"{Path}/{id}/offers",
+            new
+            {
+                previousVersion,
+                pricingModel = "TimeAndMaterials",
+                lines = new[]
+                {
+                    new
+                    {
+                        workType = "Development",
+                        hours = 200,
+                        hourlyRate = 180,
+                    },
+                    new
+                    {
+                        workType = "Testing",
+                        hours = 60,
+                        hourlyRate = 140,
+                    },
+                },
+                currency = "PLN",
+            }
+        );
 
     private static Task<HttpResponseMessage> PostStageAsync(
         HttpClient client,

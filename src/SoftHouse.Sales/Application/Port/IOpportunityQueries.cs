@@ -1,4 +1,5 @@
 using SoftHouse.Sales.Domain;
+using SoftHouse.Sales.Projections;
 using SoftHouse.SharedKernel.Paging;
 using SoftHouse.SharedKernel.Snapshots;
 using SoftHouse.SharedKernel.Tenant;
@@ -12,6 +13,13 @@ public interface IOpportunityQueries
         OrganizationId organizationId,
         OpportunityFilter filter,
         PageRequest page,
+        CancellationToken ct
+    );
+
+    /// <summary>The opportunity as of its last event, or null when it is not this organization's.</summary>
+    Task<OpportunityDetails?> GetAsync(
+        Guid opportunityId,
+        OrganizationId organizationId,
         CancellationToken ct
     );
 }
