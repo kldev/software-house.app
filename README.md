@@ -47,7 +47,10 @@ salesperson is told to call the client. Two event-sourced services, one message 
   `aspire publish` turns the same code into a Docker Compose file with health checks and a starting order.
 - **Personal data is not an event.** The name, address and number of a contact person are a plain document, so they can
   be corrected and deleted for good. The history of an opportunity holds only an id.
-- **441 tests**, 177 of them against real PostgreSQL and RabbitMQ containers or a running host.
+- **Lists made for many clients.** Nothing loads all of them: a client is picked from the 25 newest or found by typing a
+  part of the name or the tax ID. Trigram indexes of PostgreSQL keep a search at a few milliseconds, measured with
+  20,000 clients and 40,000 opportunities.
+- **463 tests**, 179 of them against real PostgreSQL and RabbitMQ containers or a running host.
 
 ## Screenshots
 
@@ -56,7 +59,9 @@ Taken from the running system with the demo data below; nothing on them is a moc
 | | |
 |---|---|
 | <img src="docs/screens/02-opportunities.png" alt="The list of opportunities" /> | <img src="docs/screens/03-opportunity.png" alt="An opportunity in negotiation" /> |
-| **Opportunities**: what may be sold, by stage. | **An opportunity**: its stage, every version of the offer, follow-ups and whom to talk to. |
+| **Opportunities**: what may be sold, searched by title or client and filtered by stage. | **An opportunity**: its stage, every version of the offer, follow-ups and whom to talk to. |
+| <img src="docs/screens/13-clients.png" alt="The list of clients filtered by industry" /> | <img src="docs/screens/14-new-opportunity.png" alt="Picking the client of a new opportunity by typing" /> |
+| **Clients**: searched by name or tax ID, filtered by industry. An opportunity can be opened right from the row. | **A new opportunity**: the client is found by typing, however many there are. |
 | <img src="docs/screens/04-client.png" alt="A client with its contact people" /> | <img src="docs/screens/05-projects.png" alt="The list of projects" /> |
 | **A client**: the people there can be corrected and deleted for good. | **Projects**: each won opportunity becomes one. |
 | <img src="docs/screens/07-month.png" alt="The month of a developer" /> | <img src="docs/screens/08-approval.png" alt="Hours waiting for approval" /> |
@@ -278,9 +283,9 @@ sign-in is off there, and the web has no other yet.
 
 | Tests | Number | Need Docker |
 |---|---|---|
-| Rules of Sales, Delivery and Timesheets (`*.Domain.Tests`) | 192 | no |
-| Each host over HTTP, the gateway, the store and the migrator (`IntegrationTests.*`) | 167 | yes |
-| The web: signing in, dates and times, the calendar, offers, the month of hours (`Web.Tests`) | 72 | no |
+| Rules of Sales, Delivery and Timesheets (`*.Domain.Tests`) | 200 | no |
+| Each host over HTTP, the gateway, the store and the migrator (`IntegrationTests.*`) | 169 | yes |
+| The web: signing in, dates and times, the calendar, offers, the month of hours, suggestions and filters (`Web.Tests`) | 84 | no |
 | Both hosts with a broker between them (`IntegrationTests.Flow`) | 10 | yes |
 
 ```bash
@@ -321,7 +326,7 @@ dotnet test src/tests/SoftHouse.IntegrationTests.Flow
 ## Status
 
 A portfolio project: the flow above works from end to end. The web covers opportunities from the first lead to won or
-lost, with offers, follow-ups and the contact people of the clients, projects with their team, budget and milestones,
+lost, with offers and follow-ups, the clients with their contact people, projects with their team, budget and milestones,
 hours and their approval. The only login is the demo token, which is off in production.
 
 ## License
