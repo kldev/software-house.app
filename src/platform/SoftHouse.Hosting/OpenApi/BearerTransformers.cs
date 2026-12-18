@@ -4,7 +4,7 @@ using Microsoft.OpenApi;
 
 namespace SoftHouse.Hosting.OpenApi;
 
-/// <summary>The token the gateway issues, as the document's one security scheme.</summary>
+/// <summary>The access token, as the document's one security scheme.</summary>
 internal sealed class BearerSecuritySchemeTransformer : IOpenApiDocumentTransformer
 {
     public const string SchemeName = "Bearer";
@@ -22,7 +22,8 @@ internal sealed class BearerSecuritySchemeTransformer : IOpenApiDocumentTransfor
             Type = SecuritySchemeType.Http,
             Scheme = "bearer",
             BearerFormat = "JWT",
-            Description = "A token from POST /api/auth/token on the gateway.",
+            Description =
+                "An access token from the identity provider; docs/login.md says how to get one.",
         };
         return Task.CompletedTask;
     }

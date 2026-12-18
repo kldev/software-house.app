@@ -1,4 +1,3 @@
-using SoftHouse.Gateway.Auth;
 using SoftHouse.Gateway.Infrastructure;
 using SoftHouse.Observability;
 
@@ -7,9 +6,7 @@ var builder = WebApplication.CreateBuilder(args);
     builder.AddObservability("gateway");
     builder.Services.AddGatewayProblemDetails();
     builder.Services.AddGatewayReverseProxy(builder.Configuration);
-    builder.Services.AddDemoTokens(builder.Configuration);
     builder.Services.AddGatewayCors(builder.Configuration);
-    builder.Services.AddGatewayOpenApi();
     builder.Services.AddGatewayHealthChecks();
 }
 
@@ -23,7 +20,6 @@ var app = builder.Build();
     app.UseGatewayCors();
     app.MapHealthEndpoints();
     app.MapApiDocs();
-    app.MapDemoTokenEndpoints();
     app.MapReverseProxy();
 
     app.Logger.LogInformation("Gateway starting in {Environment}", app.Environment.EnvironmentName);

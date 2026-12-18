@@ -9,13 +9,14 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using SoftHouse.Hosting.Auth;
 using SoftHouse.Hosting.Errors;
+using SoftHouse.IntegrationTests.Shared.Auth;
 using SoftHouse.SharedKernel.Security;
 
 namespace SoftHouse.IntegrationTests.Gateway;
 
 /// <summary>
 /// A stand-in for Sales.Api or Operations.Api on a real port: the hosts' own token checks (Hosting's
-/// AddJwtAuthentication with the shared key), and endpoints that echo what reached them. No database, no broker.
+/// AddJwtAuthentication), and endpoints that echo what reached them. No database, no broker.
 /// </summary>
 public sealed class FakeHost : IAsyncDisposable
 {
@@ -29,7 +30,7 @@ public sealed class FakeHost : IAsyncDisposable
 
     public string Address { get; }
 
-    public static async Task<FakeHost> StartAsync(string name, string signingKey)
+    public static async Task<FakeHost> StartAsync(string name)
     {
         var builder = WebApplication.CreateBuilder(
             new WebApplicationOptions { EnvironmentName = "Testing" }
@@ -37,10 +38,11 @@ public sealed class FakeHost : IAsyncDisposable
         builder.WebHost.UseUrls("http://127.0.0.1:0");
         builder.Logging.ClearProviders();
         builder.Configuration.AddInMemoryCollection(
-            new Dictionary<string, string?> { ["Jwt:SigningKey"] = signingKey }
+            new Dictionary<string, string?> { ["Jwt:Authority"] = TestIdentityProvider.Issuer }
         );
         builder.Services.AddGlobalExceptionHandler();
         builder.Services.AddJwtAuthentication();
+        TestIdentityProvider.Trust(builder.Services);
 
         var app = builder.Build();
         app.UseExceptionHandler();

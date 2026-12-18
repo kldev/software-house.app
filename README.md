@@ -43,6 +43,8 @@ salesperson is told to call the client. Two event-sourced services, one message 
   change at once. Lists are documents kept by a background projection. The reports (budgets, the sales funnel,
   people's hours) are plain SQL tables, filled through EF Core, that any reporting tool can query. When such a
   projection stops, `/health/projections` of its host says which one, and Aspire shows the host as unhealthy.
+- **No token reaches the browser.** It holds only the id of a session. The access token lives 10 minutes, a refresh token
+  works once, and "Sign out everywhere" ends all browsers of a person.
 - **Another organization's data does not exist.** Asking for it gives 404, not 403, which would confirm the id.
 - **One description runs development and makes production.** `aspire run` starts everything locally, and
   `aspire publish` turns the same code into a Docker Compose file with health checks and a starting order.
@@ -51,7 +53,7 @@ salesperson is told to call the client. Two event-sourced services, one message 
 - **Lists made for many clients.** Nothing loads all of them: a client is picked from the 25 newest or found by typing a
   part of the name or the tax ID. Trigram indexes of PostgreSQL keep a search at a few milliseconds, measured with
   20,000 clients and 40,000 opportunities.
-- **486 tests**, 192 of them against real PostgreSQL and RabbitMQ containers or a running host.
+- **496 tests**, 198 of them against real PostgreSQL, RabbitMQ, Keycloak and Redis containers or a running host.
 
 ## Screenshots
 
@@ -72,6 +74,10 @@ Taken from the running system with the demo data below; nothing on them is a moc
 | <img src="docs/screens/15-funnel.png" alt="The sales funnel" /> | <img src="docs/screens/16-hours.png" alt="Hours of every person in a month" /> |
 | **The funnel**: how far opportunities get and where they are lost. For sales managers. | **Hours**: what everybody booked in a month, how much of it is approved, and who booked nothing. For project managers. |
 
+Signing in, on Keycloak's page in the look of the web:
+
+<img src="docs/screens/21-sign-in.png" alt="The sign-in page" />
+
 The same pages on a phone:
 
 | | | |
@@ -84,7 +90,7 @@ What `aspire run` shows in its dashboard:
 | | |
 |---|---|
 | <img src="docs/screens/17-aspire-resources.png" alt="The resources of the system in the Aspire dashboard" /> | <img src="docs/screens/18-aspire-graph.png" alt="The graph of the resources" /> |
-| **Resources**: databases, broker, migrators and hosts, started in order by one command. | **The graph**: what depends on what. The web knows only the gateway. |
+| **Resources**: databases, broker, migrators and hosts, started in order by one command. | **The graph**: what depends on what. Taken before Keycloak and Redis joined. |
 | <img src="docs/screens/19-aspire-trace.png" alt="The trace of a won opportunity" /> | <img src="docs/screens/20-aspire-unhealthy.png" alt="A host reported as unhealthy" /> |
 | **One trace**: an opportunity is won in Sales, and the event reaches Operations through RabbitMQ. | **A stopped projection**, caused on purpose: `sales-api` is unhealthy but keeps answering. |
 
@@ -94,10 +100,10 @@ What `aspire run` shows in its dashboard:
 flowchart TB
     client["👤 Sales, managers, developers"]
     subgraph w["Web · Blazor"]
-        web["pages, session cookie"]
+        web["pages"]
     end
     subgraph gw["Gateway · YARP"]
-        proxy["routes, demo tokens, API docs"]
+        proxy["routes, API docs"]
     end
     subgraph s["Sales.Api"]
         sales["<b>Sales</b><br/>clients, opportunities, offers, follow-ups"]
@@ -108,10 +114,15 @@ flowchart TB
         reports["<b>Reports</b><br/>plain SQL tables"]
     end
     mq{{"RabbitMQ"}}
+    kc["Keycloak<br/>signing in"]
+    redis[("Redis<br/>sessions")]
     sdb[("softhouse_sales")]
     odb[("softhouse_operations")]
 
     client --> web
+    client --> kc
+    web --> kc
+    web --> redis
     web -->|"HTTP + JWT"| proxy
     proxy --> sales
     proxy --> delivery
@@ -129,7 +140,7 @@ flowchart TB
     class web,proxy,sales,delivery,timesheets,reports proc
 ```
 
-Every host checks the token itself instead of trusting the gateway. Modules inside one host do not reference each other
+Every host checks the token itself, with the public key of Keycloak, instead of trusting the gateway. Modules inside one host do not reference each other
 either: they know only each other's `*.Contracts` projects and small ports in `SharedKernel`.
 
 ### One request
@@ -243,11 +254,13 @@ You need Docker, the [.NET 11 SDK](https://dotnet.microsoft.com/download) and th
 aspire run
 ```
 
-That starts PostgreSQL, RabbitMQ, the migrations, both hosts, the gateway and the web, with logs and traces in one dashboard.
+That starts PostgreSQL, RabbitMQ, Redis, Keycloak, the migrations, both hosts, the gateway and the web, with logs and
+traces in one dashboard.
 
 | What | Where |
 |---|---|
-| Web, sign in as any demo user | http://localhost:5114 |
+| Web, sign in as `mia` with the password `demo` ([all accounts](docs/login.md#the-demo-accounts)) | http://localhost:5114 |
+| Keycloak, user and password `admin` | http://localhost:5115/admin |
 | Gateway | http://localhost:5113 |
 | API docs, with "Try it" | http://localhost:5113/scalar |
 | Aspire dashboard | the address `aspire run` prints |
@@ -259,8 +272,8 @@ Get a token for a demo user, then fill both services with one call. It works onc
 
 ```bash
 token() {
-  curl -s http://localhost:5113/api/auth/token \
-    -H 'Content-Type: application/json' -d "{\"userName\":\"$1\"}" | jq -r .accessToken
+  curl -s http://localhost:5115/realms/softhouse/protocol/openid-connect/token \
+    -d grant_type=password -d client_id=softhouse-cli -d username="$1" -d password=demo | jq -r .access_token
 }
 
 curl -X POST http://localhost:5113/api/sales/demo-data -H "Authorization: Bearer $(token mia)"
@@ -269,7 +282,7 @@ curl http://localhost:5113/api/reports/project-budget -H "Authorization: Bearer 
 
 The seed plays a story of five clients and nine opportunities through the same commands the API uses: four are won and
 become projects, with teams and approved hours. The report fills in a few seconds later. `mia` is a sales manager and
-`pat` a project manager; `GET /api/auth/demo-users` lists everybody.
+`pat` a project manager; the [guide to signing in](docs/login.md#the-demo-accounts) lists everybody.
 
 ### Databases and broker only
 
@@ -290,16 +303,18 @@ aspire publish -o artifacts/production
 
 This writes `docker-compose.yaml` and an `.env` to fill in with passwords and image names. The images are built
 separately from the five `Dockerfile.*` files. Volumes keep the databases, the broker's queues and the keys of the
-web's sessions, so a new version signs nobody out. Put a proxy with HTTPS in front of the gateway and the web. The demo
-sign-in is off there, and the web has no other yet.
+web's sessions, so a new version of the web signs nobody out. Put a proxy with HTTPS in front of the gateway and the web.
+The demo Keycloak stays out: a deployment names its own identity provider
+([what it has to send](docs/login.md#before-production)).
 
 ## Tests
 
 | Tests | Number | Need Docker |
 |---|---|---|
 | Rules of Sales, Delivery and Timesheets (`*.Domain.Tests`) | 202 | no |
-| Each host over HTTP, the gateway, the store and the migrator (`IntegrationTests.*`) | 182 | yes |
-| The web: signing in, dates and times, the calendar, offers, the month of hours, suggestions and filters (`Web.Tests`) | 92 | no |
+| Each host over HTTP, the gateway, the store and the migrator (`IntegrationTests.*`) | 179 | yes |
+| Signing in with the real Keycloak and Redis: accounts, renewing tokens, signing out (`IntegrationTests.Login`) | 9 | yes |
+| The web: signing in, dates and times, the calendar, offers, the month of hours, suggestions and filters (`Web.Tests`) | 96 | no |
 | Both hosts with a broker between them (`IntegrationTests.Flow`) | 10 | yes |
 
 ```bash
@@ -311,6 +326,7 @@ dotnet test src/tests/SoftHouse.IntegrationTests.Flow
 
 | Area | Choice |
 |---|---|
+| Signing in | Keycloak (OpenID Connect), sessions in Redis |
 | Runtime | .NET 11, ASP.NET Core minimal APIs |
 | Events and documents | Marten on PostgreSQL 18 |
 | Messaging | Wolverine with RabbitMQ, durable outbox and inbox |
@@ -335,7 +351,9 @@ dotnet test src/tests/SoftHouse.IntegrationTests.Flow
 | [`src/tests/`](src/tests) | tests of several services together |
 | [`docs/guide.md`](docs/guide.md) | how it works inside: events, projections, report tables and the migrator |
 | [`docs/web.md`](docs/web.md) | how the web works: Blazor, the session and the API clients |
+| [`docs/login.md`](docs/login.md) | signing in: the demo accounts, tokens, the session and Keycloak |
 | [`docs/screens/`](docs/screens) | the screenshots |
+| [`infrastructure/`](infrastructure) | the local compose stack, and Keycloak's realm and sign-in page |
 | [`CLAUDE.md`](CLAUDE.md) | working rules of the repository, also for AI agents |
 | [`wolverine-handlers.md`](.claude/rules/wolverine-handlers.md) | how a handler is written, and the traps of Wolverine and Marten |
 
@@ -343,7 +361,8 @@ dotnet test src/tests/SoftHouse.IntegrationTests.Flow
 
 A portfolio project: the flow above works from end to end. The web covers opportunities from the first lead to won or
 lost, with offers and follow-ups, the clients with their contact people, projects with their team, budget and milestones,
-hours and their approval. The only login is the demo token, which is off in production.
+hours and their approval. People sign in with Keycloak; its accounts are
+demo ones, and a deployment brings its own provider.
 
 ## License
 

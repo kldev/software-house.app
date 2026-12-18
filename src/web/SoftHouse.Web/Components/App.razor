@@ -27,7 +27,7 @@
     [CascadingParameter]
     private HttpContext HttpContext { get; set; } = null!;
 
-    // Signing in is a plain page with a form. The others are interactive and not rendered on the server first, so each
+    // The pages about errors are plain. The others are interactive and not rendered on the server first, so each
     // of them asks the API once, not twice.
     private InteractiveServerRenderMode? Mode =>
         HttpContext.AcceptsInteractiveRouting() ? new InteractiveServerRenderMode(prerender: false) : null;

@@ -5,6 +5,7 @@
 
 @* The navy menu on the left, a bar with the place and the person on top. Below lg the menu is a native popover. *@
 <AuthorizeView>
+    <NotAuthorized>@Body</NotAuthorized>
     <Authorized>
         @{
             var person = Person.From(context.User);
@@ -44,6 +45,10 @@
                         <form method="post" action="@SignInEndpoints.SignOutPath">
                             <AntiforgeryToken />
                             <button type="submit" class="button button--ghost button--sm"><Icon Name="log-out" />Sign out</button>
+                        </form>
+                        <form method="post" action="@SignInEndpoints.SignOutEverywherePath">
+                            <AntiforgeryToken />
+                            <button type="submit" class="button button--ghost button--sm"><Icon Name="log-out" />Sign out everywhere</button>
                         </form>
                     </div>
                 </header>

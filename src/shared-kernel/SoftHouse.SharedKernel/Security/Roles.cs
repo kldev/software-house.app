@@ -1,6 +1,6 @@
 namespace SoftHouse.SharedKernel.Security;
 
-/// <summary>The roles a demo token carries; a module checks them by these names, never by literals.</summary>
+/// <summary>The roles an access token carries; a module checks them by these names, never by literals.</summary>
 public static class Roles
 {
     /// <summary>Opens opportunities and drafts offers; changes only their own opportunities.</summary>

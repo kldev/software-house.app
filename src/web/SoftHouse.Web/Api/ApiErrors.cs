@@ -15,11 +15,9 @@ public static class ApiErrors
     public static bool IsFailedCall(Exception exception) =>
         exception is ApiException or HttpRequestException or TaskCanceledException;
 
-    public static bool IsSignedOut(Exception exception) =>
+    /// <summary>The API refuses the token although the session has one, e.g. after its provider got new keys.</summary>
+    public static bool IsTokenRefused(Exception exception) =>
         exception is ApiException { ResponseStatusCode: StatusCodes.Status401Unauthorized };
-
-    public static bool IsNotFound(Exception exception) =>
-        exception is ApiException { ResponseStatusCode: StatusCodes.Status404NotFound };
 
     public static IReadOnlyList<string> Describe(Exception exception) =>
         exception switch

@@ -1,0 +1,333 @@
+{
+  "realm": "softhouse",
+  "displayName": "SoftHouse",
+  "enabled": true,
+  "sslRequired": "external",
+  "loginTheme": "softhouse",
+  "registrationAllowed": false,
+  "resetPasswordAllowed": false,
+  "rememberMe": false,
+  "loginWithEmailAllowed": true,
+  "bruteForceProtected": true,
+  "accessTokenLifespan": 600,
+  "ssoSessionIdleTimeout": 3600,
+  "ssoSessionMaxLifespan": 36000,
+  "revokeRefreshToken": true,
+  "refreshTokenMaxReuse": 0,
+  "roles": {
+    "realm": [
+      {
+        "name": "Sales",
+        "description": "Opens opportunities and drafts offers; changes only their own"
+      },
+      {
+        "name": "SalesManager",
+        "description": "Everything Sales can, on anyone's opportunity"
+      },
+      {
+        "name": "ProjectManager",
+        "description": "Runs projects and approves hours"
+      },
+      {
+        "name": "Developer",
+        "description": "Books hours on their projects"
+      }
+    ]
+  },
+  "clients": [
+    {
+      "clientId": "softhouse-web",
+      "name": "SoftHouse web",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "secret": "${WEB_CLIENT_SECRET}",
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "implicitFlowEnabled": false,
+      "serviceAccountsEnabled": false,
+      "baseUrl": "${WEB_ADDRESS}",
+      "redirectUris": [
+        "${WEB_ADDRESS}/signin-oidc"
+      ],
+      "webOrigins": [],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "${WEB_ADDRESS}/signout-callback-oidc"
+      },
+      "protocolMappers": [
+        {
+          "name": "audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.custom.audience": "softhouse-api",
+            "access.token.claim": "true",
+            "id.token.claim": "false"
+          }
+        },
+        {
+          "name": "organization",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-attribute-mapper",
+          "config": {
+            "user.attribute": "organization_id",
+            "claim.name": "org",
+            "jsonType.label": "String",
+            "access.token.claim": "true",
+            "id.token.claim": "false",
+            "userinfo.token.claim": "false"
+          }
+        },
+        {
+          "name": "roles",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-realm-role-mapper",
+          "config": {
+            "claim.name": "role",
+            "multivalued": "true",
+            "jsonType.label": "String",
+            "access.token.claim": "true",
+            "id.token.claim": "true",
+            "userinfo.token.claim": "false"
+          }
+        }
+      ]
+    },
+    {
+      "clientId": "softhouse-cli",
+      "name": "SoftHouse scripts",
+      "description": "Tokens for curl and the API docs, for a name and a password. For the demo only.",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": true,
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": true,
+      "implicitFlowEnabled": false,
+      "serviceAccountsEnabled": false,
+      "protocolMappers": [
+        {
+          "name": "audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.custom.audience": "softhouse-api",
+            "access.token.claim": "true",
+            "id.token.claim": "false"
+          }
+        },
+        {
+          "name": "organization",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-attribute-mapper",
+          "config": {
+            "user.attribute": "organization_id",
+            "claim.name": "org",
+            "jsonType.label": "String",
+            "access.token.claim": "true",
+            "id.token.claim": "false",
+            "userinfo.token.claim": "false"
+          }
+        },
+        {
+          "name": "roles",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-realm-role-mapper",
+          "config": {
+            "claim.name": "role",
+            "multivalued": "true",
+            "jsonType.label": "String",
+            "access.token.claim": "true",
+            "id.token.claim": "true",
+            "userinfo.token.claim": "false"
+          }
+        }
+      ]
+    }
+  ],
+  "users": [
+    {
+      "id": "0f8b5a52-6c1e-4d7a-9b3e-2a1c5d7e9f01",
+      "username": "sam",
+      "enabled": true,
+      "email": "sam.seller@example.com",
+      "emailVerified": true,
+      "firstName": "Sam",
+      "lastName": "Seller",
+      "attributes": {
+        "organization_id": [
+          "5d2e7c10-3b4f-4a86-9c1d-7e0f2a6b8c01"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "${DEMO_USER_PASSWORD}",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "Sales"
+      ]
+    },
+    {
+      "id": "0f8b5a52-6c1e-4d7a-9b3e-2a1c5d7e9f02",
+      "username": "sky",
+      "enabled": true,
+      "email": "sky.seller@example.com",
+      "emailVerified": true,
+      "firstName": "Sky",
+      "lastName": "Seller",
+      "attributes": {
+        "organization_id": [
+          "5d2e7c10-3b4f-4a86-9c1d-7e0f2a6b8c01"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "${DEMO_USER_PASSWORD}",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "Sales"
+      ]
+    },
+    {
+      "id": "0f8b5a52-6c1e-4d7a-9b3e-2a1c5d7e9f03",
+      "username": "mia",
+      "enabled": true,
+      "email": "mia.manager@example.com",
+      "emailVerified": true,
+      "firstName": "Mia",
+      "lastName": "Manager",
+      "attributes": {
+        "organization_id": [
+          "5d2e7c10-3b4f-4a86-9c1d-7e0f2a6b8c01"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "${DEMO_USER_PASSWORD}",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "Sales",
+        "SalesManager"
+      ]
+    },
+    {
+      "id": "0f8b5a52-6c1e-4d7a-9b3e-2a1c5d7e9f04",
+      "username": "pat",
+      "enabled": true,
+      "email": "pat.planner@example.com",
+      "emailVerified": true,
+      "firstName": "Pat",
+      "lastName": "Planner",
+      "attributes": {
+        "organization_id": [
+          "5d2e7c10-3b4f-4a86-9c1d-7e0f2a6b8c01"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "${DEMO_USER_PASSWORD}",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "ProjectManager"
+      ]
+    },
+    {
+      "id": "0f8b5a52-6c1e-4d7a-9b3e-2a1c5d7e9f05",
+      "username": "dev",
+      "enabled": true,
+      "email": "dev.builder@example.com",
+      "emailVerified": true,
+      "firstName": "Dev",
+      "lastName": "Builder",
+      "attributes": {
+        "organization_id": [
+          "5d2e7c10-3b4f-4a86-9c1d-7e0f2a6b8c01"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "${DEMO_USER_PASSWORD}",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "Developer"
+      ]
+    },
+    {
+      "id": "0f8b5a52-6c1e-4d7a-9b3e-2a1c5d7e9f06",
+      "username": "tess",
+      "enabled": true,
+      "email": "tess.tester@example.com",
+      "emailVerified": true,
+      "firstName": "Tess",
+      "lastName": "Tester",
+      "attributes": {
+        "organization_id": [
+          "5d2e7c10-3b4f-4a86-9c1d-7e0f2a6b8c01"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "${DEMO_USER_PASSWORD}",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "Developer"
+      ]
+    },
+    {
+      "id": "0f8b5a52-6c1e-4d7a-9b3e-2a1c5d7e9f07",
+      "username": "oli",
+      "enabled": true,
+      "email": "oli.outsider@example.org",
+      "emailVerified": true,
+      "firstName": "Oli",
+      "lastName": "Outsider",
+      "attributes": {
+        "organization_id": [
+          "5d2e7c10-3b4f-4a86-9c1d-7e0f2a6b8c02"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "${DEMO_USER_PASSWORD}",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "Sales",
+        "SalesManager",
+        "ProjectManager"
+      ]
+    }
+  ],
+  "components": {
+    "org.keycloak.userprofile.UserProfileProvider": [
+      {
+        "providerId": "declarative-user-profile",
+        "config": {
+          "kc.user.profile.config": [
+            "{\"attributes\": [{\"name\": \"username\", \"displayName\": \"${username}\", \"permissions\": {\"view\": [\"admin\", \"user\"], \"edit\": [\"admin\"]}}, {\"name\": \"email\", \"displayName\": \"${email}\", \"permissions\": {\"view\": [\"admin\", \"user\"], \"edit\": [\"admin\"]}}, {\"name\": \"firstName\", \"displayName\": \"${firstName}\", \"permissions\": {\"view\": [\"admin\", \"user\"], \"edit\": [\"admin\"]}}, {\"name\": \"lastName\", \"displayName\": \"${lastName}\", \"permissions\": {\"view\": [\"admin\", \"user\"], \"edit\": [\"admin\"]}}], \"unmanagedAttributePolicy\": \"ADMIN_EDIT\"}"
+          ]
+        }
+      }
+    ]
+  }
+}

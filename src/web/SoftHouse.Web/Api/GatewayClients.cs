@@ -2,10 +2,10 @@ using Microsoft.Extensions.Options;
 using Microsoft.Kiota.Abstractions;
 using Microsoft.Kiota.Abstractions.Authentication;
 using Microsoft.Kiota.Bundle;
-using SoftHouse.ApiClient.Gateway;
 using SoftHouse.ApiClient.Operations;
 using SoftHouse.ApiClient.Sales;
 using SoftHouse.Web.Common;
+using SoftHouse.Web.Session;
 
 namespace SoftHouse.Web.Api;
 
@@ -25,19 +25,15 @@ public static class GatewayClients
             )
             .SetHandlerLifetime(Timeout.InfiniteTimeSpan);
 
-        services.AddScoped<SessionToken>();
+        services.AddScoped<CircuitToken>();
         services.AddScoped(provider => new SalesClient(Adapter(provider, WithToken(provider))));
         services.AddScoped(provider => new OperationsClient(
             Adapter(provider, WithToken(provider))
         ));
-        // Only for signing in, when there is no token yet.
-        services.AddScoped(provider => new GatewayClient(
-            Adapter(provider, new AnonymousAuthenticationProvider())
-        ));
     }
 
     private static BaseBearerTokenAuthenticationProvider WithToken(IServiceProvider provider) =>
-        new(provider.GetRequiredService<SessionToken>());
+        new(provider.GetRequiredService<CircuitToken>());
 
     private static IRequestAdapter Adapter(
         IServiceProvider provider,

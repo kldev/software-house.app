@@ -1,47 +1,52 @@
-using System.Text;
 using Microsoft.Extensions.Options;
-using Microsoft.IdentityModel.Tokens;
 
 namespace SoftHouse.Hosting.Auth;
 
 /// <summary>
-/// One shared HS256 key: the gateway signs demo tokens with it, each host checks them with it. No key pairs, no
-/// JWKS, no rotation - a demo login, not a production identity provider.
+/// Whose access tokens a host accepts. It knows only the public keys of the identity provider, which it reads from the
+/// provider itself, so no host can make a token.
 /// </summary>
 public sealed class JwtSettings
 {
     public const string SectionName = "Jwt";
 
-    /// <summary>HS256 needs a key of at least 256 bits.</summary>
-    public const int MinimumKeyBytes = 32;
+    /// <summary>The issuer as it is written in the tokens, e.g. <c>https://login.example.com/realms/softhouse</c>.</summary>
+    public string Authority { get; set; } = "";
 
-    public string Issuer { get; set; } = "softhouse-gateway";
+    /// <summary>
+    /// Where to read the provider's description from when its public address cannot be reached from here. Empty: from
+    /// <see cref="Authority"/>.
+    /// </summary>
+    public string MetadataAddress { get; set; } = "";
 
     public string Audience { get; set; } = "softhouse-api";
 
-    /// <summary>The same value for the gateway and both hosts (<c>Jwt__SigningKey</c>). No default: never in code.</summary>
-    public string SigningKey { get; set; } = "";
+    /// <summary>False only in development, where the provider runs without HTTPS.</summary>
+    public bool RequireHttps { get; set; } = true;
 
-    /// <summary>Tolerance for clocks that differ between the gateway and a host.</summary>
+    /// <summary>Tolerance for clocks that differ between the provider and a host.</summary>
     public TimeSpan ClockSkew { get; set; } = TimeSpan.FromSeconds(30);
-
-    public SymmetricSecurityKey SecurityKey => new(Encoding.UTF8.GetBytes(SigningKey));
 }
 
-/// <summary>Refuses to start with a missing or short key, naming the setting - not a 401 on every request later.</summary>
+/// <summary>Refuses to start without a provider, naming the setting - not a 401 on every request later.</summary>
 internal sealed class JwtSettingsValidation : IValidateOptions<JwtSettings>
 {
     public ValidateOptionsResult Validate(string? name, JwtSettings settings)
     {
         var failures = new List<string>();
 
-        if (Encoding.UTF8.GetByteCount(settings.SigningKey) < JwtSettings.MinimumKeyBytes)
+        if (!IsAddress(settings.Authority, settings.RequireHttps))
             failures.Add(
-                $"{JwtSettings.SectionName}:{nameof(JwtSettings.SigningKey)} must be at least "
-                    + $"{JwtSettings.MinimumKeyBytes} bytes (HS256)."
+                $"{JwtSettings.SectionName}:{nameof(JwtSettings.Authority)} must be the absolute https address of the "
+                    + "identity provider."
             );
-        if (string.IsNullOrWhiteSpace(settings.Issuer))
-            failures.Add($"{JwtSettings.SectionName}:{nameof(JwtSettings.Issuer)} is required.");
+        if (
+            settings.MetadataAddress.Length > 0
+            && !IsAddress(settings.MetadataAddress, settings.RequireHttps)
+        )
+            failures.Add(
+                $"{JwtSettings.SectionName}:{nameof(JwtSettings.MetadataAddress)} must be an absolute https address."
+            );
         if (string.IsNullOrWhiteSpace(settings.Audience))
             failures.Add($"{JwtSettings.SectionName}:{nameof(JwtSettings.Audience)} is required.");
 
@@ -49,4 +54,11 @@ internal sealed class JwtSettingsValidation : IValidateOptions<JwtSettings>
             ? ValidateOptionsResult.Success
             : ValidateOptionsResult.Fail(failures);
     }
+
+    private static bool IsAddress(string value, bool requireHttps) =>
+        Uri.TryCreate(value, UriKind.Absolute, out var address)
+        && (
+            address.Scheme == Uri.UriSchemeHttps
+            || (!requireHttps && address.Scheme == Uri.UriSchemeHttp)
+        );
 }

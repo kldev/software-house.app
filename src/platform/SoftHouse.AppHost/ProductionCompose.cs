@@ -17,6 +17,7 @@ internal static class ProductionCompose
     private const string DatabasesScript = "create-databases.sh";
     private const string GatewayAddress = "GATEWAY_ADDRESS";
     private const string WebAddress = "WEB_ADDRESS";
+    private const string TrustedProxies = "WEB_TRUSTED_PROXIES";
 
     public static void AddProductionCompose(this IDistributedApplicationBuilder builder)
     {
@@ -74,7 +75,12 @@ internal static class ProductionCompose
         );
         file.AddVolume(new Volume { Name = "rabbitmq-data", Driver = "local" });
 
-        // The keys that protect the session cookies: in a new container without them everybody is signed out.
+        // The password is in the variable redis-cli reads, not among the arguments.
+        var redis = file.Services["redis"];
+        redis.Environment["REDISCLI_AUTH"] = "${REDIS_PASSWORD}";
+        redis.Healthcheck = Every5Seconds("redis-cli", "ping");
+
+        // The keys that protect the sessions: in a new container without them everybody is signed out.
         file.Services["web"]
             .AddVolume(
                 new Volume
@@ -103,6 +109,12 @@ internal static class ProductionCompose
         file.Services["gateway"].Ports = [$"${{{GatewayAddress}:-127.0.0.1:8080}}:{HostPort}"];
         file.Services["web"].Ports = [$"${{{WebAddress}:-127.0.0.1:8081}}:{HostPort}"];
 
+        // A proxy on the server reaches the web through Docker's own network, so that is where its requests come from.
+        file.Services["web"].Environment["Web__TrustedProxies"] =
+            $"${{{TrustedProxies}:-172.16.0.0/12,192.168.0.0/16}}";
+        // Aspire switches this on, and then the headers of anybody are believed.
+        file.Services["web"].Environment["ASPNETCORE_FORWARDEDHEADERS_ENABLED"] = "false";
+
         foreach (var service in file.Services.Values)
         {
             var runsOnce = file.Services.Values.Any(other =>
@@ -123,7 +135,10 @@ internal static class ProductionCompose
     {
         // The script is in the compose file.
         env.Remove("POSTGRES_INIT_BINDMOUNT_0");
-        env["JWT_SIGNING_KEY"].Description = "Signs and checks the tokens; at least 32 bytes";
+        env["LOGIN_AUTHORITY"].Description =
+            "The identity provider, e.g. https://login.example.com/realms/softhouse; docs/login.md says what it must send";
+        env["WEB_CLIENT_SECRET"].Description =
+            "The secret of the client softhouse-web at the identity provider";
         env[GatewayAddress] = new CapturedEnvironmentVariable
         {
             Name = GatewayAddress,
@@ -134,6 +149,12 @@ internal static class ProductionCompose
         {
             Name = WebAddress,
             Description = "Where the web listens, 127.0.0.1:8081 when empty. Plain HTTP as well",
+        };
+        env[TrustedProxies] = new CapturedEnvironmentVariable
+        {
+            Name = TrustedProxies,
+            Description =
+                "Networks whose X-Forwarded-Proto the web believes, Docker's own when empty. The proxy has to send it",
         };
     }
 

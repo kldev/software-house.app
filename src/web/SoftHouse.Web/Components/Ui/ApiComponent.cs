@@ -1,5 +1,7 @@
 using Microsoft.AspNetCore.Components;
 using SoftHouse.Web.Api;
+using SoftHouse.Web.Features.SignIn;
+using SoftHouse.Web.Session;
 
 namespace SoftHouse.Web.Components.Ui;
 
@@ -37,13 +39,14 @@ public abstract class ApiComponent : ComponentBase, IDisposable
         {
             return false;
         }
-        catch (Exception exception) when (ApiErrors.IsSignedOut(exception))
+        catch (SessionEndedException)
         {
-            var here = "/" + Navigation.ToBaseRelativePath(Navigation.Uri);
-            Navigation.NavigateTo(
-                $"sign-in?returnUrl={Uri.EscapeDataString(here)}",
-                forceLoad: true
-            );
+            Navigation.ToSignIn();
+            return false;
+        }
+        catch (Exception exception) when (ApiErrors.IsTokenRefused(exception))
+        {
+            Navigation.ToSignIn(again: true);
             return false;
         }
         catch (Exception exception) when (ApiErrors.IsFailedCall(exception))

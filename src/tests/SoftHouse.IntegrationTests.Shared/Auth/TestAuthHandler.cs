@@ -11,8 +11,8 @@ using SoftHouse.SharedKernel.Security;
 namespace SoftHouse.IntegrationTests.Shared.Auth;
 
 /// <summary>
-/// Signs a request in as the <see cref="TestUser"/> its headers describe, with the claims the gateway would put in a
-/// token. Only such requests: one with a token is checked by the host's own JWT validation, and one with neither is
+/// Signs a request in as the <see cref="TestUser"/> its headers describe, with the claims the identity provider
+/// would put in a token. Only such requests: one with a token is checked by the host's own JWT validation, and one with neither is
 /// refused, exactly as outside the tests.
 /// </summary>
 internal sealed class TestAuthHandler(

@@ -29,20 +29,23 @@ public static class AuthSetup
                 (bearer, jwt) =>
                 {
                     var settings = jwt.Value;
-                    // Claims keep the names the gateway wrote (sub, name, role) - no mapping to WS-* URIs.
+                    bearer.Authority = settings.Authority;
+                    if (settings.MetadataAddress.Length > 0)
+                        bearer.MetadataAddress = settings.MetadataAddress;
+                    bearer.RequireHttpsMetadata = settings.RequireHttps;
+                    // Claims keep the names in the token (sub, name, role) - no mapping to WS-* URIs.
                     bearer.MapInboundClaims = false;
                     bearer.TokenValidationParameters = new TokenValidationParameters
                     {
                         ValidateIssuer = true,
-                        ValidIssuer = settings.Issuer,
+                        ValidIssuer = settings.Authority,
                         ValidateAudience = true,
                         ValidAudience = settings.Audience,
                         ValidateLifetime = true,
                         RequireExpirationTime = true,
                         ClockSkew = settings.ClockSkew,
                         ValidateIssuerSigningKey = true,
-                        IssuerSigningKey = settings.SecurityKey,
-                        ValidAlgorithms = [SecurityAlgorithms.HmacSha256],
+                        ValidAlgorithms = [SecurityAlgorithms.RsaSha256],
                         NameClaimType = TokenClaims.Name,
                         RoleClaimType = TokenClaims.Role,
                     };

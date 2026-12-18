@@ -18,19 +18,24 @@ is built. For the rest of the system see the [main guide](guide.md).
 ```mermaid
 flowchart LR
     browser["Browser<br/>HTML, encrypted cookie"]
-    web["SoftHouse.Web<br/>components, access token"]
+    keycloak["Keycloak<br/>signing in"]
+    web["SoftHouse.Web<br/>components"]
+    redis[("Redis<br/>sessions, tokens")]
     gateway["Gateway"]
     sales["Sales.Api"]
     operations["Operations.Api"]
 
     browser <-->|"WebSocket<br/>clicks and changes of the page"| web
+    browser -->|"name and password"| keycloak
+    web --> redis
+    web -->|"codes for tokens"| keycloak
     web -->|"HTTP with the token"| gateway
     gateway --> sales
     gateway --> operations
 ```
 
 - **The browser never calls the API.** It talks only to the web, and the web calls the gateway.
-- **The web has no database and no business rules.** It knows the API only through the generated clients.
+- **The web has no database of its own and no business rules.** It keeps only sessions, in Redis. It knows the API only through the generated clients.
 - **The web decides what to show, the API decides what is allowed.**
 
 ## Blazor Server: where the code runs
@@ -43,77 +48,37 @@ what has changed on the page. One open tab has one such connection, called a *ci
 - **Scoped services live as long as the circuit**, not as long as one request. The API clients are scoped, so each tab
   has its own.
 - **Every click is a trip to the server.** Without a connection the page does not work.
-- **Two kinds of pages.** The sign-in page is plain HTML with a form. All the others are interactive. This is decided in
-  one place, [`App.razor`](../src/web/SoftHouse.Web/Components/App.razor).
+- **Two kinds of pages.** The pages about errors are plain HTML. All the others are interactive. This is decided in
+  one place, [`App.razor`](../src/web/SoftHouse.Web/Components/App.razor). The sign-in page is Keycloak's.
 - **No prerendering.** Interactive pages are not rendered first as plain HTML. Otherwise every page would ask the API
   twice.
 
 ## Signing in and the session
 
-There are two secrets with different jobs:
+Keycloak signs people in, on its own page. The web keeps the session in Redis, and the browser gets only a cookie with
+its id. The [guide to signing in](login.md) has the accounts, the tokens and how a session ends. Here is what it means
+for the code of the web:
 
-| | Access token (JWT) | Session cookie `softhouse.session` |
-|---|---|---|
-| Who makes it | the gateway | the web |
-| What it is for | proves to the API who is calling | proves to the web who has the page open |
-| Where it is | inside the cookie, encrypted | in the browser |
-| Who can read it | the web, the gateway and the services | only the web |
-| Valid for | 8 hours | as long as the token in it |
-
-```mermaid
-sequenceDiagram
-    autonumber
-    actor P as Person
-    participant W as Web
-    participant G as Gateway
-    participant A as API
-    P->>W: opens /clients
-    W-->>P: redirect to /sign-in
-    P->>W: POST /auth/sign-in with the chosen person
-    W->>G: POST /api/auth/token
-    G-->>W: access token, name, roles
-    W-->>P: encrypted cookie and redirect to /clients
-    P->>W: opens /clients, then a WebSocket
-    W->>G: GET /api/sales/clients with the token
-    G->>A: the same request
-    A->>A: checks the token itself
-    A-->>W: the rows
-    W-->>P: the changed part of the page
-```
-
-**Signing in** is in [`SignInEndpoints`](../src/web/SoftHouse.Web/Features/SignIn/SignInEndpoints.cs). It is an ordinary
-form post, because an interactive page works over a WebSocket and has no HTTP response to put a cookie in. The cookie
-holds the id, the name, the roles and the token of the person.
-
-**During the session** [`SessionToken`](../src/web/SoftHouse.Web/Api/SessionToken.cs) takes the token out of the
-session for every call. Nothing is stored in a database or in the memory shared by people.
-
-**The end of the session.** The cookie ends together with the token and is not extended by using the page: there is
-nothing to renew the token with. A page that is still open then gets a 401 from the API, goes to the sign-in page, and
-comes back to the same address after signing in.
-
-**Signing out** removes the cookie. It does not cancel the token, which stays valid until its time is up. It never left
-the server side, though.
-
-What protects it:
-
-- The cookie is encrypted and closed to scripts (`HttpOnly`), and is not sent with forms of other sites
-  (`SameSite=Lax`).
-- Both forms carry an antiforgery token. A form without it is refused.
+- **The code is in [`Session/`](../src/web/SoftHouse.Web/Session).** `SetupLogin` connects everything, `SessionStore`
+  is Redis, and `SessionTokens` gives out and renews access tokens.
+- **A call takes its token from the session each time**, through `CircuitToken`. A page that has been open for hours
+  still calls with a fresh one.
+- **The person in a component is as they were when the page was opened.** It is enough for showing the menu; the API
+  decides with the roles in the current token.
+- **Going to Keycloak and back are ordinary requests** ([`SignInEndpoints`](../src/web/SoftHouse.Web/Features/SignIn/SignInEndpoints.cs)),
+  because an interactive page works over a WebSocket and has no HTTP response to put a cookie or a redirect in.
 - After signing in only a path of this application is accepted as the address to go to, so a prepared link cannot lead to
   another site.
 - Every page needs a signed-in person, unless it says otherwise (`AllowAnonymous`).
 
 Worth knowing in production:
 
-- **The keys that encrypt the cookie must survive a new version.** The compose file keeps them in the volume `web-keys`.
-  Without it every deployment signs everybody out.
-- **The cookie is not marked `Secure` behind a proxy that ends HTTPS.** The web sees plain HTTP from the proxy and is not
-  set up to read the proxy's headers. Until it is, the proxy has to redirect all HTTP to HTTPS and send HSTS.
-- **Several instances of the web** would need the same keys and a proxy that sends one person always to the same
-  instance, because a circuit lives in one process.
-- **The sign-in is a demo one**: a list of made-up people without passwords. It is on only in development
-  (`DemoUsers:TokenEndpointEnabled`). In production the web has no other way to sign in yet.
+- **The keys that encrypt the cookie and the sessions must survive a new version.** The compose file keeps them in the
+  volume `web-keys`. Without it every deployment signs everybody out.
+- **The cookies are `Secure`, so the web needs HTTPS in front of it.** It learns from the proxy that the browser used
+  HTTPS, and believes only the networks in `Web:TrustedProxies`.
+- **Several instances of the web** share the sessions in Redis, but they would also need the same keys and a proxy that
+  sends one person always to the same instance, because a circuit lives in one process.
 
 ## The API clients and Kiota
 
@@ -128,8 +93,8 @@ flowchart LR
     clients --> pages["Pages"]
 ```
 
-There are three, in [`SoftHouse.ApiClient`](../src/web/SoftHouse.ApiClient): `SalesClient`, `OperationsClient`, and
-`GatewayClient`, which is only for signing in. The path of an address becomes a chain of properties:
+There are two, in [`SoftHouse.ApiClient`](../src/web/SoftHouse.ApiClient): `SalesClient` and `OperationsClient`.
+The path of an address becomes a chain of properties:
 
 ```csharp
 // GET /api/sales/clients?search=acme&page=1
@@ -165,7 +130,8 @@ await CallAsync(async ct => _project = await Operations.Api.Delivery.Projects[Id
 | What happens | What the person sees |
 |---|---|
 | the API refuses (400, 403, 404, ...) | the API's own explanation, in an `ErrorList` |
-| 401, the session has ended | the sign-in page, and then the same page again |
+| the session has ended | the sign-in page, and then the same page again |
+| 401, the API refuses the token | the same, and Keycloak asks for the password in any case |
 | the service does not answer, or fails (500) | "The service does not answer. Try again in a moment." |
 | the person leaves the page during the call | nothing, the call is cancelled |
 | a bug in the page | "This page could not be shown", and the menu still works |
@@ -179,7 +145,8 @@ The rules are not repeated in the web. A form sends what was typed, and the API 
 | `Features/` | the pages and dialogs, by area: clients, opportunities, projects, timesheets, approvals |
 | `Components/Ui/` | what all pages are made of: tables, dialogs, fields, chips |
 | `Components/Layout/` | the frame, the menu and the person's button |
-| `Api/` | the clients, the token and the errors |
+| `Api/` | the clients and the errors |
+| `Session/` | signing in, the sessions in Redis and the tokens |
 | `Common/` | dates, formats, the person and addresses |
 
 [`Clients.razor`](../src/web/SoftHouse.Web/Features/Clients/Clients.razor) is a good one to start with. It has most of
@@ -232,7 +199,7 @@ would stop it.
 | What you see | Where to look |
 |---|---|
 | "The service does not answer" | is the gateway running, and is `Web:GatewayAddress` right |
-| "Demo sign-in is switched off here" | `DemoUsers:TokenEndpointEnabled` of the gateway |
+| signing in does not work | the table in the [guide to signing in](login.md#something-does-not-work) |
 | 403 although the button is there | the roles in the web (`Person`) and in the API differ |
 | everybody is signed out after a deployment | the volume with the keys of the cookie |
 | a new CSS class does nothing | `npm run css` was not run |

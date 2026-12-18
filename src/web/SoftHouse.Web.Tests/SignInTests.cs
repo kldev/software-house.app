@@ -1,97 +1,122 @@
 using System.Net;
-using System.Text.RegularExpressions;
+using System.Web;
+using Microsoft.AspNetCore.Authentication.OpenIdConnect;
+using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
+using Microsoft.IdentityModel.Protocols;
+using Microsoft.IdentityModel.Protocols.OpenIdConnect;
 using SoftHouse.Web.Features.SignIn;
 
 namespace SoftHouse.Web.Tests;
 
-/// <summary>The real application in front of a <see cref="FakeGateway"/>, over HTTP.</summary>
-public sealed partial class SignInTests : IAsyncLifetime
+/// <summary>
+/// The way to the identity provider, up to its door: no provider and no Redis are running. The whole way is in
+/// IntegrationTests.Login.
+/// </summary>
+public sealed class SignInTests : IAsyncLifetime
 {
-    private FakeGateway _gateway = null!;
-    private WebApplicationFactory<WebEntryPoint> _web = null!;
+    private const string Authority = "https://login.test/realms/softhouse";
+
+    private readonly WebApplicationFactory<WebEntryPoint> _web = Web();
     private HttpClient _client = null!;
 
-    public async Task InitializeAsync()
+    public Task InitializeAsync()
     {
-        _gateway = await FakeGateway.StartAsync();
-        _web = new WebApplicationFactory<WebEntryPoint>().WithWebHostBuilder(builder =>
-        {
-            builder.UseEnvironment("Testing");
-            builder.UseSetting("Web:GatewayAddress", _gateway.Address);
-        });
-        _client = _web.CreateClient(
-            new WebApplicationFactoryClientOptions { AllowAutoRedirect = false }
-        );
+        _client = Client(_web);
+        return Task.CompletedTask;
     }
 
     public async Task DisposeAsync()
     {
         _client.Dispose();
         await _web.DisposeAsync();
-        await _gateway.DisposeAsync();
     }
 
     [Theory]
     [InlineData("/")]
     [InlineData("/opportunities")]
-    [InlineData("/budgets")]
-    public async Task A_page_asks_a_stranger_to_sign_in(string path)
+    [InlineData("/auth/sign-in")]
+    public async Task A_stranger_is_sent_to_the_identity_provider(string path)
     {
         var response = await _client.GetAsync(path);
 
         Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
-        Assert.Equal("/sign-in", response.Headers.Location!.AbsolutePath);
+        Assert.StartsWith(Authority + "/auth?", response.Headers.Location!.OriginalString);
+        var query = HttpUtility.ParseQueryString(response.Headers.Location.Query);
+        Assert.Equal("code", query["response_type"]);
+        Assert.Equal("S256", query["code_challenge_method"]);
+        Assert.Null(query["prompt"]);
+    }
+
+    [Fact]
+    public async Task A_refused_token_makes_the_provider_ask_for_the_password_again()
+    {
+        var response = await _client.GetAsync("/auth/sign-in?again=true");
+
+        var query = HttpUtility.ParseQueryString(response.Headers.Location!.Query);
+        Assert.Equal("login", query["prompt"]);
     }
 
     [Theory]
     [InlineData("/health/ready")]
     [InlineData("/app.css")]
     [InlineData("/icons.svg")]
-    public async Task What_the_sign_in_page_needs_is_open(string path) =>
+    [InlineData("/sign-in-failed")]
+    public async Task What_a_stranger_may_need_is_open(string path) =>
         Assert.Equal(HttpStatusCode.OK, (await _client.GetAsync(path)).StatusCode);
 
     [Fact]
-    public async Task Signing_in_opens_the_page_that_was_asked_for()
+    public async Task Cookies_are_secure_even_when_the_request_looks_like_plain_http()
     {
-        var response = await SignInAsync("ann", "/opportunities");
+        var response = await _client.GetAsync("/");
 
-        Assert.Equal("/opportunities", response.Headers.Location!.OriginalString);
-        Assert.Equal(HttpStatusCode.OK, (await _client.GetAsync("/opportunities")).StatusCode);
+        var cookies = response.Headers.GetValues("Set-Cookie").ToList();
+        Assert.Equal(2, cookies.Count);
+        Assert.All(cookies, cookie =>
+        {
+            Assert.Contains("; secure", cookie);
+            Assert.Contains("; httponly", cookie);
+            Assert.Contains("; samesite=lax", cookie);
+        });
     }
 
-    [Fact]
-    public async Task The_token_stays_out_of_the_reach_of_the_browser()
+    [Theory]
+    [InlineData("10.1.2.3", "https://localhost/signin-oidc")]
+    [InlineData("203.0.113.9", "http://localhost/signin-oidc")]
+    public async Task Only_a_trusted_proxy_says_that_the_browser_came_over_https(
+        string sender,
+        string comeBackTo
+    )
     {
-        var response = await SignInAsync("ann", "/");
+        await using var web = Web(sender);
+        using var client = Client(web);
+        client.DefaultRequestHeaders.Add("X-Forwarded-Proto", "https");
 
-        var cookie = Assert.Single(response.Headers.GetValues("Set-Cookie"), value =>
-            value.StartsWith("softhouse.session=", StringComparison.Ordinal)
-        );
-        Assert.Contains("httponly", cookie);
-        Assert.DoesNotContain(FakeGateway.Token, cookie);
-        Assert.DoesNotContain(FakeGateway.Token, await _client.GetStringAsync("/"));
+        var response = await client.GetAsync("/");
+
+        var query = HttpUtility.ParseQueryString(response.Headers.Location!.Query);
+        Assert.Equal(comeBackTo, query["redirect_uri"]);
     }
 
-    [Fact]
-    public async Task Somebody_unknown_is_not_signed_in()
+    [Theory]
+    [InlineData("Login:Authority", "http://login.test/realms/softhouse", "Login:Authority")]
+    [InlineData("Login:ClientSecret", "", "Login:ClientSecret")]
+    [InlineData("Web:TrustedProxies", "everybody", "Web:TrustedProxies")]
+    public void A_wrong_setting_stops_the_start_and_is_named(
+        string setting,
+        string value,
+        string named
+    )
     {
-        var response = await SignInAsync("nobody", "/");
+        using var web = _web.WithWebHostBuilder(builder => builder.UseSetting(setting, value));
 
-        Assert.Equal("/sign-in?failed=true", response.Headers.Location!.OriginalString);
-        Assert.Equal(HttpStatusCode.Redirect, (await _client.GetAsync("/")).StatusCode);
-    }
+        var exception = Assert.Throws<OptionsValidationException>(web.CreateClient);
 
-    [Fact]
-    public async Task A_form_from_another_site_is_refused()
-    {
-        var response = await _client.PostAsync(
-            SignInEndpoints.PostPath,
-            new FormUrlEncodedContent([new("userName", "ann")])
-        );
-
-        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Contains(named, exception.Message);
     }
 
     [Theory]
@@ -106,22 +131,53 @@ public sealed partial class SignInTests : IAsyncLifetime
         string expected
     ) => Assert.Equal(expected, SignInEndpoints.LocalPath(returnUrl));
 
-    private async Task<HttpResponseMessage> SignInAsync(string userName, string returnUrl)
-    {
-        var page = await _client.GetStringAsync("/sign-in");
-        return await _client.PostAsync(
-            SignInEndpoints.PostPath,
-            new FormUrlEncodedContent([
-                new("userName", userName),
-                new("returnUrl", returnUrl),
-                new(
-                    "__RequestVerificationToken",
-                    AntiforgeryToken().Match(page).Groups["token"].Value
-                ),
-            ])
-        );
-    }
+    private static HttpClient Client(WebApplicationFactory<WebEntryPoint> web) =>
+        web.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
 
-    [GeneratedRegex("__RequestVerificationToken\" value=\"(?<token>[^\"]+)\"")]
-    private static partial Regex AntiforgeryToken();
+    private static WebApplicationFactory<WebEntryPoint> Web(string? sender = null) =>
+        new WebApplicationFactory<WebEntryPoint>().WithWebHostBuilder(builder =>
+        {
+            builder.UseEnvironment("Testing");
+            builder.UseSetting("Web:TrustedProxies", "10.0.0.0/8");
+            builder.UseSetting("Login:Authority", Authority);
+            builder.UseSetting("Login:ClientSecret", "test-only");
+            builder.UseSetting(
+                "ConnectionStrings:Redis",
+                "127.0.0.1:1,connectTimeout=100,connectRetry=0"
+            );
+            builder.ConfigureTestServices(services =>
+            {
+                services.Configure<OpenIdConnectOptions>(
+                    OpenIdConnectDefaults.AuthenticationScheme,
+                    oidc =>
+                        oidc.ConfigurationManager =
+                            new StaticConfigurationManager<OpenIdConnectConfiguration>(
+                                new OpenIdConnectConfiguration
+                                {
+                                    Issuer = Authority,
+                                    AuthorizationEndpoint = Authority + "/auth",
+                                }
+                            )
+                );
+                if (sender is not null)
+                    services.AddSingleton<IStartupFilter>(new Sender(IPAddress.Parse(sender)));
+            });
+        });
+
+    /// <summary>The test server has no network, so it is told where a request comes from.</summary>
+    private sealed class Sender(IPAddress address) : IStartupFilter
+    {
+        public Action<IApplicationBuilder> Configure(Action<IApplicationBuilder> next) =>
+            app =>
+            {
+                app.Use(
+                    (context, following) =>
+                    {
+                        context.Connection.RemoteIpAddress = address;
+                        return following(context);
+                    }
+                );
+                next(app);
+            };
+    }
 }

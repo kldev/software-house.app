@@ -1,14 +1,14 @@
 using System.Net;
 using System.Net.Http.Headers;
-using System.Text.Json;
 using SoftHouse.IntegrationTests.Shared.Auth;
 using SoftHouse.IntegrationTests.Shared.Hosts;
+using SoftHouse.SharedKernel.Security;
 
 namespace SoftHouse.IntegrationTests.Gateway;
 
 /// <summary>
-/// The gateway and both real hosts, over HTTP: the token the gateway gives out is one the hosts accept. The other
-/// gateway tests cannot say that - their hosts are fake.
+/// The gateway and both real hosts, over HTTP: both check the token that comes through it. The other gateway tests cannot
+/// say that - their hosts are fake.
 /// </summary>
 public sealed class GatewayWithRealHostsTests : IAsyncLifetime
 {
@@ -45,14 +45,12 @@ public sealed class GatewayWithRealHostsTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task Both_hosts_accept_the_gateways_token_and_refuse_anything_else()
+    public async Task Both_hosts_accept_the_providers_token_and_refuse_anything_else()
     {
-        var (token, user) = await SignInAsync(_client, "mia");
-        // Signed by a gateway that does not share the hosts' key.
-        await using var stranger = _gateway.WithWebHostBuilder(builder =>
-            builder.UseSetting("Jwt:SigningKey", "test-only-another-key-0123456789-abcdef")
-        );
-        var (strangersToken, _) = await SignInAsync(stranger.CreateClient(), "mia");
+        var mia = TestUser.With(Roles.Sales, Roles.SalesManager);
+        var token = TestIdentityProvider.Token(mia);
+        // The same claims, signed by somebody the hosts do not know.
+        var strangersToken = TestIdentityProvider.Token(mia, TestIdentityProvider.NewKey());
 
         foreach (var prefix in new[] { "/api/sales", "/api/delivery", "/api/timesheets" })
         {
@@ -60,10 +58,10 @@ public sealed class GatewayWithRealHostsTests : IAsyncLifetime
             Assert.Equal(HttpStatusCode.OK, accepted.StatusCode);
             var caller = await accepted.Content.ReadFromJsonAsync<CallerProbe.Caller>();
             Assert.NotNull(caller);
-            Assert.Equal(user.GetProperty("id").GetGuid(), caller.Id);
-            Assert.Equal("Mia Manager", caller.Name);
-            Assert.Equal(user.GetProperty("organizationId").GetGuid(), caller.OrganizationId);
-            Assert.Equal(["Sales", "SalesManager"], caller.Roles);
+            Assert.Equal(mia.Id, caller.Id);
+            Assert.Equal(mia.Name, caller.Name);
+            Assert.Equal(mia.OrganizationId.Value, caller.OrganizationId);
+            Assert.Equal(mia.Roles, caller.Roles);
 
             foreach (var refused in new[] { null, strangersToken })
                 Assert.Equal(
@@ -71,17 +69,6 @@ public sealed class GatewayWithRealHostsTests : IAsyncLifetime
                     (await SendAsync(prefix + CallerProbe.Path, refused)).StatusCode
                 );
         }
-    }
-
-    private static async Task<(string Token, JsonElement User)> SignInAsync(
-        HttpClient client,
-        string userName
-    )
-    {
-        var response = await client.PostAsJsonAsync("/api/auth/token", new { userName });
-        response.EnsureSuccessStatusCode();
-        var json = await response.Content.ReadFromJsonAsync<JsonElement>();
-        return (json.GetProperty("accessToken").GetString()!, json.GetProperty("user"));
     }
 
     private Task<HttpResponseMessage> SendAsync(string path, string? token)

@@ -61,6 +61,8 @@ A new service is a new `<name>-service/` folder in `src/`.
   their names in `.env`, with the passwords. Publishing again keeps what `.env` already has.
 - Demo data for both hosts: `POST /api/sales/demo-data` through the gateway, as `mia` (a sales manager). Once per
   database, and only where `Seed:Enabled` is true (Development).
+- The demo accounts are in `demo-users.json` (`Hosting`) and in `infrastructure/keycloak/softhouse-realm.json`, with the
+  same ids; change both. Their password comes from `infrastructure/.env` (`docs/login.md`).
 - `*.Domain.Tests` need no Docker; `IntegrationTests.*` start their own containers.
 - A host test signs in with `fixture.Host.CreateClientFor(TestUser.With(Roles.Sales))` and waits for anything
   asynchronous with `Eventually.AssertAsync`, never with a fixed delay.
@@ -70,6 +72,7 @@ A new service is a new `<name>-service/` folder in `src/`.
 - Pages use the generated clients and their models; no models of our own for the same data. After a change of an API:
   `src/web/SoftHouse.ApiClient/generate.sh --fetch` with the gateway running. Do it before writing the pages that
   need the change, because `aspire run` builds the web too. Never edit `Generated/`.
+- Tokens stay in `Session/`: a page never reads one, and no token goes into a claim, a log or the HTML.
 - A component that calls the API derives from `ApiComponent` and wraps every call in `CallAsync`: it shows refusals and
   handles an ended session. Roles only decide what is shown; the API decides what is allowed.
 - Every table is a `Table`, or a `SliceTable` when it reads page by page; no `<table>` of a page's own. The class `num`
@@ -91,7 +94,7 @@ the files. It does not see calls from Wolverine's generated code, so "unused" th
 
 - A module references only `SharedKernel` and `*.Contracts`; never another module, a host or `Hosting`.
 - The gateway references only `SoftHouse.Observability`; the web only that and `SoftHouse.ApiClient`. The web calls
-  nothing but the gateway.
+  nothing but the gateway, Keycloak and Redis.
 - The hosts never call each other over HTTP: between them there are only events on RabbitMQ.
 - `SoftHouse.Sales.Seed` and `SoftHouse.Operations.Seed` each know only their host's modules and invoke only their
   commands, never write to the store. The story passes from one to the other as a message (`SoftHouse.Seed`).

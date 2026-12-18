@@ -22,7 +22,7 @@ public sealed class OpenApiDocument(JsonElement root)
 
     public JsonElement Root { get; } = root;
 
-    public IReadOnlyList<(string Operation, string? OperationId)> Operations =>
+    private IReadOnlyList<(string Operation, string? OperationId)> Operations =>
         [
             .. Root.TryGetProperty("paths", out var paths)
                 ? paths

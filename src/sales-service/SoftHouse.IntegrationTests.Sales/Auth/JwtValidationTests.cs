@@ -1,7 +1,7 @@
 using System.Net;
 using System.Net.Http.Headers;
 using System.Security.Claims;
-using System.Text;
+using System.Security.Cryptography;
 using System.Text.Json;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.TestHost;
@@ -11,22 +11,17 @@ using Microsoft.IdentityModel.JsonWebTokens;
 using Microsoft.IdentityModel.Tokens;
 using SoftHouse.Hosting.Auth;
 using SoftHouse.Hosting.Errors;
+using SoftHouse.IntegrationTests.Shared.Auth;
 using SoftHouse.SharedKernel.Security;
 
 namespace SoftHouse.IntegrationTests.Sales.Auth;
 
 /// <summary>
-/// The host checks a real HS256 token itself - signature, issuer, audience, lifetime - and closes every endpoint that
+/// The host checks a real token itself - signature, issuer, audience, lifetime - and closes every endpoint that
 /// does not open itself. No database: the shared auth setup on a TestServer.
 /// </summary>
 public sealed class JwtValidationTests
 {
-    // Test-only values, 32+ bytes.
-    private const string SigningKey = "test-only-signing-key-0123456789-abcdef";
-    private const string OtherKey = "test-only-another-key-0123456789-abcdef";
-    private const string Issuer = "softhouse-gateway";
-    private const string Audience = "softhouse-api";
-
     private const string Organization = "7a1d4c52-0e6b-4f39-8d27-5b9c3e1f6a08";
 
     private static readonly Guid UserId = Guid.Parse("3f6c2a9e-5b1d-4e7a-8c40-9d2b7e1f0a55");
@@ -99,7 +94,7 @@ public sealed class JwtValidationTests
     {
         await using var app = await StartAsync();
 
-        var response = await SendAsync(app, "/me", Token(key: OtherKey));
+        var response = await SendAsync(app, "/me", Token(key: TestIdentityProvider.NewKey()));
 
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
@@ -115,8 +110,8 @@ public sealed class JwtValidationTests
     }
 
     [Theory]
-    [InlineData("someone-else", Audience)]
-    [InlineData(Issuer, "another-api")]
+    [InlineData("https://someone-else.test", TestIdentityProvider.Audience)]
+    [InlineData(TestIdentityProvider.Issuer, "another-api")]
     public async Task Token_for_another_issuer_or_audience_is_401(string issuer, string audience)
     {
         await using var app = await StartAsync();
@@ -133,8 +128,8 @@ public sealed class JwtValidationTests
         var unsigned = new JsonWebTokenHandler().CreateToken(
             new SecurityTokenDescriptor
             {
-                Issuer = Issuer,
-                Audience = Audience,
+                Issuer = TestIdentityProvider.Issuer,
+                Audience = TestIdentityProvider.Audience,
                 Expires = DateTime.UtcNow.AddMinutes(5),
                 Subject = new ClaimsIdentity([new Claim(TokenClaims.UserId, UserId.ToString())]),
             }
@@ -183,27 +178,51 @@ public sealed class JwtValidationTests
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
     }
 
-    [Theory]
-    [InlineData("")]
-    [InlineData("too-short-for-hs256")]
-    public async Task Short_or_missing_key_stops_the_start(string key)
+    [Fact]
+    public async Task Token_signed_with_a_shared_secret_is_401()
     {
-        var exception = await Assert.ThrowsAsync<OptionsValidationException>(() => StartAsync(key));
+        await using var app = await StartAsync();
+        var secret = new SymmetricSecurityKey(RandomNumberGenerator.GetBytes(32));
 
-        Assert.Contains("Jwt:SigningKey must be at least 32 bytes", exception.Message);
+        var response = await SendAsync(
+            app,
+            "/me",
+            TestIdentityProvider.Token(
+                [new Claim(TokenClaims.UserId, UserId.ToString())],
+                new SigningCredentials(secret, SecurityAlgorithms.HmacSha256)
+            )
+        );
+
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
 
-    private static async Task<WebApplication> StartAsync(string signingKey = SigningKey)
+    [Theory]
+    [InlineData("")]
+    [InlineData("login.test/realms/softhouse")]
+    [InlineData("http://login.test/realms/softhouse")]
+    public async Task Missing_or_unprotected_provider_stops_the_start(string authority)
+    {
+        var exception = await Assert.ThrowsAsync<OptionsValidationException>(() =>
+            StartAsync(authority)
+        );
+
+        Assert.Contains("Jwt:Authority must be the absolute https address", exception.Message);
+    }
+
+    private static async Task<WebApplication> StartAsync(
+        string authority = TestIdentityProvider.Issuer
+    )
     {
         var builder = WebApplication.CreateBuilder(
             new WebApplicationOptions { EnvironmentName = "Testing" }
         );
         builder.WebHost.UseTestServer();
         builder.Configuration.AddInMemoryCollection(
-            new Dictionary<string, string?> { ["Jwt:SigningKey"] = signingKey }
+            new Dictionary<string, string?> { ["Jwt:Authority"] = authority }
         );
         builder.Services.AddGlobalExceptionHandler();
         builder.Services.AddJwtAuthentication();
+        TestIdentityProvider.Trust(builder.Services);
 
         var app = builder.Build();
         app.UseExceptionHandler();
@@ -227,15 +246,14 @@ public sealed class JwtValidationTests
     }
 
     private static string Token(
-        string key = SigningKey,
-        string issuer = Issuer,
-        string audience = Audience,
+        RsaSecurityKey? key = null,
+        string issuer = TestIdentityProvider.Issuer,
+        string audience = TestIdentityProvider.Audience,
         DateTime? expires = null,
         string[]? roles = null,
         string? organization = Organization
     )
     {
-        var expiresAt = expires ?? DateTime.UtcNow.AddMinutes(15);
         var claims = new List<Claim>
         {
             new(TokenClaims.UserId, UserId.ToString()),
@@ -245,20 +263,12 @@ public sealed class JwtValidationTests
             claims.Add(new Claim(TokenClaims.OrganizationId, organization));
         claims.AddRange((roles ?? [Roles.Sales]).Select(role => new Claim(TokenClaims.Role, role)));
 
-        return new JsonWebTokenHandler().CreateToken(
-            new SecurityTokenDescriptor
-            {
-                Issuer = issuer,
-                Audience = audience,
-                NotBefore = expiresAt.AddMinutes(-30),
-                IssuedAt = expiresAt.AddMinutes(-30),
-                Expires = expiresAt,
-                Subject = new ClaimsIdentity(claims),
-                SigningCredentials = new SigningCredentials(
-                    new SymmetricSecurityKey(Encoding.UTF8.GetBytes(key)),
-                    SecurityAlgorithms.HmacSha256
-                ),
-            }
+        return TestIdentityProvider.Token(
+            claims,
+            key is null ? null : new SigningCredentials(key, SecurityAlgorithms.RsaSha256),
+            issuer,
+            audience,
+            expires
         );
     }
 

@@ -3376,7 +3376,7 @@
     "securitySchemes": {
       "Bearer": {
         "type": "http",
-        "description": "A token from POST /api/auth/token on the gateway.",
+        "description": "An access token from the identity provider; docs/login.md says how to get one.",
         "scheme": "bearer",
         "bearerFormat": "JWT"
       }

@@ -6,8 +6,6 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="Microsoft.AspNetCore.OpenApi" />
-    <PackageReference Include="Microsoft.IdentityModel.JsonWebTokens" />
     <PackageReference Include="Scalar.AspNetCore" />
     <PackageReference Include="Yarp.ReverseProxy" />
   </ItemGroup>
@@ -15,18 +13,5 @@
   <!-- The one SoftHouse project the gateway knows: logs and telemetry, no domain. -->
   <ItemGroup>
     <ProjectReference Include="..\..\platform\SoftHouse.Observability\SoftHouse.Observability.csproj" />
-  </ItemGroup>
-
-  <!-- The demo users shared with the hosts, as files: the gateway references neither Hosting nor SharedKernel. -->
-  <ItemGroup>
-    <Compile
-      Include="..\..\platform\SoftHouse.Hosting\Users\DemoUsersSettings.cs"
-      Link="Auth\DemoUsersSettings.cs"
-    />
-    <Content
-      Include="..\..\platform\SoftHouse.Hosting\demo-users.json"
-      Link="demo-users.json"
-      CopyToOutputDirectory="PreserveNewest"
-    />
   </ItemGroup>
 </Project>

@@ -2,7 +2,14 @@
     <Found Context="route">
         <AuthorizeRouteView RouteData="route" DefaultLayout="typeof(MainLayout)">
             <NotAuthorized>
-                <PageHeader Section="Access" Title="This page is not for your role" Description="Choose another one from the menu." />
+                @if (context.User.Identity?.IsAuthenticated == true)
+                {
+                    <PageHeader Section="Access" Title="This page is not for your role" Description="Choose another one from the menu." />
+                }
+                else
+                {
+                    <ToSignIn />
+                }
             </NotAuthorized>
         </AuthorizeRouteView>
         <FocusOnNavigate RouteData="route" Selector="h1" />

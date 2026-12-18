@@ -1,0 +1,9 @@
+@page "/sign-in-failed"
+@attribute [AllowAnonymous]
+@attribute [ExcludeFromInteractiveRouting]
+@layout EmptyLayout
+<PageTitle>Sign in · SoftHouse</PageTitle>
+<main class="mx-auto max-w-xl p-10">
+    <PageHeader Section="Access" Title="Signing in did not work" Description="The sign-in page may have been open for too long. Start again." />
+    <a class="button button--primary" href="@SignInEndpoints.SignInPath">Sign in</a>
+</main>

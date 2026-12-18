@@ -6,6 +6,7 @@ using SoftHouse.AppHost;
 // The same description makes the production compose file: `aspire publish -o artifacts/production`.
 var builder = DistributedApplication.CreateBuilder(args);
 builder.AddProductionCompose();
+builder.UsePasswordsFromEnvFile();
 
 // Infrastructure. The passwords are fixed (appsettings.Development.json): PostgreSQL keeps the one its volume was
 // created with, so a password generated per run would lock the next run out.
@@ -15,8 +16,10 @@ var operationsDbPassword = builder.AddParameter("operations-db-password", secret
 var rabbitMqUser = builder.AddParameter("rabbitmq-user");
 var rabbitMqPassword = builder.AddParameter("rabbitmq-password", secret: true);
 
-// One value for all three processes: the gateway signs tokens with it, the hosts check them.
-var jwtSigningKey = builder.AddParameter("jwt-signing-key", secret: true);
+var redisPassword = builder.AddParameter("redis-password", secret: true);
+
+// The web proves with it to the identity provider that it is the web.
+var webClientSecret = builder.AddParameter("web-client-secret", secret: true);
 
 const string salesDb = "softhouse_sales";
 const string salesDbUser = "sales_app";
@@ -35,6 +38,15 @@ var postgres = builder
 var rabbitMq = builder
     .AddRabbitMQ("rabbitmq", rabbitMqUser, rabbitMqPassword)
     .WithManagementPlugin();
+
+// The sessions of the web. Nothing is kept between starts: people just sign in again.
+var redis = builder.AddRedis("redis", password: redisPassword).WithImageTag("8.12-alpine");
+
+// Who signs people in. Here Keycloak with the demo accounts; a deployment brings its own provider and names it.
+var keycloak = builder.ExecutionContext.IsPublishMode ? null : AddKeycloak();
+var loginAuthority = keycloak is null
+    ? ReferenceExpression.Create($"{builder.AddParameter("login-authority")}")
+    : ReferenceExpression.Create($"{keycloak.GetEndpoint("http")}/realms/softhouse");
 
 // The same script as in the compose stack: a database and an owner role per monolith. Not AddDatabase - that would
 // give both hosts the superuser.
@@ -83,7 +95,6 @@ var gateway = builder
         "ReverseProxy__Clusters__operations__Destinations__main__Address",
         operationsApi.GetEndpoint("http")
     )
-    .WithEnvironment("Jwt__SigningKey", jwtSigningKey)
     .PublishFrom("Dockerfile.gateway")
     .WithHttpHealthCheck("/health/ready")
     .WithExternalHttpEndpoints()
@@ -95,15 +106,54 @@ var gateway = builder
     .WaitFor(salesApi)
     .WaitFor(operationsApi);
 
-builder
+var web = builder
     .AddDotnetProject("web", "../../web/SoftHouse.Web/SoftHouse.Web.csproj")
     .WithEnvironment("Web__GatewayAddress", gateway.GetEndpoint("http"))
+    .WithEnvironment("ConnectionStrings__Redis", redis.Resource.ConnectionStringExpression)
+    .WithEnvironment("Login__Authority", loginAuthority)
+    .WithEnvironment("Login__ClientSecret", webClientSecret)
     .PublishFrom("Dockerfile.web")
     .WithHttpHealthCheck("/health/ready")
     .WithExternalHttpEndpoints()
+    .WaitFor(redis)
     .WaitFor(gateway);
+if (keycloak is not null)
+    web.WaitFor(keycloak);
 
 builder.Build().Run();
+
+// No volume: every start imports the realm again, so the accounts are always those of the file.
+IResourceBuilder<ContainerResource> AddKeycloak() =>
+    builder
+        .AddContainer("keycloak", "quay.io/keycloak/keycloak", "26.8.3")
+        .WithArgs("start-dev", "--import-realm")
+        .WithBindMount(
+            "../../../infrastructure/keycloak/softhouse-realm.json",
+            "/opt/keycloak/data/import/softhouse-realm.json",
+            isReadOnly: true
+        )
+        .WithBindMount(
+            "../../../infrastructure/keycloak/themes/softhouse",
+            "/opt/keycloak/themes/softhouse",
+            isReadOnly: true
+        )
+        .WithEnvironment("KC_HEALTH_ENABLED", "true")
+        .WithEnvironment("KC_BOOTSTRAP_ADMIN_USERNAME", "admin")
+        .WithEnvironment(
+            "KC_BOOTSTRAP_ADMIN_PASSWORD",
+            builder.AddParameter("keycloak-admin-password", secret: true)
+        )
+        .WithEnvironment(
+            "DEMO_USER_PASSWORD",
+            builder.AddParameter("demo-user-password", secret: true)
+        )
+        .WithEnvironment("WEB_CLIENT_SECRET", webClientSecret)
+        // As the browser sees the web: Keycloak sends people back only there.
+        .WithEnvironment("WEB_ADDRESS", builder.AddParameter("web-address"))
+        // A fixed port, because the address is written in every token.
+        .WithHttpEndpoint(port: 5115, targetPort: 8080, name: "http")
+        .WithHttpEndpoint(targetPort: 9000, name: "management")
+        .WithHttpHealthCheck("/health/ready", endpointName: "management");
 
 IResourceBuilder<DotnetProjectResource> AddMonolith(
     string target,
@@ -134,7 +184,7 @@ IResourceBuilder<DotnetProjectResource> AddMonolith(
         .WithEnvironment("RabbitMq__Password", rabbitMqPassword)
         // The broker is this AppHost's own, and Aspire's health check of it signs in to the default vhost.
         .WithEnvironment("RabbitMq__VirtualHost", "/")
-        .WithEnvironment("Jwt__SigningKey", jwtSigningKey)
+        .WithEnvironment("Jwt__Authority", loginAuthority)
         .PublishFrom($"Dockerfile.{target}-api")
         .WithHttpHealthCheck("/health/ready")
         // Shows a stopped projection in the dashboard; the gateway and a deployment ask only for /health/ready.

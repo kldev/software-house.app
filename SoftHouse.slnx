@@ -42,6 +42,7 @@
   <Folder Name="/tests/">
     <Project Path="src/tests/SoftHouse.IntegrationTests.Shared/SoftHouse.IntegrationTests.Shared.csproj" />
     <Project Path="src/tests/SoftHouse.IntegrationTests.Flow/SoftHouse.IntegrationTests.Flow.csproj" />
+    <Project Path="src/tests/SoftHouse.IntegrationTests.Login/SoftHouse.IntegrationTests.Login.csproj" />
     <Project Path="src/tests/SoftHouse.IntegrationTests.Persistence/SoftHouse.IntegrationTests.Persistence.csproj" />
   </Folder>
 </Solution>

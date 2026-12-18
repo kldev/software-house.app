@@ -16,6 +16,8 @@ print_endpoints() {
     echo "  PostgreSQL:  127.0.0.1:${PostgresPort:-5442}   (databases softhouse_sales, softhouse_operations)"
     echo "  RabbitMQ:    127.0.0.1:${RabbitMqPort:-5682}   (vhost softhouse)"
     echo "  RabbitMQ UI: http://127.0.0.1:${RabbitMqManagementPort:-15682}   (user: ${RabbitMqUser:-softhouse})"
+    echo "  Redis:       127.0.0.1:${RedisPort:-6389}"
+    echo "  Keycloak:    http://localhost:${KeycloakPort:-5125}/admin   (user: admin; demo accounts: docs/login.md)"
     echo ""
     echo "Databases are migrated on up (sales-migrator, operations-migrator); again: ./start.sh --migrate [target]"
     echo "Hosts run with dotnet run for now, e.g.: dotnet run --project ../src/sales-service/SoftHouse.Sales.Api"

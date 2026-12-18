@@ -1,4 +1,4 @@
-# softhouse - local infrastructure for development (PostgreSQL + RabbitMQ) and the database migrators.
+# softhouse - local infrastructure for development (PostgreSQL, RabbitMQ, Redis, Keycloak) and the database migrators.
 # The hosts run with `dotnet run` for now; their containers and the gateway join this file later.
 #   cp infrastructure/.env-sample infrastructure/.env
 #   docker compose -f infrastructure/docker-compose.yml up -d
@@ -103,6 +103,54 @@ services:
       timeout: 10s
       retries: 10
       start_period: 20s
+    networks: [inner-cluster-communication]
+
+  # The sessions of the web. No volume: after a new container people sign in again.
+  redis:
+    image: redis:8.12-alpine
+    container_name: softhouse-redis
+    restart: unless-stopped
+    command: ["redis-server", "--requirepass", "${RedisPassword:?add it to .env, see .env-sample}", "--save", ""]
+    environment:
+      # Read by redis-cli in the health check.
+      REDISCLI_AUTH: ${RedisPassword}
+    ports:
+      - "127.0.0.1:${RedisPort:-6389}:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks: [inner-cluster-communication]
+
+  # Signs people in: the realm, the demo accounts and the look of the page come from ./keycloak. No volume, so a new
+  # container (also after a change of these values) imports the file again.
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.8.3
+    container_name: softhouse-keycloak
+    restart: unless-stopped
+    command: ["start-dev", "--import-realm"]
+    environment:
+      KC_HEALTH_ENABLED: "true"
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KeycloakAdminPassword:?add it to .env, see .env-sample}
+      DEMO_USER_PASSWORD: ${DemoUserPassword:?add it to .env, see .env-sample}
+      # Must match Login__ClientSecret of SoftHouse.Web.
+      WEB_CLIENT_SECRET: ${WebClientSecret:?add it to .env, see .env-sample}
+      WEB_ADDRESS: ${WebAddress:-http://localhost:5114}
+    ports:
+      # Must match Login__Authority of the web and Jwt__Authority of both hosts: the address is in every token.
+      - "127.0.0.1:${KeycloakPort:-5125}:8080"
+    volumes:
+      - ./keycloak/softhouse-realm.json:/opt/keycloak/data/import/softhouse-realm.json:ro
+      - ./keycloak/themes/softhouse:/opt/keycloak/themes/softhouse:ro
+    healthcheck:
+      # Through bash, because the image has no curl.
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/9000 && printf 'GET /health/ready HTTP/1.0\\r\\n\\r\\n' >&3 && head -n 1 <&3 | grep -q ' 200 '"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 60s
     networks: [inner-cluster-communication]
 
 networks:

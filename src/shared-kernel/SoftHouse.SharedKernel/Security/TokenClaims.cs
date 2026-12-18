@@ -1,8 +1,8 @@
 namespace SoftHouse.SharedKernel.Security;
 
 /// <summary>
-/// The claim names of a SoftHouse token, as written (no mapping to the long WS-* names): the gateway signs them,
-/// the hosts read them.
+/// The claim names of a SoftHouse token, as written (no mapping to the long WS-* names): the identity
+/// provider writes them, the hosts read them.
 /// </summary>
 public static class TokenClaims
 {

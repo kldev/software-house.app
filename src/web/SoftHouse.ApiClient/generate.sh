@@ -9,7 +9,7 @@ cd "$(dirname "${BASH_SOURCE[0]}")"
 
 if [[ "${1:-}" == "--fetch" ]]; then
     gateway="${2:-http://localhost:5113}"
-    for name in sales operations gateway; do
+    for name in sales operations; do
         # Through a variable: a failed download must not leave an empty document behind.
         document="$(curl -fsS --max-time 30 "$gateway/openapi/$name.json" | jq -f normalize.jq)"
         printf '%s\n' "$document" > "openapi/$name.json"
@@ -18,7 +18,7 @@ if [[ "${1:-}" == "--fetch" ]]; then
 fi
 
 dotnet tool restore > /dev/null
-for client in sales:Sales operations:Operations gateway:Gateway; do
+for client in sales:Sales operations:Operations; do
     name="${client#*:}"
     dotnet kiota generate \
         --language csharp \

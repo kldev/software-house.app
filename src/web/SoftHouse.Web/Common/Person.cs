@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using SoftHouse.ApiClient.Operations.Models;
+using SoftHouse.Web.Session;
 
 namespace SoftHouse.Web.Common;
 
@@ -36,10 +37,8 @@ public sealed record Person(Guid Id, string Name, IReadOnlyList<string> Roles)
 
     public static Person From(ClaimsPrincipal user) =>
         new(
-            Guid.TryParse(user.FindFirstValue(ClaimTypes.NameIdentifier), out var id)
-                ? id
-                : Guid.Empty,
+            Guid.TryParse(user.FindFirstValue(SessionClaims.UserId), out var id) ? id : Guid.Empty,
             user.Identity?.Name ?? "",
-            [.. user.FindAll(ClaimTypes.Role).Select(claim => claim.Value)]
+            [.. user.FindAll(SessionClaims.Role).Select(claim => claim.Value)]
         );
 }

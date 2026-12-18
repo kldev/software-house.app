@@ -1,0 +1,7 @@
+@using SoftHouse.Web.Features.SignIn
+@inject NavigationManager Navigation
+
+@* Shown in place of a page whose session has ended while it was open. *@
+@code {
+    protected override void OnInitialized() => Navigation.ToSignIn();
+}

@@ -8,12 +8,6 @@ using SoftHouse.IntegrationTests.Shared.Auth;
 
 namespace SoftHouse.IntegrationTests.Shared.Hosts;
 
-/// <summary>The key the gateway signs with and the hosts check with, in every test.</summary>
-public static class TestSigningKey
-{
-    public const string Value = "test-only-signing-key-0123456789-abcdef";
-}
-
 /// <summary>
 /// A real host (its Program, Marten, Wolverine, auth) on a test database and the test broker. UseSetting, not an extra
 /// configuration source: the host reads the broker settings before it is built.
@@ -56,7 +50,7 @@ public class HostFactory<TEntryPoint>(
         builder.UseSetting("RabbitMq:Username", infrastructure.RabbitMqUser);
         builder.UseSetting("RabbitMq:Password", infrastructure.RabbitMqPassword);
         builder.UseSetting("RabbitMq:VirtualHost", "/");
-        builder.UseSetting("Jwt:SigningKey", TestSigningKey.Value);
+        builder.UseSetting("Jwt:Authority", TestIdentityProvider.Issuer);
 
         foreach (var (key, value) in settings ?? new Dictionary<string, string?>())
             builder.UseSetting(key, value);
@@ -64,6 +58,7 @@ public class HostFactory<TEntryPoint>(
         builder.ConfigureTestServices(services =>
         {
             TestAuthHandler.AddTo(services);
+            TestIdentityProvider.Trust(services);
             services.AddSingleton<IStartupFilter, CallerProbe>();
         });
     }

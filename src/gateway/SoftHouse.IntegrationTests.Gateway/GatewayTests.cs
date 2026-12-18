@@ -2,17 +2,14 @@ using System.Diagnostics;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Text.Json;
-using Microsoft.AspNetCore.Builder;
-using Microsoft.Extensions.DependencyInjection;
-using SoftHouse.Hosting.Users;
-using SoftHouse.SharedKernel.Snapshots;
-using SoftHouse.SharedKernel.Tenant;
+using SoftHouse.IntegrationTests.Shared.Auth;
+using SoftHouse.SharedKernel.Security;
 
 namespace SoftHouse.IntegrationTests.Gateway;
 
 /// <summary>
 /// The gateway with its real configuration in front of two fake hosts that check tokens the way the real hosts do:
-/// routes, the demo token, forwarded headers, and the gateway's own errors.
+/// routes, forwarded headers, and the gateway's own errors.
 /// </summary>
 public sealed class GatewayTests : IAsyncLifetime
 {
@@ -23,8 +20,8 @@ public sealed class GatewayTests : IAsyncLifetime
 
     public async Task InitializeAsync()
     {
-        _sales = await FakeHost.StartAsync("sales", GatewayFactory.SigningKey);
-        _operations = await FakeHost.StartAsync("operations", GatewayFactory.SigningKey);
+        _sales = await FakeHost.StartAsync("sales");
+        _operations = await FakeHost.StartAsync("operations");
         _gateway = new GatewayFactory(_sales.Address, _operations.Address);
         _client = _gateway.CreateClient();
     }
@@ -52,60 +49,18 @@ public sealed class GatewayTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task Demo_token_carries_the_users_roles_and_the_host_accepts_it()
-    {
-        var token = await TokenAsync("mia");
-
-        var me = await GetJsonAsync("/api/sales/me", token);
-
-        Assert.Equal("Mia Manager", me.GetProperty("name").GetString());
-        Assert.Equal(
-            ["Sales", "SalesManager"],
-            me.GetProperty("roles").EnumerateArray().Select(x => x.GetString())
-        );
-        Assert.Equal(
-            HttpStatusCode.OK,
-            (await SendAsync("/api/sales/managers-only", token)).StatusCode
-        );
-    }
-
-    [Fact]
-    public async Task Every_demo_user_is_in_the_hosts_catalogue_and_their_token_names_their_organization()
-    {
-        var builder = WebApplication.CreateBuilder();
-        builder.Services.AddUserCatalogue(builder.Configuration);
-        await using var host = builder.Build();
-        var catalogue = host.Services.GetRequiredService<IUserSnapshotRepository>();
-
-        var users = (await GetJsonAsync("/api/auth/demo-users")).EnumerateArray().ToList();
-
-        Assert.Equal(2, users.Select(OrganizationOf).Distinct().Count());
-        foreach (var user in users)
-        {
-            var known = await catalogue.GetUserAsync(
-                user.GetProperty("id").GetGuid(),
-                OrganizationId.From(OrganizationOf(user)),
-                CancellationToken.None
-            );
-            Assert.Equal(user.GetProperty("displayName").GetString(), known?.DisplayName);
-
-            var token = await TokenAsync(user.GetProperty("userName").GetString()!);
-            var me = await GetJsonAsync("/api/sales/me", token);
-            Assert.Equal(OrganizationOf(user), OrganizationOf(me));
-        }
-
-        static Guid OrganizationOf(JsonElement json) =>
-            json.GetProperty("organizationId").GetGuid();
-    }
-
-    [Fact]
     public async Task Host_decides_access_and_its_answer_passes_through()
     {
         var noToken = await SendAsync("/api/sales/me", token: null);
-        var missingRole = await SendAsync("/api/sales/managers-only", await TokenAsync("sam"));
+        var missingRole = await SendAsync("/api/sales/managers-only", SalespersonsToken());
+        var manager = await SendAsync(
+            "/api/sales/managers-only",
+            TestIdentityProvider.Token(TestUser.With(Roles.SalesManager))
+        );
 
         Assert.Equal(HttpStatusCode.Unauthorized, noToken.StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, missingRole.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, manager.StatusCode);
         Assert.Equal(
             "application/problem+json",
             missingRole.Content.Headers.ContentType?.MediaType
@@ -116,7 +71,7 @@ public sealed class GatewayTests : IAsyncLifetime
     public async Task Authorization_trace_and_correlation_headers_reach_the_host()
     {
         using var listener = ListenToAllActivities();
-        var token = await TokenAsync("sam");
+        var token = SalespersonsToken();
         var request = new HttpRequestMessage(HttpMethod.Get, "/api/sales/anything");
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
         request.Headers.Add("X-Correlation-Id", "corr-42");
@@ -178,32 +133,6 @@ public sealed class GatewayTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task Unknown_demo_user_gets_no_token()
-    {
-        var response = await _client.PostAsJsonAsync(
-            "/api/auth/token",
-            new { userName = "nobody" }
-        );
-
-        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
-    }
-
-    [Fact]
-    public async Task Token_endpoint_does_not_exist_unless_switched_on()
-    {
-        await using var gateway = new GatewayFactory(
-            _sales.Address,
-            _operations.Address,
-            tokenEndpointEnabled: false
-        );
-        using var client = gateway.CreateClient();
-
-        var response = await client.PostAsJsonAsync("/api/auth/token", new { userName = "sam" });
-
-        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
-    }
-
-    [Fact]
     public async Task Hosts_openapi_documents_come_through_the_gateway_under_its_own_address()
     {
         var sales = await GetJsonAsync("/openapi/sales.json");
@@ -215,14 +144,8 @@ public sealed class GatewayTests : IAsyncLifetime
         Assert.Equal(_client.BaseAddress!.Authority, sales.GetProperty("host").GetString());
     }
 
-    private async Task<string> TokenAsync(string userName)
-    {
-        var response = await _client.PostAsJsonAsync("/api/auth/token", new { userName });
-        response.EnsureSuccessStatusCode();
-        return (await response.Content.ReadFromJsonAsync<JsonElement>())
-            .GetProperty("accessToken")
-            .GetString()!;
-    }
+    private static string SalespersonsToken() =>
+        TestIdentityProvider.Token(TestUser.With(Roles.Sales));
 
     private Task<HttpResponseMessage> SendAsync(string path, string? token)
     {

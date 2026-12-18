@@ -1,13 +1,9 @@
-// ReSharper disable RedundantUsingDirective - implicit in the gateway, which compiles this file too, not in Hosting.
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Configuration.Json;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 
 namespace SoftHouse.Hosting.Users;
-
-// The gateway compiles this file too (a link in its csproj), because it references neither Hosting nor SharedKernel.
-// Internal, so the two copies never meet; and nothing here may use a SharedKernel type.
 
 /// <summary>A fictional company whose people the demo users are.</summary>
 // ReSharper disable once ClassNeverInstantiated.Global - created by the configuration binder
@@ -18,7 +14,7 @@ internal sealed class DemoOrganization
     public string Name { get; set; } = "";
 }
 
-/// <summary>A fictional person the demo token can be issued for. No passwords: this is a demo login.</summary>
+/// <summary>A fictional person of the demo. Their account, with the same id, is in Keycloak's realm file.</summary>
 // ReSharper disable once ClassNeverInstantiated.Global - created by the configuration binder
 internal sealed class DemoUser
 {
@@ -27,7 +23,7 @@ internal sealed class DemoUser
     /// <summary>One of <see cref="DemoUsersSettings.Organizations"/>.</summary>
     public Guid OrganizationId { get; set; }
 
-    /// <summary>What the caller asks for: <c>{ "userName": "sam" }</c>.</summary>
+    /// <summary>The name they sign in with.</summary>
     public string UserName { get; set; } = "";
 
     public string DisplayName { get; set; } = "";
@@ -38,20 +34,14 @@ internal sealed class DemoUser
 }
 
 /// <summary>
-/// The people of the demo, the same for all three processes: the gateway issues tokens for them, the hosts look them
-/// up by id. They come from <c>demo-users.json</c>, copied next to each executable.
+/// The people of the demo, from <c>demo-users.json</c> next to each executable: the hosts look them up by id. Keycloak
+/// has the same ones in <c>infrastructure/keycloak/softhouse-realm.json</c>, and a test compares the two.
 /// </summary>
 internal sealed class DemoUsersSettings
 {
     public const string SectionName = "DemoUsers";
 
     public const string FileName = "demo-users.json";
-
-    /// <summary>
-    /// Read by the gateway only. Off by default: the endpoint exists only where it is switched on (Development and the
-    /// compose stack), so a deployment that forgets the setting has no way to mint tokens.
-    /// </summary>
-    public bool TokenEndpointEnabled { get; set; }
 
     public List<DemoOrganization> Organizations { get; set; } = [];
 
