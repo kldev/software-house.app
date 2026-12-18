@@ -1,16 +1,15 @@
 @page "/clients"
+@using SoftHouse.Web.Features.Opportunities
 @inject AppClock Clock
 @inject NavigationManager Navigation
 @inject SalesClient Sales
 <PageTitle>Clients · SoftHouse</PageTitle>
 <PageHeader Section="Sales" Title="Clients" Description="The companies we sell to, and whom to talk to there.">
     <Actions>
-        <AuthorizeView>
-            @if (Person.From(context.User).SellsDeals)
-            {
-                <button type="button" class="button button--primary" @onclick="() => _registering = true"><Icon Name="plus" />New client</button>
-            }
-        </AuthorizeView>
+        @if (SellsDeals)
+        {
+            <button type="button" class="button button--primary" @onclick="() => _registering = true"><Icon Name="plus" />New client</button>
+        }
     </Actions>
 </PageHeader>
 <div class="flex flex-wrap gap-x-3">
@@ -23,6 +22,10 @@
         <th>Industry</th>
         <th>Tax ID</th>
         <th>Since</th>
+        @if (SellsDeals)
+        {
+            <th><span class="sr-only">New opportunity</span></th>
+        }
     </Head>
     <Row>
         <tr @key="context.Id">
@@ -30,6 +33,14 @@
             <td>@Format.Words(context.Industry)</td>
             <td class="font-mono">@context.TaxId</td>
             <td class="day">@(context.RegisteredAt is { } registered ? Format.Day(Clock.ToLocal(registered)) : "")</td>
+            @if (SellsDeals)
+            {
+                @* "relative": above the link that covers the row, so it does not open the client. *@
+                <td class="text-right">
+                    <button type="button" class="button button--ghost button--sm relative" aria-label="New opportunity for @context.Name"
+                            @onclick="() => _opening = new ClientSuggestion { Id = context.Id, Name = context.Name, TaxId = context.TaxId }"><Icon Name="plus" />Opportunity</button>
+                </td>
+            }
         </tr>
     </Row>
 </SliceTable>
@@ -37,9 +48,20 @@
 {
     <RegisterClientDialog OnClose="() => _registering = false" OnRegistered="@(id => Navigation.NavigateTo($"clients/{id}"))" />
 }
+@if (_opening is { } client)
+{
+    <OpenOpportunityDialog Client="client" OnClose="() => _opening = null" OnOpened="@(id => Navigation.NavigateTo($"opportunities/{id}"))" />
+}
 
 @code {
+    private Person? _person;
     private bool _registering;
+    private ClientSuggestion? _opening;
+
+    [CascadingParameter]
+    private Task<AuthenticationState> Authentication { get; set; } = null!;
+
+    private bool SellsDeals => _person?.SellsDeals == true;
 
     [SupplyParameterFromQuery]
     private string? Search { get; set; }
@@ -48,6 +70,8 @@
     private string? Industry { get; set; }
 
     private Industry? SelectedIndustry => Enum.TryParse<Industry>(Industry, out var industry) ? industry : null;
+
+    protected override async Task OnInitializedAsync() => _person = Person.From((await Authentication).User);
 
     private async Task<Slice<ClientListItem>> LoadAsync(int page, CancellationToken ct)
     {

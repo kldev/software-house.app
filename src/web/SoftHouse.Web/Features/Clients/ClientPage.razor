@@ -1,6 +1,8 @@
 @page "/clients/{Id:guid}"
+@using SoftHouse.Web.Features.Opportunities
 @inherits ApiComponent
 @inject AppClock Clock
+@inject NavigationManager Navigation
 @inject SalesClient Sales
 <PageTitle>@(_client?.Name ?? "Client") · SoftHouse</PageTitle>
 @if (_client is null)
@@ -10,7 +12,14 @@
 }
 else
 {
-    <PageHeader Section="Client" Title="@(_client.Name ?? "Unnamed")" Description="@(_client.Industry is null ? null : Format.Words(_client.Industry))" />
+    <PageHeader Section="Client" Title="@(_client.Name ?? "Unnamed")" Description="@(_client.Industry is null ? null : Format.Words(_client.Industry))">
+        <Actions>
+            @if (_person?.SellsDeals == true)
+            {
+                <button type="button" class="button button--primary" @onclick="() => _opening = true"><Icon Name="plus" />New opportunity</button>
+            }
+        </Actions>
+    </PageHeader>
     <ErrorList Messages="Errors" />
     <div class="grid grid-cols-1 items-start gap-5 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
         <Card Title="Contact people" Description="Whom to talk to there. A removed person is gone for good.">
@@ -59,6 +68,10 @@ else
     {
         <ContactDialog ClientId="Id" Person="_changing" OnClose="ClosedAsync" />
     }
+    @if (_opening)
+    {
+        <OpenOpportunityDialog Client="new ClientSuggestion { Id = Id, Name = _client.Name, TaxId = _client.TaxId }" OnClose="() => _opening = false" OnOpened="@(id => Navigation.NavigateTo($"opportunities/{id}"))" />
+    }
     @if (_removing is { } leaving)
     {
         <ConfirmDialog Title="@($"Remove {leaving.Name}")" Description="The name, the address and the number are deleted. Opportunities with this person are left without a contact." Confirm="Remove"
@@ -68,6 +81,8 @@ else
 
 @code {
     private ClientDetails? _client;
+    private Person? _person;
+    private bool _opening;
     private bool _adding;
     private ContactPerson? _changing;
     private ContactPerson? _removing;
@@ -75,7 +90,14 @@ else
     [Parameter]
     public Guid Id { get; set; }
 
-    protected override Task OnInitializedAsync() => ReadAsync();
+    [CascadingParameter]
+    private Task<AuthenticationState> Authentication { get; set; } = null!;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _person = Person.From((await Authentication).User);
+        await ReadAsync();
+    }
 
     private Task ReadAsync() => CallAsync(async ct => _client = await Sales.Api.Sales.Clients[Id].GetAsync(cancellationToken: ct));
 

@@ -1,6 +1,7 @@
 @* The base of every table: the frame that scrolls sideways on a phone, and the parts in their order. In its rows "num" is
-   the class of a number and "day" of a date. *@
-<div class="overflow-x-auto rounded-lg border border-border bg-surface">
+   the class of a number and "day" of a date. The frame is "relative" to hold what is positioned in the cells ("sr-only"):
+   otherwise it sticks out and the whole page scrolls sideways. *@
+<div class="relative overflow-x-auto rounded-lg border border-border bg-surface">
     <table class="@Class">
         <thead>
             <tr>@Head</tr>
