@@ -23,16 +23,29 @@
                         <button type="button" class="button button--ghost button--sm" @onclick="() => _accepting = offer"><Icon Name="check" />Client accepted</button>
                     }
                 </div>
-                <table class="w-full text-sm">
-                    @foreach (var line in offer.Lines ?? [])
-                    {
-                        <tr @key="line.WorkType">
-                            <td class="py-0.5 text-muted">@Format.Words(line.WorkType)</td>
-                            <td class="text-right font-mono text-xs">@Format.Number(line.Hours) h</td>
-                            <td class="w-36 text-right font-mono text-xs">@(line.HourlyRate is null ? "" : $"× {Format.Money(line.HourlyRate, offer.Currency)}")</td>
-                        </tr>
-                    }
-                </table>
+                <Table>
+                    <Head>
+                        <th>Work</th>
+                        <th class="num">Hours</th>
+                        @if (offer.PricingModel == PricingModel.TimeAndMaterials)
+                        {
+                            <th class="num">Hourly rate</th>
+                        }
+                    </Head>
+                    <ChildContent>
+                        @foreach (var line in offer.Lines ?? [])
+                        {
+                            <tr @key="line.WorkType">
+                                <td>@Format.Words(line.WorkType)</td>
+                                <td class="num">@Format.Number(line.Hours)</td>
+                                @if (offer.PricingModel == PricingModel.TimeAndMaterials)
+                                {
+                                    <td class="num">@Format.Money(line.HourlyRate, offer.Currency)</td>
+                                }
+                            </tr>
+                        }
+                    </ChildContent>
+                </Table>
             </div>
         }
         @if (Deal.Offers is not { Count: > 0 })

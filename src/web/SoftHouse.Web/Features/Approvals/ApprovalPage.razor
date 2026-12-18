@@ -51,6 +51,10 @@ else
                 </tr>
             }
         </ChildContent>
+        <Foot>
+            <td colspan="3">Together</td>
+            <td class="num">@Format.Number(_part.Approval?.Hours)</td>
+        </Foot>
     </Table>
     <a class="button button--secondary mt-4" href="approvals">All approvals</a>
     @if (_rejecting)
