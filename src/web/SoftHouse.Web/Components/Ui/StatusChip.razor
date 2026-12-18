@@ -8,9 +8,9 @@
     private string Tone =>
         Value?.ToString() switch
         {
-            "Won" or "Active" => "good",
-            "Lost" => "bad",
-            "OnHold" or "Negotiation" => "warm",
+            "Won" or "Active" or "Approved" => "good",
+            "Lost" or "Rejected" => "bad",
+            "OnHold" or "Negotiation" or "Submitted" => "warm",
             "Closed" => "quiet",
             _ => "cool",
         };

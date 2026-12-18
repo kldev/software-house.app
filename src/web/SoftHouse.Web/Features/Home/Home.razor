@@ -17,6 +17,12 @@
     <p class="eyebrow text-signal">Today · @Format.Day(Clock.Today)</p>
     <h1 class="mt-1 font-heading text-3xl font-semibold tracking-tight text-white outline-none sm:text-4xl" tabindex="-1">@Greeting, @_person?.Name</h1>
     <p class="mt-2 text-sm text-ink-foreground/75">@Summary</p>
+    @if (_person is { BooksHours: true })
+    {
+        <div class="mt-5 flex flex-wrap gap-2">
+            <a class="button bg-signal text-ink" href="month"><Icon Name="table" />Open my month</a>
+        </div>
+    }
 </section>
 <ErrorList Messages="Errors" />
 <div class="grid gap-5 xl:grid-cols-2">

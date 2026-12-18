@@ -1,0 +1,151 @@
+@inherits ApiComponent
+@inject OperationsClient Operations
+@* What was done on one day in one row of the sheet. One entry opens ready to be corrected; more are listed first. *@
+<Dialog Title="@Row.ProjectName" Description="@($"{Format.Words(Row.WorkType)} · {Format.Spoken(Day)}")" OnClose="OnClose">
+    <ErrorList Messages="Errors" />
+    @if (Entries.Count > 0)
+    {
+        <ul class="mb-4 divide-y divide-border rounded-md border border-border">
+            @foreach (var entry in Entries)
+            {
+                <li @key="entry.Id" class="flex items-start gap-3 px-3 py-2 text-sm @(entry.Id == _form.EntryId ? "bg-surface-secondary" : "")">
+                    <span class="w-14 shrink-0 font-mono">@Format.Number(entry.Hours) h</span>
+                    <span class="min-w-0 flex-1 break-words">@entry.Description</span>
+                    @if (CanBook && entry.Id != _form.EntryId)
+                    {
+                        <button type="button" class="button button--ghost button--sm" @onclick="() => _form = Form.Of(entry)">Correct</button>
+                    }
+                    @if (CanRemove)
+                    {
+                        <button type="button" class="button button--ghost button--sm" disabled="@_saving" @onclick="() => RemoveAsync(entry)">
+                            <Icon Name="trash-2" />@(_removing == entry.Id ? "Really remove" : "Remove")
+                        </button>
+                    }
+                </li>
+            }
+        </ul>
+    }
+    @if (CanBook)
+    {
+        <EditForm Model="_form" OnSubmit="SaveAsync" novalidate class="grid gap-4">
+            <div class="field">
+                <label class="label" for="hours">@(_form.EntryId is null ? "Hours" : "Corrected hours")</label>
+                <InputNumber id="hours" class="input max-w-32 font-mono" step="0.25" min="0.25" max="24" autofocus @bind-Value="_form.Hours" />
+            </div>
+            <div class="field">
+                <label class="label" for="done">What was done</label>
+                <InputTextArea id="done" class="textarea" rows="3" maxlength="500" @bind-Value="_form.Description" />
+            </div>
+            <div class="flex flex-wrap justify-end gap-2">
+                @if (_form.EntryId is not null)
+                {
+                    <button type="button" class="button button--ghost mr-auto" @onclick="() => _form = new()"><Icon Name="plus" />Another entry</button>
+                }
+                <button type="button" class="button button--ghost" @onclick="OnClose">Cancel</button>
+                <button type="submit" class="button button--primary" disabled="@_saving">Save</button>
+            </div>
+        </EditForm>
+    }
+    else
+    {
+        <div class="flex justify-end">
+            <button type="button" class="button button--secondary" @onclick="OnClose">Close</button>
+        </div>
+    }
+</Dialog>
+
+@code {
+    private Form _form = new();
+    private Guid? _removing;
+    private bool _saving;
+
+    [Parameter, EditorRequired]
+    public SheetRow Row { get; set; } = null!;
+
+    [Parameter, EditorRequired]
+    public DateOnly Day { get; set; }
+
+    [Parameter, EditorRequired]
+    public IReadOnlyList<TimeEntry> Entries { get; set; } = [];
+
+    [Parameter, EditorRequired]
+    public bool CanBook { get; set; }
+
+    /// <summary>Also where nothing more can be booked, after leaving the team.</summary>
+    [Parameter, EditorRequired]
+    public bool CanRemove { get; set; }
+
+    [Parameter, EditorRequired]
+    public EventCallback OnClose { get; set; }
+
+    [Parameter, EditorRequired]
+    public EventCallback OnSaved { get; set; }
+
+    protected override void OnInitialized()
+    {
+        if (CanBook && Entries is [var only])
+            _form = Form.Of(only);
+    }
+
+    private Task SaveAsync() =>
+        ChangeAsync(ct =>
+        {
+            var request = new TimeEntryRequest
+            {
+                ProjectId = Row.ProjectId,
+                Day = Day.ToDate(),
+                WorkType = Row.WorkType,
+                Hours = _form.Hours,
+                Description = _form.Description,
+            };
+            return _form.EntryId is { } id
+                ? Operations.Api.Timesheets[Day.Year][Day.Month].Entries[id].Change.PostAsync(request, cancellationToken: ct)
+                : Operations.Api.Timesheets.Entries.PostAsync(request, cancellationToken: ct);
+        });
+
+    // The second click does it: there is no way to bring an entry back.
+    private async Task RemoveAsync(TimeEntry entry)
+    {
+        if (_removing != entry.Id)
+        {
+            _removing = entry.Id;
+            return;
+        }
+
+        await ChangeAsync(ct =>
+            Operations.Api.Timesheets[Day.Year][Day.Month].Entries[entry.Id.GetValueOrDefault()].Remove.PostAsync(cancellationToken: ct)
+        );
+    }
+
+    private async Task ChangeAsync(Func<CancellationToken, Task> change)
+    {
+        _saving = true;
+        try
+        {
+            if (await CallAsync(change))
+                await OnSaved.InvokeAsync();
+        }
+        finally
+        {
+            _saving = false;
+        }
+    }
+
+    private sealed class Form
+    {
+        /// <summary>The entry being corrected; null for a new one.</summary>
+        public Guid? EntryId { get; private init; }
+
+        public decimal? Hours { get; set; }
+
+        public string? Description { get; set; }
+
+        public static Form Of(TimeEntry entry) =>
+            new()
+            {
+                EntryId = entry.Id,
+                Hours = entry.Hours,
+                Description = entry.Description,
+            };
+    }
+}

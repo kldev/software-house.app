@@ -1,0 +1,170 @@
+@page "/month"
+@page "/month/{Year:int}/{Month:int}"
+@attribute [Authorize(Roles = "Developer,ProjectManager")]
+@inherits ApiComponent
+@inject AppClock Clock
+@inject OperationsClient Operations
+<PageTitle>@Format.Month(_month) · SoftHouse</PageTitle>
+<PageHeader Section="My work" Title="@Format.Month(_month)" Description="Choose a day to write down what you did. Closed squares are days you are not on the team, or days to come.">
+    <Actions>
+        <div class="flex gap-1">
+            <a class="button button--secondary button--icon-only" href="@Address(_month.AddMonths(-1))" aria-label="Previous month"><Icon Name="chevron-left" /></a>
+            @if (_month < ThisMonth)
+            {
+                <a class="button button--secondary button--icon-only" href="@Address(_month.AddMonths(1))" aria-label="Next month"><Icon Name="chevron-right" /></a>
+                <a class="button button--secondary" href="month">This month</a>
+            }
+        </div>
+        @if (_sheet is { IsEditable: true })
+        {
+            <button type="button" class="button button--primary" disabled="@(!_sheet.CanBeSent)" @onclick="() => _sending = true"><Icon Name="send" />Send for approval</button>
+        }
+    </Actions>
+</PageHeader>
+<ErrorList Messages="Errors" />
+@if (_sheet is null)
+{
+    <p class="text-sm text-muted">@(Errors.Count > 0 ? "Nothing to show." : "Loading…")</p>
+}
+else
+{
+    <div class="mb-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
+        <StatusChip Value="_sheet.Details.Status" />
+        <span><strong class="font-mono font-medium">@Format.Number(_sheet.Details.TotalHours)</strong> hours</span>
+        @foreach (var part in _sheet.Details.Projects ?? [])
+        {
+            <span @key="part.Project?.Id" class="text-muted">@part.Project?.Name: @(part.ApprovedBy is { } by ? $"approved by {by.DisplayName}" : "waiting for its manager")</span>
+        }
+    </div>
+    @if (_sheet.Details.Rejection is { } rejection)
+    {
+        <div class="alert alert--warning mb-4" role="status">
+            <Icon Name="undo-2" Class="mt-0.5 size-4" />
+            <div class="text-sm">
+                <p class="font-medium">@rejection.RejectedBy?.DisplayName sent it back because of @rejection.Project?.Name</p>
+                <p>@rejection.Reason</p>
+            </div>
+        </div>
+    }
+    @if (_sheet.Rows.Count == 0)
+    {
+        <p class="rounded-lg border border-border bg-surface p-10 text-center text-sm text-muted">You were not on the team of any project this month.</p>
+    }
+    else
+    {
+        <div class="overflow-x-auto rounded-lg border border-border bg-surface">
+            <table class="hours">
+                <thead>
+                    <tr>
+                        <th class="hours__row" scope="col">Project</th>
+                        @foreach (var day in _sheet.Days)
+                        {
+                            <th scope="col" class="@DayClass(day)"><span class="block">@Format.Weekday(day)</span>@day.Day</th>
+                        }
+                        <th scope="col" class="hours__sum">Sum</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var row in _sheet.Rows)
+                    {
+                        <tr @key="(row.ProjectId, row.WorkType)">
+                            <th class="hours__row" scope="row">
+                                <span class="block truncate">@row.ProjectName</span>
+                                <span class="block truncate text-xs font-normal text-muted">@Format.Words(row.WorkType) · @row.ClientName</span>
+                            </th>
+                            @foreach (var day in _sheet.Days)
+                            {
+                                var hours = _sheet.Hours(row, day);
+                                var open = hours > 0 || _sheet.CanBook(row, day);
+                                <td @key="day" class="@DayClass(day) @(open ? "" : "hours__closed")">
+                                    @if (open)
+                                    {
+                                        <button type="button" class="hours__cell" aria-label="@($"{row.ProjectName}, {Format.Words(row.WorkType)}, {Format.Spoken(day)}: {Format.Number(hours)} hours")" @onclick="() => _cell = new(row, day)">@(hours > 0 ? Format.Number(hours) : "")</button>
+                                    }
+                                </td>
+                            }
+                            <td class="hours__sum">@Format.Number(_sheet.Hours(row))</td>
+                        </tr>
+                    }
+                </tbody>
+                <tfoot>
+                    <tr>
+                        <th class="hours__row" scope="row">Together</th>
+                        @foreach (var day in _sheet.Days)
+                        {
+                            var hours = _sheet.Hours(day);
+                            <td class="@DayClass(day)">@(hours > 0 ? Format.Number(hours) : "")</td>
+                        }
+                        <td class="hours__sum">@Format.Number(_sheet.Details.TotalHours)</td>
+                    </tr>
+                </tfoot>
+            </table>
+        </div>
+    }
+    @if (_cell is { } cell)
+    {
+        <HoursDialog Row="cell.Row" Day="cell.Day" Entries="_sheet.Entries(cell.Row, cell.Day)" CanBook="_sheet.CanBook(cell.Row, cell.Day)" CanRemove="_sheet.IsEditable" OnClose="() => _cell = null" OnSaved="SavedAsync" />
+    }
+    @if (_sending)
+    {
+        <SendMonthDialog Month="_month" Sheet="_sheet" IsOver="_month < ThisMonth" OnClose="() => _sending = false" OnSent="SavedAsync" />
+    }
+}
+
+@code {
+    private DateOnly _month;
+    private MonthSheet? _sheet;
+    private Cell? _cell;
+    private bool _sending;
+
+    [Parameter]
+    public int? Year { get; set; }
+
+    [Parameter]
+    public int? Month { get; set; }
+
+    private DateOnly ThisMonth => Clock.Today.FirstOfMonth();
+
+    protected override async Task OnParametersSetAsync()
+    {
+        // Anything that is not a month is this month.
+        var month = Year is >= 2000 and <= 2100 && Month is >= 1 and <= 12
+            ? new DateOnly(Year.Value, Month.Value, 1)
+            : ThisMonth;
+        if (month == _month)
+            return;
+        _month = month;
+        _sheet = null;
+        _cell = null;
+        _sending = false;
+        await CallAsync(ReadAsync);
+    }
+
+    private async Task ReadAsync(CancellationToken ct)
+    {
+        var month = _month;
+        var path = Operations.Api.Timesheets[month.Year][month.Month];
+        var details = path.GetAsync(cancellationToken: ct);
+        var bookable = path.Projects.GetAsync(cancellationToken: ct);
+        await Task.WhenAll(details, bookable);
+        // Somebody may have turned the page while this one was on its way.
+        if (month == _month && await details is { } read)
+            _sheet = new MonthSheet(month, read, await bookable ?? [], Clock.Today);
+    }
+
+    private async Task SavedAsync()
+    {
+        _cell = null;
+        _sending = false;
+        await CallAsync(ReadAsync);
+    }
+
+    private string DayClass(DateOnly day) =>
+        day == Clock.Today ? "hours__today"
+        : day.DayOfWeek is DayOfWeek.Saturday or DayOfWeek.Sunday ? "hours__weekend"
+        : "";
+
+    private static string Address(DateOnly month) => $"month/{month.Year}/{month.Month}";
+
+    private sealed record Cell(SheetRow Row, DateOnly Day);
+}

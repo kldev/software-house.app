@@ -1,0 +1,50 @@
+@inherits ApiComponent
+@inject OperationsClient Operations
+<Dialog Title="@($"Send {Format.Month(Month)}")" Description="The manager of each project approves its part." OnClose="OnClose">
+    <ErrorList Messages="Errors" />
+    <div class="space-y-3 text-sm">
+        <p><strong class="font-mono font-medium">@Format.Number(Sheet.Details.TotalHours)</strong> hours. You can change them again only when a manager sends the month back.</p>
+        @if (!IsOver)
+        {
+            <p class="alert alert--warning">This month is not over yet. Once it is sent, you cannot add its remaining days.</p>
+        }
+    </div>
+    <div class="mt-5 flex justify-end gap-2">
+        <button type="button" class="button button--ghost" @onclick="OnClose">Cancel</button>
+        <button type="button" class="button button--primary" disabled="@_saving" @onclick="SendAsync">Send it</button>
+    </div>
+</Dialog>
+
+@code {
+    private bool _saving;
+
+    /// <summary>Its first day.</summary>
+    [Parameter, EditorRequired]
+    public DateOnly Month { get; set; }
+
+    [Parameter, EditorRequired]
+    public MonthSheet Sheet { get; set; } = null!;
+
+    [Parameter, EditorRequired]
+    public bool IsOver { get; set; }
+
+    [Parameter, EditorRequired]
+    public EventCallback OnClose { get; set; }
+
+    [Parameter, EditorRequired]
+    public EventCallback OnSent { get; set; }
+
+    private async Task SendAsync()
+    {
+        _saving = true;
+        try
+        {
+            if (await CallAsync(ct => Operations.Api.Timesheets[Month.Year][Month.Month].Submit.PostAsync(cancellationToken: ct)))
+                await OnSent.InvokeAsync();
+        }
+        finally
+        {
+            _saving = false;
+        }
+    }
+}

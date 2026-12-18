@@ -18,6 +18,9 @@ public static partial class Format
 
     public static string Month(DateOnly month) => month.ToString("MMMM yyyy", Culture);
 
+    /// <summary>Two letters, as in a calendar.</summary>
+    public static string Weekday(DateOnly day) => day.ToString("ddd", Culture)[..2];
+
     /// <summary>For a screen reader: "Wednesday, 16 December 2026".</summary>
     public static string Spoken(DateOnly day) => day.ToString("dddd, d MMMM yyyy", Culture);
 

@@ -10,8 +10,13 @@ public sealed record Person(Guid Id, string Name, IReadOnlyList<string> Roles)
     private const string Sales = "Sales";
     private const string SalesManager = "SalesManager";
     private const string ProjectManager = "ProjectManager";
+    private const string Developer = "Developer";
 
     public bool SellsDeals => Roles.Contains(Sales) || Roles.Contains(SalesManager);
+
+    public bool BooksHours => Roles.Contains(Developer) || ApprovesHours;
+
+    private bool ApprovesHours => Roles.Contains(ProjectManager);
 
     public bool SeesBudgets => Roles.Contains(ProjectManager) || Roles.Contains(SalesManager);
 
