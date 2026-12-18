@@ -10,6 +10,7 @@ namespace SoftHouse.Delivery.Projections;
 /// <param name="Manager">Null until somebody is assigned.</param>
 /// <param name="HoldReason">Only while the project is on hold.</param>
 /// <param name="CancelReason">Only when the project was cancelled.</param>
+/// <param name="Milestones">In the order of their days.</param>
 /// <param name="Value">What the client pays by the accepted offer.</param>
 public sealed record ProjectDetails(
     Guid Id,
@@ -32,7 +33,8 @@ public sealed record ProjectDetails(
     DateTimeOffset? ClosedAt,
     string? CancelReason,
     DateTimeOffset? CancelledAt,
-    IReadOnlyList<TeamMember> Team
+    IReadOnlyList<TeamMember> Team,
+    IReadOnlyList<Milestone> Milestones
 )
 {
     /// <summary>Approved hours only: what waits for a manager is not here yet.</summary>
@@ -75,6 +77,7 @@ public sealed record ProjectDetails(
             null,
             null,
             null,
+            [],
             []
         );
 
@@ -135,6 +138,26 @@ public sealed record ProjectDetails(
         this with
         {
             Team = Team.Without(@event.UserId, @event.From),
+        };
+
+    public ProjectDetails Apply(MilestoneAdded @event) =>
+        this with
+        {
+            Milestones = Milestones.With(
+                new Milestone(@event.MilestoneId, @event.Name, @event.DueOn, null)
+            ),
+        };
+
+    public ProjectDetails Apply(MilestoneReached @event) =>
+        this with
+        {
+            Milestones = Milestones.Reached(@event.MilestoneId, @event.OccurredAt),
+        };
+
+    public ProjectDetails Apply(MilestoneRemoved @event) =>
+        this with
+        {
+            Milestones = Milestones.Without(@event.MilestoneId),
         };
 
     public ProjectDetails Apply(HoursBooked @event) =>

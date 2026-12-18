@@ -147,6 +147,49 @@ public sealed class ProjectLifecycleTests(OperationsHostFixture fixture)
         Assert.Equal("2026-03-31", member.GetProperty("to").GetString());
     }
 
+    [Fact]
+    public async Task Milestones_are_added_reached_and_removed()
+    {
+        using var client = fixture.Host.CreateClientFor(Pat);
+        using var developer = fixture.Host.CreateClientFor(Pat with { Roles = [Roles.Developer] });
+        var id = await PlanAsync(client);
+        await DoAsync(client, id, "manager", new { managerId = Pat.Id });
+        await DoAsync(client, id, "start");
+        var launch = await AddMilestoneAsync(client, id, "Launch", "2026-06-01");
+        var first = await AddMilestoneAsync(client, id, "First version", "2026-04-15");
+        var mistake = await AddMilestoneAsync(client, id, "Frist version", "2026-04-15");
+
+        await DoAsync(client, id, $"milestones/{first}/reach");
+        var path = $"{Path}/{id}/milestones";
+        Assert.Equal(
+            HttpStatusCode.Forbidden,
+            (await developer.DeleteAsync($"{path}/{mistake}")).StatusCode
+        );
+        Assert.Equal(HttpStatusCode.OK, (await client.DeleteAsync($"{path}/{mistake}")).StatusCode);
+        Assert.Equal(
+            HttpStatusCode.NotFound,
+            (await client.DeleteAsync($"{path}/{mistake}")).StatusCode
+        );
+
+        Assert.Equal(
+            [
+                (first, "First version", "2026-04-15", JsonValueKind.String),
+                (launch, "Launch", "2026-06-01", JsonValueKind.Null),
+            ],
+            (await DetailsAsync(client, id))
+                .GetProperty("milestones")
+                .EnumerateArray()
+                .Select(milestone =>
+                    (
+                        milestone.GetProperty("id").GetGuid(),
+                        milestone.GetProperty("name").GetString(),
+                        milestone.GetProperty("dueOn").GetString(),
+                        milestone.GetProperty("reachedAt").ValueKind
+                    )
+                )
+        );
+    }
+
     [Theory]
     [InlineData("manager")]
     [InlineData("start")]
@@ -155,6 +198,8 @@ public sealed class ProjectLifecycleTests(OperationsHostFixture fixture)
     [InlineData("resume")]
     [InlineData("close")]
     [InlineData("team")]
+    [InlineData("milestones")]
+    [InlineData("milestones/0f8b5a52-6c1e-4d7a-9b3e-2a1c5d7e9f05/reach")]
     [InlineData("team/0f8b5a52-6c1e-4d7a-9b3e-2a1c5d7e9f05/remove")]
     public async Task Other_roles_are_refused_and_other_organizations_find_nothing(string operation)
     {
@@ -226,6 +271,19 @@ public sealed class ProjectLifecycleTests(OperationsHostFixture fixture)
             laterSale.OpportunityId,
             Ids(await other.GetFromJsonAsync<JsonElement>($"{Path}?size=200"))
         );
+    }
+
+    private static async Task<Guid> AddMilestoneAsync(
+        HttpClient client,
+        Guid project,
+        string name,
+        string dueOn
+    )
+    {
+        var response = await PostAsync(client, project, "milestones", new { name, dueOn });
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        var added = await response.Content.ReadFromJsonAsync<JsonElement>();
+        return added.GetProperty("milestoneId").GetGuid();
     }
 
     private async Task<Guid> PlanAsync(HttpClient client)

@@ -20,6 +20,9 @@ internal static class ProjectsConfiguration
         options.Events.AddEventType<ProjectCancelled>();
         options.Events.AddEventType<TeamMemberAdded>();
         options.Events.AddEventType<TeamMemberRemoved>();
+        options.Events.AddEventType<MilestoneAdded>();
+        options.Events.AddEventType<MilestoneReached>();
+        options.Events.AddEventType<MilestoneRemoved>();
         options.Events.AddEventType<HoursBooked>();
         options.Events.AddEventType<BudgetThresholdReached>();
 

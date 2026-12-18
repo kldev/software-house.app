@@ -18,5 +18,8 @@ internal static class Endpoint
         MapClose.Map(group);
         MapAddTeamMember.Map(group);
         MapRemoveTeamMember.Map(group);
+        MapAddMilestone.Map(group);
+        MapReachMilestone.Map(group);
+        MapRemoveMilestone.Map(group);
     }
 }

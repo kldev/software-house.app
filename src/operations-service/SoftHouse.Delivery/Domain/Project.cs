@@ -44,6 +44,9 @@ public sealed class Project : IOrganizationDomain
 
     public IReadOnlyList<TeamMember> Team { get; private set; } = [];
 
+    /// <summary>In the order of their days.</summary>
+    public IReadOnlyList<Milestone> Milestones { get; private set; } = [];
+
     public static Project Create(ProjectPlanned @event) =>
         new()
         {
@@ -87,6 +90,17 @@ public sealed class Project : IOrganizationDomain
         Team = [.. Team, new TeamMember(@event.Person, @event.WorkTypes, @event.From, @event.To)];
 
     public void Apply(TeamMemberRemoved @event) => Team = Team.Without(@event.UserId, @event.From);
+
+    public void Apply(MilestoneAdded @event) =>
+        Milestones = Milestones.With(
+            new Milestone(@event.MilestoneId, @event.Name, @event.DueOn, null)
+        );
+
+    public void Apply(MilestoneReached @event) =>
+        Milestones = Milestones.Reached(@event.MilestoneId, @event.OccurredAt);
+
+    public void Apply(MilestoneRemoved @event) =>
+        Milestones = Milestones.Without(@event.MilestoneId);
 
     public void Apply(HoursBooked @event)
     {

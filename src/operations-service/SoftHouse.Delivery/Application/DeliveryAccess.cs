@@ -16,6 +16,9 @@ public static class DeliveryAccess
     public const string CancelledMessage =
         "The project is cancelled; nothing about it can change any more.";
 
+    public const string ReachedMessage =
+        "This milestone is already reached; it cannot change any more.";
+
     /// <summary>The first line of a handler that changes a project: this organization's, and not ended.</summary>
     /// <exception cref="NotFoundException">It does not exist or is another organization's.</exception>
     /// <exception cref="BusinessRuleException">It is already closed or cancelled.</exception>
@@ -49,5 +52,14 @@ public static class DeliveryAccess
         return found.ManagerId == caller.Id
             ? found
             : throw new ForbiddenException(NotManagerMessage);
+    }
+
+    /// <exception cref="NotFoundException">The project has no such milestone.</exception>
+    /// <exception cref="BusinessRuleException">It is already reached.</exception>
+    public static Milestone OpenMilestone(Project project, Guid milestoneId)
+    {
+        var found = project.Milestones.FirstOrDefault(milestone => milestone.Id == milestoneId)
+            ?? throw new NotFoundException("Milestone", milestoneId);
+        return found.ReachedAt is null ? found : throw new BusinessRuleException(ReachedMessage);
     }
 }
