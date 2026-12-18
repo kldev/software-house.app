@@ -7,7 +7,6 @@ using SoftHouse.IntegrationTests.Shared;
 using SoftHouse.IntegrationTests.Shared.Auth;
 using SoftHouse.IntegrationTests.Shared.Hosts;
 using SoftHouse.SharedKernel.Security;
-using SoftHouse.SharedKernel.Tenant;
 
 namespace SoftHouse.IntegrationTests.Operations.Projects;
 
@@ -17,14 +16,9 @@ public sealed class ProjectLifecycleTests(OperationsHostFixture fixture)
 {
     private const string Path = "/api/delivery/projects";
 
-    private static readonly TestUser Pat = new(
-        Guid.Parse("0f8b5a52-6c1e-4d7a-9b3e-2a1c5d7e9f04"),
-        "Pat Planner",
-        OrganizationId.From(Guid.Parse("5d2e7c10-3b4f-4a86-9c1d-7e0f2a6b8c01")),
-        [Roles.ProjectManager]
-    );
+    private static readonly TestUser Pat = DemoUsers.Pat;
 
-    private static readonly Guid Developer = Guid.Parse("0f8b5a52-6c1e-4d7a-9b3e-2a1c5d7e9f05");
+    private static readonly Guid Developer = DemoUsers.Dev.Id;
     private static readonly Guid Outsider = Guid.Parse("0f8b5a52-6c1e-4d7a-9b3e-2a1c5d7e9f07");
 
     [Fact]

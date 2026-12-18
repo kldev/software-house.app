@@ -3,6 +3,7 @@ using Microsoft.Extensions.DependencyInjection;
 using SoftHouse.Delivery.Application.Port;
 using SoftHouse.Delivery.Infrastructure.Configuration;
 using SoftHouse.Delivery.Infrastructure.Query;
+using SoftHouse.SharedKernel.Snapshots;
 using Wolverine;
 
 namespace SoftHouse.Delivery;
@@ -16,8 +17,11 @@ public static class DeliveryModule
     /// <summary>The module's documents live in this schema of the host's database.</summary>
     public const string Schema = "delivery";
 
-    public static void AddDeliveryModule(this IServiceCollection services) =>
+    public static void AddDeliveryModule(this IServiceCollection services)
+    {
         services.AddScoped<IProjectQueries, ProjectQueries>();
+        services.AddScoped<IProjectSnapshotRepository, ProjectSnapshots>();
+    }
 
     public static void ConfigureMarten(StoreOptions options) =>
         ProjectsConfiguration.Configure(options);

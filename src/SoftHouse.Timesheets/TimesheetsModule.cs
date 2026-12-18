@@ -1,4 +1,8 @@
 using Marten;
+using Microsoft.Extensions.DependencyInjection;
+using SoftHouse.Timesheets.Application.Port;
+using SoftHouse.Timesheets.Infrastructure.Configuration;
+using SoftHouse.Timesheets.Infrastructure.Query;
 using Wolverine;
 
 namespace SoftHouse.Timesheets;
@@ -12,10 +16,11 @@ public static class TimesheetsModule
     /// <summary>The module's documents live in this schema of the host's database.</summary>
     public const string Schema = "timesheets";
 
-    public static void ConfigureMarten(StoreOptions options)
-    {
-        // Documents, projections and event types of the module come with its first aggregate.
-    }
+    public static void AddTimesheetsModule(this IServiceCollection services) =>
+        services.AddScoped<ITimesheetQueries, TimesheetQueries>();
+
+    public static void ConfigureMarten(StoreOptions options) =>
+        TimesheetsConfiguration.Configure(options);
 
     public static void ConfigureWolverine(WolverineOptions options) =>
         options.Discovery.IncludeAssembly(typeof(TimesheetsModule).Assembly);

@@ -1,7 +1,9 @@
 namespace SoftHouse.Operations.Api.Endpoints;
 
-/// <summary>Every route of this host. The gateway forwards <c>/api/delivery/**</c> here unchanged.</summary>
+/// <summary>Every route of this host. The gateway forwards them here unchanged.</summary>
 internal static class ApiEndpoints
 {
     public const string Projects = "/api/delivery/projects";
+
+    public const string Timesheets = "/api/timesheets";
 }

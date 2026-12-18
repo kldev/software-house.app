@@ -1,0 +1,26 @@
+using SoftHouse.Operations.Api.Endpoints.Timesheets.Maps;
+using SoftHouse.SharedKernel.Security;
+
+namespace SoftHouse.Operations.Api.Endpoints.Timesheets;
+
+/// <summary>Everybody works on their own timesheet: whose it is comes from the token, never from the request.</summary>
+internal static class Endpoint
+{
+    /// <summary>A month in a path: <c>/api/timesheets/2026/3</c>.</summary>
+    public const string Month = "/{year:int:range(2000,2100)}/{month:int:range(1,12)}";
+
+    public static void Map(IEndpointRouteBuilder endpoints)
+    {
+        var group = endpoints
+            .MapGroup(ApiEndpoints.Timesheets)
+            .WithTags("Timesheets")
+            .RequireAuthorization(policy =>
+                policy.RequireRole(Roles.Developer, Roles.ProjectManager)
+            );
+
+        MapGetMonth.Map(group);
+        MapLogTime.Map(group);
+        MapChangeEntry.Map(group);
+        MapRemoveEntry.Map(group);
+    }
+}

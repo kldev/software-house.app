@@ -12,6 +12,7 @@ using SoftHouse.Operations.Api.Endpoints;
 using SoftHouse.Operations.Api.Infrastructure;
 using SoftHouse.Seed;
 using SoftHouse.SharedKernel.Time;
+using SoftHouse.Timesheets;
 
 var builder = WebApplication.CreateBuilder(args);
 var seedEnabled = builder.Configuration.IsSeedEnabled();
@@ -32,6 +33,7 @@ var seedEnabled = builder.Configuration.IsSeedEnabled();
         options => OperationsMessaging.Configure(options, seedEnabled)
     );
     builder.Services.AddDeliveryModule();
+    builder.Services.AddTimesheetsModule();
     if (seedEnabled)
         builder.Services.AddSeedClock();
     builder.Services.AddJwtAuthentication();
