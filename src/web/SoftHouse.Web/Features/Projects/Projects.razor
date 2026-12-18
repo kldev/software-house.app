@@ -1,0 +1,48 @@
+@page "/projects"
+@inject AppClock Clock
+@inject OperationsClient Operations
+<PageTitle>Projects · SoftHouse</PageTitle>
+<PageHeader Section="Delivery" Title="Projects" Description="Every won opportunity becomes one, the last sold first. Used hours are the approved ones." />
+<FilterTabs TValue="ProjectStatus" Label="Status" Path="projects" Parameter="status" Selected="SelectedStatus" />
+<SliceTable TRow="ProjectListItem" Load="LoadAsync" Filter="SelectedStatus" Empty="No projects with this status.">
+    <Head>
+        <th>Project</th>
+        <th>Client</th>
+        <th>Status</th>
+        <th>Manager</th>
+        <th>Sold</th>
+        <th class="text-right">Hours</th>
+        <th>Used</th>
+    </Head>
+    <Row>
+        <tr @key="context.Id">
+            <td class="font-medium">@context.Name</td>
+            <td>@context.Client?.Name</td>
+            <td><StatusChip Value="context.Status" /></td>
+            <td>@(context.Manager?.DisplayName ?? "nobody")</td>
+            <td class="font-mono text-xs">@(context.PlannedAt is { } sold ? Format.Day(Clock.ToLocal(sold)) : "")</td>
+            <td class="text-right font-mono text-xs">@Format.Number(context.UsedHours) / @Format.Number(context.BudgetHours)</td>
+            <td><UsedBar Percent="context.UsedPercent ?? 0" /></td>
+        </tr>
+    </Row>
+</SliceTable>
+
+@code {
+    [SupplyParameterFromQuery]
+    private string? Status { get; set; }
+
+    private ProjectStatus? SelectedStatus => Enum.TryParse<ProjectStatus>(Status, out var status) ? status : null;
+
+    private async Task<Slice<ProjectListItem>> LoadAsync(int page, CancellationToken ct)
+    {
+        var slice = await Operations.Api.Delivery.Projects.GetAsync(
+            request =>
+            {
+                request.QueryParameters.Status = SelectedStatus;
+                request.QueryParameters.Page = page;
+            },
+            ct
+        );
+        return Slice<ProjectListItem>.Of(slice?.Content, slice?.HasMore);
+    }
+}

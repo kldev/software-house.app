@@ -1,0 +1,67 @@
+@page "/budgets"
+@attribute [Authorize(Roles = "ProjectManager,SalesManager")]
+@inject OperationsClient Operations
+<PageTitle>Budgets · SoftHouse</PageTitle>
+<PageHeader Section="Delivery" Title="Budgets" Description="Sold and approved hours, the most used budget first. Open a project to see it by kind of work." />
+<FilterTabs TValue="ProjectStatus" Label="Status" Path="budgets" Parameter="status" Selected="SelectedStatus" />
+<SliceTable TRow="ProjectBudgetItem" Load="LoadAsync" Filter="SelectedStatus" Empty="No projects with this status.">
+    <Head>
+        <th>Project</th>
+        <th>Status</th>
+        <th class="text-right">Hours</th>
+        <th>Used</th>
+        <th class="text-right">Sold for</th>
+        <th class="text-right">Worth of used hours</th>
+    </Head>
+    <Row>
+        @{
+            var open = _open == context.Id;
+        }
+        <tr @key="context.Id">
+            <td>
+                <button type="button" class="flex cursor-pointer items-center gap-2 text-left font-medium" aria-expanded="@(open ? "true" : "false")" @onclick="() => _open = open ? null : context.Id">
+                    <Icon Name="@(open ? "chevron-down" : "chevron-right")" />
+                    <span>@context.Name <span class="font-normal text-muted">· @context.ClientName</span></span>
+                </button>
+            </td>
+            <td><StatusChip Value="context.Status" /></td>
+            <td class="text-right font-mono text-xs">@Format.Number(context.UsedHours) / @Format.Number(context.BudgetHours)</td>
+            <td><UsedBar Percent="context.UsedPercent ?? 0" /></td>
+            <td class="text-right font-mono text-xs">@Format.Money(context.Value, context.Currency)</td>
+            <td class="text-right font-mono text-xs">@(context.PricingModel == PricingModel.FixedPrice ? "fixed price" : Format.Money(context.UsedValue, context.Currency))</td>
+        </tr>
+        @if (open)
+        {
+            @foreach (var line in context.Lines ?? [])
+            {
+                <tr @key="(context.Id, line.WorkType)" class="text-muted">
+                    <td class="pl-10" colspan="2">@Format.Words(line.WorkType)</td>
+                    <td class="text-right font-mono text-xs">@Format.Number(line.UsedHours) / @Format.Number(line.BudgetHours)</td>
+                    <td colspan="3" class="font-mono text-xs">@(line.HourlyRate is null ? "" : $"{Format.Money(line.HourlyRate, context.Currency)} an hour")</td>
+                </tr>
+            }
+        }
+    </Row>
+</SliceTable>
+
+@code {
+    private Guid? _open;
+
+    [SupplyParameterFromQuery]
+    private string? Status { get; set; }
+
+    private ProjectStatus? SelectedStatus => Enum.TryParse<ProjectStatus>(Status, out var status) ? status : null;
+
+    private async Task<Slice<ProjectBudgetItem>> LoadAsync(int page, CancellationToken ct)
+    {
+        var slice = await Operations.Api.Reports.ProjectBudget.GetAsync(
+            request =>
+            {
+                request.QueryParameters.Status = SelectedStatus;
+                request.QueryParameters.Page = page;
+            },
+            ct
+        );
+        return Slice<ProjectBudgetItem>.Of(slice?.Content, slice?.HasMore);
+    }
+}
