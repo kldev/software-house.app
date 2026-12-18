@@ -121,6 +121,80 @@ public sealed class ClientsTests(SalesHostFixture fixture) : IClassFixture<Sales
     }
 
     [Fact]
+    public async Task List_is_searched_and_filtered_by_industry()
+    {
+        using var client = fixture.Host.CreateClientFor(TestUser.With(Roles.Sales));
+        await RegisterAsync(client, "Aspen Mill", "PL 111-222-33", "Manufacturing");
+        await RegisterAsync(client, "Birch Mill", "PL 444-555-66", "Manufacturing");
+        await RegisterAsync(client, "Cedar Mill", null, "Retail");
+        await RegisterAsync(client, "Dune 100%", null, "Manufacturing");
+        await RegisterAsync(client, "Elm_Back\\slash");
+
+        await Eventually.AssertAsync(async () =>
+            Assert.Equal(5, Names(await GetAsync(client, "")).Count())
+        );
+
+        Assert.Equal(
+            ["Aspen Mill", "Birch Mill", "Cedar Mill"],
+            Names(await GetAsync(client, "?search=mILL"))
+        );
+        Assert.Equal(
+            ["Aspen Mill", "Birch Mill"],
+            Names(await GetAsync(client, "?search=mill&industry=Manufacturing"))
+        );
+        var second = await GetAsync(client, "?search=mill&industry=Manufacturing&page=2&size=1");
+        Assert.Equal(["Birch Mill"], Names(second));
+        Assert.False(second.GetProperty("hasMore").GetBoolean());
+        Assert.Equal(["Aspen Mill"], Names(await GetAsync(client, "?search=111-22")));
+        // Wildcards of SQL are ordinary characters.
+        Assert.Equal(["Dune 100%"], Names(await GetAsync(client, "?search=%25")));
+        Assert.Equal(["Elm_Back\\slash"], Names(await GetAsync(client, "?search=_")));
+        Assert.Equal(["Elm_Back\\slash"], Names(await GetAsync(client, "?search=%5C")));
+        Assert.Empty(Names(await GetAsync(client, "?search=-")));
+        // Nothing to look for: everybody.
+        Assert.Equal(5, Names(await GetAsync(client, "?search=%20%20")).Count());
+        Assert.Equal(5, Names(await GetAsync(client, "?search=%00")).Count());
+        Assert.Empty(Names(await GetAsync(client, $"?search={new string('a', 3_000)}")));
+    }
+
+    [Fact]
+    public async Task Suggestions_are_the_25_newest_and_the_rest_is_found_by_typing()
+    {
+        using var client = fixture.Host.CreateClientFor(TestUser.With(Roles.Sales));
+        using var other = fixture.Host.CreateClientFor(TestUser.With(Roles.Sales));
+        await RegisterAsync(other, "Somebody else's Oak");
+        var ids = new List<Guid> { await RegisterAsync(client, "Oak", "PL 777-888-99") };
+        for (var i = 1; i <= 26; i++)
+            ids.Add(await RegisterAsync(client, $"Big Oak {i:00}"));
+
+        await Eventually.AssertAsync(async () =>
+            Assert.Equal(27, Names(await GetAsync(client, "?size=200")).Count())
+        );
+
+        var newest = await GetAsync(client, "/suggestions");
+        // Newest first is by id; two ids of one millisecond are in no particular order.
+        Assert.Equal(
+            ids.OrderByDescending(id => id.ToString(), StringComparer.Ordinal).Take(25),
+            newest
+                .GetProperty("content")
+                .EnumerateArray()
+                .Select(c => c.GetProperty("id").GetGuid())
+        );
+        Assert.True(newest.GetProperty("hasMore").GetBoolean());
+
+        // The oldest, and by the alphabet behind 26 others that contain its name: still the first.
+        var typed = await GetAsync(client, "/suggestions?search=oak");
+        Assert.Equal(25, Names(typed).Count());
+        Assert.Equal("Oak", Names(typed).First());
+        Assert.True(typed.GetProperty("hasMore").GetBoolean());
+
+        var middle = await GetAsync(client, "/suggestions?search=G%20OAK%2001");
+        Assert.Equal(["Big Oak 01"], Names(middle));
+        Assert.False(middle.GetProperty("hasMore").GetBoolean());
+        Assert.Equal(["Oak"], Names(await GetAsync(client, "/suggestions?search=777-888")));
+    }
+
+    [Fact]
     public async Task Invalid_fields_are_all_reported_at_once()
     {
         using var client = fixture.Host.CreateClientFor(TestUser.With(Roles.Sales));
@@ -153,10 +227,19 @@ public sealed class ClientsTests(SalesHostFixture fixture) : IClassFixture<Sales
     private static async Task<Guid> RegisterAsync(
         HttpClient client,
         string name,
-        string? taxId = null
+        string? taxId = null,
+        string? industry = null
     )
     {
-        var response = await client.PostAsJsonAsync(Path, new { name, taxId });
+        var response = await client.PostAsJsonAsync(
+            Path,
+            new
+            {
+                name,
+                taxId,
+                industry,
+            }
+        );
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
         return (await ReadAsync(response)).GetProperty("clientId").GetGuid();
     }
@@ -167,6 +250,9 @@ public sealed class ClientsTests(SalesHostFixture fixture) : IClassFixture<Sales
                 .GetProperty("content")
                 .EnumerateArray(),
         ];
+
+    private static Task<JsonElement> GetAsync(HttpClient client, string query) =>
+        client.GetFromJsonAsync<JsonElement>(Path + query);
 
     private static IEnumerable<string?> Names(JsonElement slice) =>
         slice

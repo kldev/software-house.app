@@ -25,10 +25,7 @@ public sealed record TaxId
 
     public static (TaxId? Value, string? Error) TryCreate(string? value)
     {
-        var normalized = string.Concat(
-                (value ?? "").Where(c => !char.IsWhiteSpace(c) && c is not ('-' or '.'))
-            )
-            .ToUpperInvariant();
+        var normalized = WithoutSeparators(value ?? "");
 
         return
             normalized.Length is >= MinLength and <= MaxLength
@@ -36,6 +33,11 @@ public sealed record TaxId
             ? (new TaxId(normalized), null)
             : (null, InvalidMessage);
     }
+
+    /// <summary>As it is kept, also for a part of a number somebody looks for.</summary>
+    public static string WithoutSeparators(string value) =>
+        string.Concat(value.Where(c => !char.IsWhiteSpace(c) && c is not ('-' or '.')))
+            .ToUpperInvariant();
 
     public override string ToString() => Value;
 }

@@ -6,7 +6,7 @@ using SoftHouse.Sales.Projections;
 
 namespace SoftHouse.Sales.Infrastructure.Configuration;
 
-/// <summary>What clients put in the store. Every index starts with the organization.</summary>
+/// <summary>What clients put in the store. Every index starts with the organization, except those for a piece of a text.</summary>
 internal static class ClientsConfiguration
 {
     public static void Configure(StoreOptions options)
@@ -35,6 +35,8 @@ internal static class ClientsConfiguration
         options
             .Schema.For<ClientProjection>()
             .DatabaseSchemaName(SalesModule.Schema)
-            .Index(c => new { c.OrganizationId, c.Name });
+            .Index(c => new { c.OrganizationId, c.Name })
+            .Index(c => c.Name, index => TrigramIndex.Configure(index, "idx_client_name_trgm"))
+            .Index(c => c.TaxId!, index => TrigramIndex.Configure(index, "idx_client_tax_id_trgm"));
     }
 }

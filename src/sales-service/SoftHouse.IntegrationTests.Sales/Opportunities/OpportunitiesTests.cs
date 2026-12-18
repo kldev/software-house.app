@@ -112,22 +112,30 @@ public sealed class OpportunitiesTests(SalesHostFixture fixture) : IClassFixture
         var oldest = await OpenAsync(first, acme);
         var middle = await OpenAsync(first, birch);
         var newest = await OpenAsync(second, acme);
+        var all = NewestFirst(newest, middle, oldest);
         await MoveAsync(first, middle, "Lead", "Negotiation");
 
         await Eventually.AssertAsync(async () =>
         {
-            Assert.Equal([newest, middle, oldest], await IdsAsync(first, ""));
+            Assert.Equal(all, await IdsAsync(first, ""));
             Assert.Equal([middle], await IdsAsync(first, "?stage=Negotiation"));
         });
 
-        Assert.Equal([newest, oldest], await IdsAsync(first, $"?clientId={acme}"));
+        Assert.Equal(NewestFirst(newest, oldest), await IdsAsync(first, $"?clientId={acme}"));
         Assert.Equal([newest], await IdsAsync(first, $"?salespersonId={colleague.Id}"));
         Assert.Equal(
             [oldest],
             await IdsAsync(first, $"?stage=Lead&clientId={acme}&salespersonId={seller.Id}")
         );
-        Assert.Equal([newest, middle], await IdsAsync(first, "?page=1&size=2"));
-        Assert.Equal([oldest], await IdsAsync(first, "?page=2&size=2"));
+        Assert.Equal(NewestFirst(newest, oldest), await IdsAsync(first, "?search=aCM"));
+        Assert.Equal(all, await IdsAsync(first, "?search=line%20SHOP"));
+        Assert.Equal([middle], await IdsAsync(first, "?search=shop&stage=Negotiation"));
+        Assert.Empty(await IdsAsync(first, "?search=acme&stage=Negotiation"));
+        Assert.Empty(await IdsAsync(first, "?search=%25"));
+        using var theirs = fixture.Host.CreateClientFor(TestUser.With(Roles.Sales));
+        Assert.Empty(await IdsAsync(theirs, "?search=acme"));
+        Assert.Equal(all.Take(2), await IdsAsync(first, "?page=1&size=2"));
+        Assert.Equal(all.Skip(2), await IdsAsync(first, "?page=2&size=2"));
     }
 
     [Fact]
@@ -398,6 +406,10 @@ public sealed class OpportunitiesTests(SalesHostFixture fixture) : IClassFixture
                 .GetProperty("content")
                 .EnumerateArray(),
         ];
+
+    /// <summary>As the list sorts: by id. Two ids of one millisecond are in no particular order.</summary>
+    private static Guid[] NewestFirst(params Guid[] ids) =>
+        [.. ids.OrderByDescending(id => id.ToString(), StringComparer.Ordinal)];
 
     private static async Task<IEnumerable<Guid>> IdsAsync(HttpClient client, string query) =>
         (await ListAsync(client, query)).Select(row => row.GetProperty("id").GetGuid());

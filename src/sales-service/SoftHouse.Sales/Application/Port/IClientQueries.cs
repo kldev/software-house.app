@@ -9,7 +9,18 @@ public interface IClientQueries
     /// <summary>The organization's clients by name. A client registered a moment ago may not be there yet.</summary>
     Task<Slice<ClientListItem>> ListAsync(
         OrganizationId organizationId,
+        ClientFilter filter,
         PageRequest page,
+        CancellationToken ct
+    );
+
+    /// <summary>
+    /// A few clients to choose from: the newest, or the ones that match the text. Names that start with it come first,
+    /// so a client can always be found by its whole name, however many others contain it.
+    /// </summary>
+    Task<Slice<ClientSuggestion>> SuggestAsync(
+        OrganizationId organizationId,
+        string? search,
         CancellationToken ct
     );
 
@@ -20,6 +31,12 @@ public interface IClientQueries
         CancellationToken ct
     );
 }
+
+/// <summary>Every condition given must hold; null means "any".</summary>
+/// <param name="Search">A part of the name or of the tax ID, as somebody typed it.</param>
+public sealed record ClientFilter(string? Search, Industry? Industry);
+
+public sealed record ClientSuggestion(Guid Id, string Name, string? TaxId);
 
 public sealed record ClientListItem(
     Guid Id,

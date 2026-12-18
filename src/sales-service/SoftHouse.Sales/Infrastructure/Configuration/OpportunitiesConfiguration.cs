@@ -5,7 +5,7 @@ using SoftHouse.Sales.Projections;
 
 namespace SoftHouse.Sales.Infrastructure.Configuration;
 
-/// <summary>What opportunities put in the store. Every index starts with the organization.</summary>
+/// <summary>What opportunities put in the store. Every index starts with the organization, except those for a piece of a text.</summary>
 internal static class OpportunitiesConfiguration
 {
     public static void Configure(StoreOptions options)
@@ -33,6 +33,14 @@ internal static class OpportunitiesConfiguration
             .Index(
                 o => new { o.OrganizationId, o.Client.Id },
                 index => index.Name = "idx_opportunity_client"
+            )
+            .Index(
+                o => o.Title,
+                index => TrigramIndex.Configure(index, "idx_opportunity_title_trgm")
+            )
+            .Index(
+                o => o.Client.Name,
+                index => TrigramIndex.Configure(index, "idx_opportunity_client_name_trgm")
             );
     }
 }

@@ -18,6 +18,11 @@ internal sealed class OpportunityQueries(IQuerySession session) : IOpportunityQu
         var query = session
             .Query<OpportunityProjection>()
             .Where(o => o.OrganizationId == organizationId.Value);
+        if (SearchText.Normalize(filter.Search) is { } text)
+            query = query.Where(o =>
+                o.Title.Contains(text, StringComparison.OrdinalIgnoreCase)
+                || o.Client.Name.Contains(text, StringComparison.OrdinalIgnoreCase)
+            );
         if (filter.Stage is { } stage)
             query = query.Where(o => o.Stage == stage);
         if (filter.SalespersonId is { } salespersonId)

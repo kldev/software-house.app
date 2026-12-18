@@ -27,6 +27,7 @@ public static class SalesModule
 
     public static void ConfigureMarten(StoreOptions options)
     {
+        TrigramIndex.AddExtension(options);
         ClientsConfiguration.Configure(options);
         OpportunitiesConfiguration.Configure(options);
     }

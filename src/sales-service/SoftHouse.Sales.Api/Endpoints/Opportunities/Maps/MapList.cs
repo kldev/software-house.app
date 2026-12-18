@@ -22,6 +22,8 @@ internal static class MapList
         AppUserAuthenticated caller,
         IOpportunityQueries opportunities,
         CancellationToken ct,
+        [Description("A part of the title or of the client's name, in any letter case.")]
+            string? search = null,
         [Description("Only at this stage.")] OpportunityStage? stage = null,
         [Description("Only led by this person.")] Guid? salespersonId = null,
         [Description("Only for this client.")] Guid? clientId = null,
@@ -31,7 +33,7 @@ internal static class MapList
         TypedResults.Ok(
             await opportunities.ListAsync(
                 caller.OrganizationId,
-                new OpportunityFilter(stage, salespersonId, clientId),
+                new OpportunityFilter(search, stage, salespersonId, clientId),
                 new PageRequest(page, size),
                 ct
             )

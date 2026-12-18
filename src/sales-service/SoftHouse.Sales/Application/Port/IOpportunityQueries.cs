@@ -26,7 +26,9 @@ public interface IOpportunityQueries
 }
 
 /// <summary>Every condition given must hold; null means "any".</summary>
+/// <param name="Search">A part of the title or of the client's name, as somebody typed it.</param>
 public sealed record OpportunityFilter(
+    string? Search,
     OpportunityStage? Stage,
     Guid? SalespersonId,
     Guid? ClientId
