@@ -29,7 +29,7 @@
     }
 </section>
 <ErrorList Messages="Errors" />
-<div class="grid gap-5 xl:grid-cols-2">
+<div class="grid grid-cols-1 gap-5 xl:grid-cols-2">
     <Card Title="Opportunities by stage" Description="@(_deals?.HasMore == true ? "The last 200." : "All of them.")">
         <div class="flex h-44 items-end gap-3">
             @foreach (var (stage, count) in Stages)
