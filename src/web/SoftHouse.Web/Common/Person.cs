@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using SoftHouse.ApiClient.Operations.Models;
 
 namespace SoftHouse.Web.Common;
 
@@ -24,6 +25,10 @@ public sealed record Person(Guid Id, string Name, IReadOnlyList<string> Roles)
 
     public bool CanChangeDealOf(Guid? salespersonId) =>
         Roles.Contains(SalesManager) || (SellsDeals && salespersonId == Id);
+
+    /// <summary>Somebody else, to ask the same questions about them.</summary>
+    public static Person Of(OrganizationMember member) =>
+        new(member.Id ?? Guid.Empty, member.DisplayName ?? "", member.Roles ?? []);
 
     public static Person From(ClaimsPrincipal user) =>
         new(

@@ -1,0 +1,69 @@
+@inherits ApiComponent
+@inject OperationsClient Operations
+<Dialog Title="Who runs the project" Description="The manager alone changes the project and its team, and approves the hours on it." OnClose="OnClose">
+    <ErrorList Messages="Errors" />
+    <EditForm Model="_form" OnSubmit="SaveAsync" class="grid gap-4">
+        <div class="field">
+            <label class="label" for="manager">Manager</label>
+            <InputSelect id="manager" class="input" @bind-Value="_form.ManagerId">
+                <option value="">Choose</option>
+                @foreach (var person in _managers)
+                {
+                    <option value="@person.Id">@person.DisplayName</option>
+                }
+            </InputSelect>
+        </div>
+        <div class="flex justify-end gap-2">
+            <button type="button" class="button button--ghost" @onclick="OnClose">Cancel</button>
+            <button type="submit" class="button button--primary" disabled="@_saving">Save</button>
+        </div>
+    </EditForm>
+</Dialog>
+
+@code {
+    private readonly Form _form = new();
+    private IReadOnlyList<OrganizationMember> _managers = [];
+    private bool _saving;
+
+    [Parameter, EditorRequired]
+    public ProjectDetails Project { get; set; } = null!;
+
+    /// <summary>Saved or not: a refusal may mean that the page is out of date.</summary>
+    [Parameter, EditorRequired]
+    public EventCallback OnClose { get; set; }
+
+    protected override Task OnInitializedAsync() =>
+        CallAsync(async ct =>
+        {
+            var people = await Operations.Api.Delivery.People.GetAsync(cancellationToken: ct) ?? [];
+            _managers = [.. people.Where(person => Person.Of(person).ApprovesHours && person.Id != Project.Manager?.Id)];
+            // Nothing to choose from one.
+            if (_managers is [var only])
+                _form.ManagerId = only.Id;
+        });
+
+    private async Task SaveAsync()
+    {
+        _saving = true;
+        try
+        {
+            var saved = await CallAsync(ct =>
+                Operations.Api.Delivery.Projects[Project.Id.GetValueOrDefault()].Manager.PostAsync(
+                    new AssignProjectManagerRequest { ManagerId = _form.ManagerId },
+                    cancellationToken: ct
+                )
+            );
+            if (saved)
+                await OnClose.InvokeAsync();
+        }
+        finally
+        {
+            _saving = false;
+        }
+    }
+
+    private sealed class Form
+    {
+        public Guid? ManagerId { get; set; }
+    }
+}

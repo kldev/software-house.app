@@ -1,0 +1,88 @@
+@inherits ApiComponent
+@inject OperationsClient Operations
+@* What a project manager can do with a project that is not closed: take it or hand it over, and - their own - move it on. *@
+<section class="mb-5 rounded-lg border border-border bg-surface p-3" aria-label="Project management">
+    <ErrorList Messages="Errors" />
+    <div class="flex flex-wrap items-center gap-2">
+        <p class="mr-auto px-1 text-sm">@(Project.Manager is null ? "Nobody runs this project yet." : IsManager ? "You run this project." : $"{Project.Manager.DisplayName} runs this project.")</p>
+        <button type="button" class="button @(Project.Manager is null ? "button--primary" : "button--ghost") button--sm" @onclick="() => _asking = Question.Manager"><Icon Name="users" />@(Project.Manager is null ? "Assign a manager" : "Change the manager")</button>
+        @if (IsManager)
+        {
+            @if (Project.Status is ProjectStatus.Active or ProjectStatus.OnHold)
+            {
+                <button type="button" class="button button--secondary button--sm" @onclick="() => _asking = Question.Close">Close</button>
+            }
+            @switch (Project.Status)
+            {
+                case ProjectStatus.Planned:
+                    <button type="button" class="button button--primary button--sm" disabled="@_saving" @onclick="() => DoAsync(ct => Path.Start.PostAsync(cancellationToken: ct))"><Icon Name="arrow-right" />Start</button>
+                    break;
+                case ProjectStatus.Active:
+                    <button type="button" class="button button--secondary button--sm" @onclick="() => _asking = Question.Hold">Put on hold</button>
+                    break;
+                case ProjectStatus.OnHold:
+                    <button type="button" class="button button--primary button--sm" disabled="@_saving" @onclick="() => DoAsync(ct => Path.Resume.PostAsync(cancellationToken: ct))"><Icon Name="arrow-right" />Resume</button>
+                    break;
+            }
+        }
+    </div>
+</section>
+@switch (_asking)
+{
+    case Question.Manager:
+        <ManagerDialog Project="Project" OnClose="AnsweredAsync" />
+        break;
+    case Question.Hold:
+        <ReasonDialog Title="Put the project on hold" Description="Hours worked before the break can still be booked." Label="Why the work stops" Confirm="Put on hold"
+                      Call="(reason, ct) => Path.Hold.PostAsync(new HoldProjectRequest { Reason = reason }, cancellationToken: ct)" OnClose="AnsweredAsync" />
+        break;
+    case Question.Close:
+        <ConfirmDialog Title="Close the project" Description="This is final: nobody can book hours on it any more, and nothing about it can change." Confirm="Close the project"
+                       Call="ct => Path.Close.PostAsync(cancellationToken: ct)" OnClose="AnsweredAsync" />
+        break;
+}
+
+@code {
+    private Question? _asking;
+    private bool _saving;
+
+    [Parameter, EditorRequired]
+    public ProjectDetails Project { get; set; } = null!;
+
+    /// <summary>Whether the signed-in person runs it.</summary>
+    [Parameter, EditorRequired]
+    public bool IsManager { get; set; }
+
+    /// <summary>The project may be different now, also after a refusal.</summary>
+    [Parameter, EditorRequired]
+    public EventCallback OnChanged { get; set; }
+
+    private WithProjectItemRequestBuilder Path => Operations.Api.Delivery.Projects[Project.Id.GetValueOrDefault()];
+
+    private async Task DoAsync(Func<CancellationToken, Task> change)
+    {
+        _saving = true;
+        try
+        {
+            await CallAsync(change);
+            await OnChanged.InvokeAsync();
+        }
+        finally
+        {
+            _saving = false;
+        }
+    }
+
+    private Task AnsweredAsync()
+    {
+        _asking = null;
+        return OnChanged.InvokeAsync();
+    }
+
+    private enum Question
+    {
+        Manager,
+        Hold,
+        Close,
+    }
+}

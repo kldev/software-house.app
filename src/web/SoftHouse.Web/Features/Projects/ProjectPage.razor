@@ -18,6 +18,10 @@ else
         <Actions><StatusChip Value="_project.Status" /></Actions>
     </PageHeader>
     <ErrorList Messages="Errors" />
+    @if (_person?.ApprovesHours == true && _project.Status != ProjectStatus.Closed)
+    {
+        <StatusBar Project="_project" IsManager="IsManager" OnChanged="ReloadAsync" />
+    }
     @if (_project.HoldReason is not null)
     {
         <div class="alert alert--warning mb-5" role="status">
@@ -68,6 +72,8 @@ else
 
     [CascadingParameter]
     private Task<AuthenticationState> Authentication { get; set; } = null!;
+
+    private bool IsManager => _project?.Manager?.Id is { } manager && manager == _person?.Id;
 
     protected override async Task OnInitializedAsync()
     {
