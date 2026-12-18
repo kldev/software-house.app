@@ -11,7 +11,7 @@ inspection.** Silence the suggestion with a reason; never "fix" it.
 public static class RenameProjectHandler
 {
     [AggregateHandler]
-    public static ProjectRenamed Handle(RenameProject command, Project project, IClock clock) => ...;
+    public static ProjectRenamed Handle(RenameProject command, Project? project, IClock clock) => ...;
 }
 ```
 
@@ -22,6 +22,24 @@ public static class RenameProjectHandler
   transaction policy commits the session and the outbox together.
 - Anything else to send goes into `OutgoingMessages` in the returned tuple. Do not inject `IMessageBus` to publish.
   Under `InvokeAsync<T>` the returned `T` is the reply and is **not** sent on to other handlers.
+
+## What a handler does not repeat
+
+The author, the organization check and other people's data are resolved the same way everywhere:
+
+- **The author comes from the token.** The endpoint takes `AppUserAuthenticated` and puts its `User` (`UserRef`) and
+  `OrganizationId` into the command. A handler never loads the caller and never checks that the organization exists.
+- **The tenant wall is the first line** of a handler that changes something existing: `<Module>Access.Found(aggregate,
+  command.OrganizationId)`. Missing and belonging to another organization are the same `NotFoundException` (404); a 403
+  would confirm that the id exists. Declare the aggregate nullable (`Project? project`): Wolverine calls the handler with
+  null when the stream does not exist. The comparison itself is written once in `SharedKernel`, over `IOrganizationDomain`.
+- **Another person, client or project named in the request** goes through one method of `<Module>Access`, which asks the
+  snapshot port **with the `OrganizationId`** and turns `null` into a `NotFoundException`.
+- **Whether this person may do it** (owner of the opportunity or a manager, otherwise 403) is a method there too.
+
+`<Module>Access` is a `public static class` in `Application/`: nothing to register, and the handler's parameters still
+show which ports it uses. It reads and refuses; it never writes. Do not add an `I<Module>Service` for this: such a service is
+copied into every module and ends up holding use cases.
 
 ## Do not follow the inspection here
 
