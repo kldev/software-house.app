@@ -1,0 +1,95 @@
+@inherits ApiComponent
+@inject SalesClient Sales
+<Dialog Title="@($"Offer, version {_draft.Version}")" Description="@(_draft.Version > 1 ? "Starts as a copy of the previous version, which stays as it was." : "What the client would pay for, and how.")" OnClose="OnClose">
+    <ErrorList Messages="Errors" />
+    <EditForm Model="_draft" OnSubmit="SaveAsync" novalidate class="grid gap-4">
+        <div class="grid gap-4 sm:grid-cols-2">
+            <div class="field">
+                <label class="label" for="pricing">Pricing</label>
+                <InputSelect id="pricing" class="input" @bind-Value="_draft.PricingModel">
+                    @foreach (var model in Enum.GetValues<PricingModel>())
+                    {
+                        <option value="@model">@Format.Words(model)</option>
+                    }
+                </InputSelect>
+            </div>
+            <div class="field">
+                <label class="label" for="currency">Currency</label>
+                <InputSelect id="currency" class="input" @bind-Value="_draft.Currency">
+                    @foreach (var currency in Enum.GetValues<Currency>())
+                    {
+                        <option value="@currency">@currency</option>
+                    }
+                </InputSelect>
+            </div>
+        </div>
+        <fieldset class="grid gap-2">
+            <legend class="label mb-1.5">@(_draft.IsFixedPrice ? "Our estimate of the work" : "Hours and rates")</legend>
+            @foreach (var (index, line) in _draft.Lines.Index())
+            {
+                var number = index + 1;
+                <div @key="line" class="offer-line">
+                    <InputSelect aria-label="@($"Line {number}, kind of work")" class="input col-span-full sm:col-span-1" @bind-Value="line.WorkType">
+                        <option value="">Kind of work</option>
+                        @foreach (var workType in _draft.WorkTypesFor(line))
+                        {
+                            <option value="@workType">@Format.Words(workType)</option>
+                        }
+                    </InputSelect>
+                    <InputNumber aria-label="@($"Line {number}, hours")" placeholder="Hours" class="input font-mono" min="0" @bind-Value="line.Hours" />
+                    @if (!_draft.IsFixedPrice)
+                    {
+                        <InputNumber aria-label="@($"Line {number}, hourly rate")" placeholder="Rate" class="input font-mono" min="0" @bind-Value="line.HourlyRate" />
+                    }
+                    <button type="button" class="button button--ghost button--icon-only col-start-3 sm:col-start-4" aria-label="@($"Remove line {number}")" disabled="@(_draft.Lines.Count == 1)" @onclick="() => _draft.Remove(line)"><Icon Name="trash-2" /></button>
+                </div>
+            }
+            <div>
+                <button type="button" class="button button--ghost button--sm" disabled="@(!_draft.CanAddLine)" @onclick="_draft.AddLine"><Icon Name="plus" />Another kind of work</button>
+            </div>
+        </fieldset>
+        @if (_draft.IsFixedPrice)
+        {
+            <div class="field sm:max-w-52">
+                <label class="label" for="amount">Price for everything</label>
+                <InputNumber id="amount" class="input font-mono" min="0" @bind-Value="_draft.FixedAmount" />
+            </div>
+        }
+        <div class="flex flex-wrap items-center justify-end gap-2 border-t border-border pt-4">
+            <p class="mr-auto text-sm">Client pays <strong class="font-mono font-medium" data-total>@Format.Money(_draft.Total, _draft.Currency)</strong></p>
+            <button type="button" class="button button--ghost" @onclick="OnClose">Cancel</button>
+            <button type="submit" class="button button--primary" disabled="@_saving">Save version @_draft.Version</button>
+        </div>
+    </EditForm>
+</Dialog>
+
+@code {
+    private OfferDraft _draft = null!;
+    private bool _saving;
+
+    [Parameter, EditorRequired]
+    public OpportunityDetails Deal { get; set; } = null!;
+
+    /// <summary>Saved or not: somebody else's version may be the reason it was not.</summary>
+    [Parameter, EditorRequired]
+    public EventCallback OnClose { get; set; }
+
+    protected override void OnInitialized() => _draft = new OfferDraft(Deal);
+
+    private async Task SaveAsync()
+    {
+        _saving = true;
+        try
+        {
+            var saved = await CallAsync(ct =>
+                Sales.Api.Sales.Opportunities[Deal.Id.GetValueOrDefault()].Offers.PostAsync(_draft.ToRequest(), cancellationToken: ct)
+            );
+            if (saved)
+                await OnClose.InvokeAsync();
+        }
+        finally
+        {
+            _saving = false;
+        }
+    }
+}

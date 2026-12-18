@@ -16,39 +16,10 @@ else
     <ErrorList Messages="Errors" />
     <div class="grid items-start gap-5 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
         <div class="space-y-5">
-            <Card Title="Offers" Description="Every change is a new version; the earlier ones stay.">
-                @foreach (var offer in (_deal.Offers ?? []).OrderByDescending(offer => offer.Version))
-                {
-                    <div @key="offer.Version" class="border-t border-border py-4 first-of-type:border-0 first-of-type:pt-0 last:pb-0">
-                        <div class="mb-2 flex flex-wrap items-center gap-2 text-sm">
-                            <strong class="font-medium">Version @offer.Version</strong>
-                            <span class="text-muted">@Format.Words(offer.PricingModel)</span>
-                            @if (offer.Version == _deal.AcceptedOfferVersion)
-                            {
-                                <span class="status-chip status-chip--good">Accepted</span>
-                            }
-                            <span class="ml-auto font-mono">@Format.Money(offer.Total, offer.Currency)</span>
-                        </div>
-                        <table class="w-full text-sm">
-                            @foreach (var line in offer.Lines ?? [])
-                            {
-                                <tr @key="line.WorkType">
-                                    <td class="py-0.5 text-muted">@Format.Words(line.WorkType)</td>
-                                    <td class="text-right font-mono text-xs">@Format.Number(line.Hours) h</td>
-                                    <td class="w-36 text-right font-mono text-xs">@(line.HourlyRate is null ? "" : $"× {Format.Money(line.HourlyRate, offer.Currency)}")</td>
-                                </tr>
-                            }
-                        </table>
-                    </div>
-                }
-                @if (_deal.Offers is not { Count: > 0 })
-                {
-                    <p class="text-sm text-muted">No offer yet.</p>
-                }
-            </Card>
+            <OffersCard Deal="_deal" CanChange="CanChange && IsOpen" OnChanged="ReloadAsync" />
             <Card Title="Follow-ups" Description="What the salesperson has to do, and by when.">
                 <Actions>
-                    @if (CanChange && _deal.Stage is not (OpportunityStage.Won or OpportunityStage.Lost))
+                    @if (CanChange && IsOpen)
                     {
                         <button type="button" class="button button--secondary button--sm" @onclick="() => _scheduling = true"><Icon Name="calendar-clock" />Plan a follow-up</button>
                     }
@@ -126,6 +97,8 @@ else
 
     private bool CanChange => _person?.CanChangeDealOf(_deal?.Salesperson?.Id) == true;
 
+    private bool IsOpen => _deal?.Stage is not (OpportunityStage.Won or OpportunityStage.Lost);
+
     protected override async Task OnInitializedAsync()
     {
         _person = Person.From((await Authentication).User);
@@ -134,10 +107,12 @@ else
 
     private async Task ReadAsync(CancellationToken ct) => _deal = await Sales.Api.Sales.Opportunities[Id].GetAsync(cancellationToken: ct);
 
-    private async Task ScheduledAsync()
+    private Task ReloadAsync() => CallAsync(ReadAsync);
+
+    private Task ScheduledAsync()
     {
         _scheduling = false;
-        await CallAsync(ReadAsync);
+        return ReloadAsync();
     }
 
     private async Task CompleteAsync(FollowUp followUp)
