@@ -25,7 +25,7 @@ public static class SignInEndpoints
     }
 
     /// <summary>Only a path of this application: anything else would send a person to a page of somebody else.</summary>
-    private static string LocalPath(string? returnUrl) =>
+    public static string LocalPath(string? returnUrl) =>
         returnUrl is ['/', ..] and not ['/', '/' or '\\', ..] && !returnUrl.Any(char.IsControl)
             ? returnUrl
             : "/";

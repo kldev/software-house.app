@@ -1,0 +1,92 @@
+@page "/"
+@using SoftHouse.ApiClient.Sales.Models
+@using SoftHouse.ApiClient.Operations.Models
+@using SalesStage = SoftHouse.ApiClient.Sales.Models.OpportunityStage
+@inherits ApiComponent
+@inject AppClock Clock
+@inject OperationsClient Operations
+@inject SalesClient Sales
+<PageTitle>Today · SoftHouse</PageTitle>
+<section class="relative mb-5 overflow-hidden rounded-lg bg-ink p-6 text-ink-foreground sm:p-8">
+    <div aria-hidden="true" class="absolute -top-2 right-10 hidden grid-cols-8 gap-2 xl:grid">
+        @for (var i = 0; i < 40; i++)
+        {
+            <span class="h-4 w-2.5 rounded-[2px] @(i * 7 % 5 == 0 ? "bg-signal/70" : "bg-white/5")"></span>
+        }
+    </div>
+    <p class="eyebrow text-signal">Today · @Format.Day(Clock.Today)</p>
+    <h1 class="mt-1 font-heading text-3xl font-semibold tracking-tight text-white outline-none sm:text-4xl" tabindex="-1">@Greeting, @_person?.Name</h1>
+    <p class="mt-2 text-sm text-ink-foreground/75">@Summary</p>
+</section>
+<ErrorList Messages="Errors" />
+<div class="grid gap-5 xl:grid-cols-2">
+    <Card Title="Opportunities by stage" Description="@(_deals?.HasMore == true ? "The last 200." : "All of them.")">
+        <div class="flex h-44 items-end gap-3">
+            @foreach (var (stage, count) in Stages)
+            {
+                <a class="group flex min-w-0 flex-1 flex-col items-center gap-1.5" href="@($"opportunities?stage={stage}")">
+                    <span class="font-mono text-xs">@count</span>
+                    <span class="w-9 rounded-t-sm @(stage == SalesStage.Won ? "bg-signal" : "bg-ink") group-hover:opacity-80" style="height:@(BarHeight(count))px"></span>
+                    <span class="max-w-full truncate text-xs text-muted">@stage</span>
+                </a>
+            }
+        </div>
+    </Card>
+    <Card Title="Projects" Description="The last sold first.">
+        <ul class="divide-y divide-border">
+            @foreach (var project in _projects)
+            {
+                <li class="flex items-center justify-between gap-4 py-2.5 text-sm">
+                    <span class="min-w-0 truncate">@project.Name <span class="text-muted">· @project.Client?.Name</span></span>
+                    <UsedBar Percent="project.UsedPercent ?? 0" />
+                </li>
+            }
+        </ul>
+        <a class="button button--secondary button--sm mt-3" href="projects">All projects</a>
+    </Card>
+</div>
+
+@code {
+    private Person? _person;
+    private Slice<OpportunityListItem>? _deals;
+    private IReadOnlyList<ProjectListItem> _projects = [];
+
+    [CascadingParameter]
+    private Task<AuthenticationState> Authentication { get; set; } = null!;
+
+    private string Greeting => Clock.Now.Hour switch { < 12 => "Good morning", < 18 => "Good afternoon", _ => "Good evening" };
+
+    private string Summary
+    {
+        get
+        {
+            if (_deals is null)
+                return "Reading what is going on…";
+            var open = _deals.Rows.Count(deal => deal.Stage is not (SalesStage.Won or SalesStage.Lost));
+            return $"{open} open {(open == 1 ? "opportunity" : "opportunities")}.";
+        }
+    }
+
+    private IEnumerable<(SalesStage Stage, int Count)> Stages =>
+        Enum.GetValues<SalesStage>().Select(stage => (stage, _deals?.Rows.Count(deal => deal.Stage == stage) ?? 0));
+
+    protected override async Task OnInitializedAsync()
+    {
+        _person = Person.From((await Authentication).User);
+        await CallAsync(async ct =>
+        {
+            var deals = Sales.Api.Sales.Opportunities.GetAsync(request => request.QueryParameters.Size = 200, ct);
+            var projects = Operations.Api.Delivery.Projects.GetAsync(request => request.QueryParameters.Size = 6, ct);
+            await Task.WhenAll(deals, projects);
+            var slice = await deals;
+            _deals = Slice<OpportunityListItem>.Of(slice?.Content, slice?.HasMore);
+            _projects = (await projects)?.Content ?? [];
+        });
+    }
+
+    private int BarHeight(int count)
+    {
+        var most = Stages.Max(stage => stage.Count);
+        return count == 0 ? 2 : 8 + 104 * count / most;
+    }
+}
