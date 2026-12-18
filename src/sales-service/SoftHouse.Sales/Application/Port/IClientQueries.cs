@@ -12,6 +12,13 @@ public interface IClientQueries
         PageRequest page,
         CancellationToken ct
     );
+
+    /// <summary>The client as of its last event, or null when it is not this organization's.</summary>
+    Task<ClientDetails?> GetAsync(
+        Guid clientId,
+        OrganizationId organizationId,
+        CancellationToken ct
+    );
 }
 
 public sealed record ClientListItem(

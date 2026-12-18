@@ -1,5 +1,6 @@
 using JasperFx;
 using Marten;
+using Marten.Exceptions;
 using SoftHouse.Hosting.Database;
 using SoftHouse.IntegrationTests.Shared.Hosts;
 using SoftHouse.Sales;
@@ -85,6 +86,36 @@ public sealed class ClientStoreTests(TestInfrastructure infrastructure)
         Assert.Equal("Acme", client.Name.Value);
         Assert.Equal("11111", client.TaxId?.Value);
         Assert.Equal(Industry.Logistics, client.Industry);
+    }
+
+    [Fact]
+    public async Task A_change_does_not_bring_back_a_contact_removed_meanwhile()
+    {
+        await using var store = await CreateStoreAsync();
+        var jo = new ClientContact(
+            Guid.NewGuid(),
+            Ours.Value,
+            Guid.NewGuid(),
+            "Jo Example",
+            "jo@example.com",
+            null
+        );
+        await using var setup = store.LightweightSession();
+        setup.Insert(jo);
+        await setup.SaveChangesAsync();
+
+        await using var changing = store.LightweightSession();
+        var read = await changing.LoadAsync<ClientContact>(jo.Id);
+        Assert.Equal(jo, read);
+        await using var removing = store.LightweightSession();
+        removing.Delete(jo);
+        await removing.SaveChangesAsync();
+        changing.Update(jo with { Name = "Jo Sample" });
+
+        // What ChangeClientContactHandler retries on.
+        await Assert.ThrowsAsync<NonExistentDocumentException>(() => changing.SaveChangesAsync());
+        await using var query = store.QuerySession();
+        Assert.Null(await query.LoadAsync<ClientContact>(jo.Id));
     }
 
     private static async Task ReserveAfterCheckAsync(

@@ -26,6 +26,11 @@ internal static class ClientsConfiguration
                 index => index.IsUnique = true
             );
 
+        options
+            .Schema.For<ClientContact>()
+            .DatabaseSchemaName(SalesModule.Schema)
+            .Index(c => new { c.OrganizationId, c.ClientId });
+
         options.Projections.Snapshot<ClientProjection>(SnapshotLifecycle.Async);
         options
             .Schema.For<ClientProjection>()

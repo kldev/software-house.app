@@ -31,8 +31,7 @@ internal static class MapRegister
     )
     {
         var registered = await bus.InvokeAsync<ClientRegistered>(request.ToCommand(caller), ct);
-        // No Location: there is no endpoint for a single client yet.
-        return TypedResults.Created((string?)null, registered);
+        return TypedResults.Created($"{ApiEndpoints.Clients}/{registered.ClientId}", registered);
     }
 
     private sealed record RegisterClientRequest(

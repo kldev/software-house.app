@@ -10,5 +10,9 @@ internal static class Endpoint
 
         MapRegister.Map(group);
         MapList.Map(group);
+        MapGet.Map(group);
+        MapAddContact.Map(group);
+        MapChangeContact.Map(group);
+        MapRemoveContact.Map(group);
     }
 }

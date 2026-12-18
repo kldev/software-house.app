@@ -1,4 +1,6 @@
+using Marten;
 using SoftHouse.Sales.Application.Port;
+using SoftHouse.Sales.Documents;
 using SoftHouse.Sales.Domain;
 using SoftHouse.SharedKernel.Exceptions;
 using SoftHouse.SharedKernel.Snapshots;
@@ -60,4 +62,25 @@ public static class SalesAccess
     ) =>
         await clients.GetClientAsync(clientId, organizationId, ct)
         ?? throw new NotFoundException("Client", clientId);
+
+    /// <summary>The contact person with this id at this client.</summary>
+    /// <exception cref="NotFoundException">
+    /// There is no such person, or they are at another client or in another organization.
+    /// </exception>
+    public static async Task<ClientContact> ContactAsync(
+        IDocumentSession session,
+        Guid contactId,
+        Guid clientId,
+        OrganizationId organizationId,
+        CancellationToken ct
+    )
+    {
+        var contact = await session.LoadAsync<ClientContact>(contactId, ct);
+        return
+            contact is not null
+            && contact.ClientId == clientId
+            && contact.OrganizationId == organizationId.Value
+            ? contact
+            : throw new NotFoundException("Contact person", contactId);
+    }
 }
