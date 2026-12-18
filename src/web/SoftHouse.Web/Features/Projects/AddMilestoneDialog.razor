@@ -1,0 +1,58 @@
+@inherits ApiComponent
+@inject OperationsClient Operations
+<Dialog Title="Add a milestone" Description="Something the client can see, and the day it is due." OnClose="OnClose">
+    <ErrorList Messages="Errors" />
+    <EditForm Model="_form" OnSubmit="SaveAsync" class="grid gap-4">
+        <div class="field">
+            <label class="label" for="milestone">What will be ready</label>
+            <InputText id="milestone" class="input" maxlength="200" autocomplete="off" @bind-Value="_form.Name" />
+        </div>
+        <div class="field">
+            <label class="label" for="due">Due</label>
+            <DateField id="due" @bind-Value="_form.DueOn" />
+        </div>
+        <div class="flex justify-end gap-2">
+            <button type="button" class="button button--ghost" @onclick="OnClose">Cancel</button>
+            <button type="submit" class="button button--primary" disabled="@_saving">Add</button>
+        </div>
+    </EditForm>
+</Dialog>
+
+@code {
+    private readonly Form _form = new();
+    private bool _saving;
+
+    [Parameter, EditorRequired]
+    public Guid ProjectId { get; set; }
+
+    /// <summary>Saved or not: a refusal may mean that the page is out of date.</summary>
+    [Parameter, EditorRequired]
+    public EventCallback OnClose { get; set; }
+
+    private async Task SaveAsync()
+    {
+        _saving = true;
+        try
+        {
+            var saved = await CallAsync(ct =>
+                Operations.Api.Delivery.Projects[ProjectId].Milestones.PostAsync(
+                    new AddMilestoneRequest { Name = _form.Name, DueOn = _form.DueOn?.ToDate() },
+                    cancellationToken: ct
+                )
+            );
+            if (saved)
+                await OnClose.InvokeAsync();
+        }
+        finally
+        {
+            _saving = false;
+        }
+    }
+
+    private sealed class Form
+    {
+        public string? Name { get; set; }
+
+        public DateOnly? DueOn { get; set; }
+    }
+}

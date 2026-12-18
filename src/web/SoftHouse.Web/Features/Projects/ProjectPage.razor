@@ -47,34 +47,37 @@ else
             <TeamCard Project="_project" CanChange="IsManager && !HasEnded" OnChanged="ReloadAsync" />
             <BudgetCard Project="_project" SeesMoney="_person?.SeesBudgets == true" />
         </div>
-        <Card Title="About">
-            <dl class="facts">
-                <dt>Manager</dt>
-                <dd>@(_project.Manager?.DisplayName ?? "Nobody yet")</dd>
-                <dt>Salesperson</dt>
-                <dd>@_project.Salesperson?.DisplayName</dd>
-                <dt>Sold</dt>
-                <dd>@(_project.PlannedAt is { } sold ? Format.Day(Clock.ToLocal(sold)) : "")</dd>
-                <dt>Planned start</dt>
-                <dd>@(_project.PlannedStart is { } start ? Format.Day(start.ToDay()) : "Not known")</dd>
-                @if (_project.StartedAt is { } started)
-                {
-                    <dt>Started</dt>
-                    <dd>@Format.Day(Clock.ToLocal(started))</dd>
-                }
-                @if (_project.ClosedAt is { } closed)
-                {
-                    <dt>Closed</dt>
-                    <dd>@Format.Day(Clock.ToLocal(closed))</dd>
-                }
-                @if (_project.CancelledAt is { } cancelled)
-                {
-                    <dt>Cancelled</dt>
-                    <dd>@Format.Day(Clock.ToLocal(cancelled))</dd>
-                }
-            </dl>
-            <a class="button button--secondary button--sm mt-4" href="opportunities/@Id"><Icon Name="handshake" />The opportunity it comes from</a>
-        </Card>
+        <div class="space-y-5">
+            <Card Title="About">
+                <dl class="facts">
+                    <dt>Manager</dt>
+                    <dd>@(_project.Manager?.DisplayName ?? "Nobody yet")</dd>
+                    <dt>Salesperson</dt>
+                    <dd>@_project.Salesperson?.DisplayName</dd>
+                    <dt>Sold</dt>
+                    <dd>@(_project.PlannedAt is { } sold ? Format.Day(Clock.ToLocal(sold)) : "")</dd>
+                    <dt>Planned start</dt>
+                    <dd>@(_project.PlannedStart is { } start ? Format.Day(start.ToDay()) : "Not known")</dd>
+                    @if (_project.StartedAt is { } started)
+                    {
+                        <dt>Started</dt>
+                        <dd>@Format.Day(Clock.ToLocal(started))</dd>
+                    }
+                    @if (_project.ClosedAt is { } closed)
+                    {
+                        <dt>Closed</dt>
+                        <dd>@Format.Day(Clock.ToLocal(closed))</dd>
+                    }
+                    @if (_project.CancelledAt is { } cancelled)
+                    {
+                        <dt>Cancelled</dt>
+                        <dd>@Format.Day(Clock.ToLocal(cancelled))</dd>
+                    }
+                </dl>
+                <a class="button button--secondary button--sm mt-4" href="opportunities/@Id"><Icon Name="handshake" />The opportunity it comes from</a>
+            </Card>
+            <MilestonesCard Project="_project" CanChange="IsManager && !HasEnded" OnChanged="ReloadAsync" />
+        </div>
     </div>
 }
 

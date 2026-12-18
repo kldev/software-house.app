@@ -1,0 +1,91 @@
+@inject AppClock Clock
+@inject OperationsClient Operations
+<Card Title="Milestones" Description="What will be ready, and by when.">
+    <Actions>
+        @if (CanChange)
+        {
+            <button type="button" class="button button--secondary button--sm" @onclick="() => _adding = true"><Icon Name="plus" />Add</button>
+        }
+    </Actions>
+    <ChildContent>
+        @if (Project.Milestones is not { Count: > 0 })
+        {
+            <p class="text-sm text-muted">None yet.</p>
+        }
+        <ul class="divide-y divide-border">
+            @foreach (var milestone in Project.Milestones ?? [])
+            {
+                <li @key="milestone.Id" class="flex items-center justify-between gap-3 py-2.5 text-sm">
+                    <div class="min-w-0">
+                        <p class="font-medium">@milestone.Name</p>
+                        @if (milestone.ReachedAt is { } reached)
+                        {
+                            <p class="flex items-center gap-1.5 text-muted"><Icon Name="check" />Reached @Format.Day(Clock.ToLocal(reached))</p>
+                        }
+                        else if (Due(milestone) < Clock.Today)
+                        {
+                            <p class="text-danger">Late, due @Format.Day(Due(milestone))</p>
+                        }
+                        else
+                        {
+                            <p class="text-muted">Due @Format.Day(Due(milestone))</p>
+                        }
+                    </div>
+                    @if (CanChange && milestone.ReachedAt is null)
+                    {
+                        <div class="flex shrink-0 gap-1">
+                            @if (Project.Status != ProjectStatus.Planned)
+                            {
+                                <button type="button" class="button button--ghost button--sm" aria-label="@($"{milestone.Name} is reached")" @onclick="() => _reaching = milestone">Reached</button>
+                            }
+                            <button type="button" class="button button--ghost button--sm button--icon-only" aria-label="@($"Remove {milestone.Name}")" @onclick="() => _removing = milestone"><Icon Name="trash-2" /></button>
+                        </div>
+                    }
+                </li>
+            }
+        </ul>
+    </ChildContent>
+</Card>
+@if (_adding)
+{
+    <AddMilestoneDialog ProjectId="Project.Id.GetValueOrDefault()" OnClose="ClosedAsync" />
+}
+@if (_reaching is { } ready)
+{
+    <ConfirmDialog Title="@($"{ready.Name} is reached")" Description="This is final, with today as the day." Confirm="It is reached"
+                   Call="ct => PathOf(ready).Reach.PostAsync(cancellationToken: ct)" OnClose="ClosedAsync" />
+}
+@if (_removing is { } dropped)
+{
+    <ConfirmDialog Title="@($"Remove {dropped.Name}")" Description="It disappears from the project. For another day, add it again." Confirm="Remove"
+                   Call="ct => PathOf(dropped).DeleteAsync(cancellationToken: ct)" OnClose="ClosedAsync" />
+}
+
+@code {
+    private bool _adding;
+    private Milestone? _reaching;
+    private Milestone? _removing;
+
+    [Parameter, EditorRequired]
+    public ProjectDetails Project { get; set; } = null!;
+
+    [Parameter, EditorRequired]
+    public bool CanChange { get; set; }
+
+    /// <summary>The project may be different now, also after a refusal.</summary>
+    [Parameter, EditorRequired]
+    public EventCallback OnChanged { get; set; }
+
+    private static DateOnly Due(Milestone milestone) => milestone.DueOn.GetValueOrDefault().ToDay();
+
+    private WithMilestoneItemRequestBuilder PathOf(Milestone milestone) =>
+        Operations.Api.Delivery.Projects[Project.Id.GetValueOrDefault()].Milestones[milestone.Id.GetValueOrDefault()];
+
+    private Task ClosedAsync()
+    {
+        _adding = false;
+        _reaching = null;
+        _removing = null;
+        return OnChanged.InvokeAsync();
+    }
+}
