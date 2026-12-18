@@ -95,7 +95,7 @@
         "tags": [
           "Clients"
         ],
-        "summary": "List the organization's clients by name",
+        "summary": "List the organization's clients, by name unless asked otherwise",
         "description": "A client registered a moment ago may appear with a short delay.",
         "operationId": "ListClients",
         "parameters": [
@@ -113,6 +113,24 @@
             "description": "Only in this line of business.",
             "schema": {
               "$ref": "#/components/schemas/Industry"
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "description": "What to order by; clients alike in it are ordered by name.",
+            "schema": {
+              "default": "Name",
+              "$ref": "#/components/schemas/ClientSort"
+            }
+          },
+          {
+            "name": "descending",
+            "in": "query",
+            "description": "From the last to the first.",
+            "schema": {
+              "type": "boolean",
+              "default": false
             }
           },
           {
@@ -2143,6 +2161,13 @@
             "format": "date-time"
           }
         }
+      },
+      "ClientSort": {
+        "enum": [
+          "Name",
+          "Industry",
+          "Since"
+        ]
       },
       "ClientSuggestion": {
         "required": [

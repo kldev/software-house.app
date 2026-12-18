@@ -121,6 +121,46 @@ public sealed class ClientsTests(SalesHostFixture fixture) : IClassFixture<Sales
     }
 
     [Fact]
+    public async Task List_is_ordered_as_asked_also_across_pages()
+    {
+        using var client = fixture.Host.CreateClientFor(TestUser.With(Roles.Sales));
+        // By the number in the documents Technology would come first; by its name it is the last.
+        await RegisterAsync(client, "Cedar", industry: "Technology");
+        await RegisterAsync(client, "Aspen");
+        await RegisterAsync(client, "Dune", industry: "Education");
+        await RegisterAsync(client, "Birch", industry: "Education");
+
+        await Eventually.AssertAsync(async () =>
+            Assert.Equal(["Aspen", "Birch", "Cedar", "Dune"], Names(await GetAsync(client, "")))
+        );
+
+        Assert.Equal(
+            ["Dune", "Cedar", "Birch", "Aspen"],
+            Names(await GetAsync(client, "?descending=true"))
+        );
+        Assert.Equal(
+            ["Birch", "Dune", "Cedar", "Aspen"],
+            Names(await GetAsync(client, "?sort=Industry"))
+        );
+        Assert.Equal(
+            ["Cedar", "Birch", "Dune", "Aspen"],
+            Names(await GetAsync(client, "?sort=Industry&descending=true"))
+        );
+        Assert.Equal(
+            ["Cedar", "Aspen", "Dune", "Birch"],
+            Names(await GetAsync(client, "?sort=Since"))
+        );
+        Assert.Equal(
+            ["Aspen", "Cedar"],
+            Names(await GetAsync(client, "?sort=Since&descending=true&page=2&size=2"))
+        );
+        Assert.Equal(
+            ["Dune"],
+            Names(await GetAsync(client, "?sort=Industry&industry=Education&page=2&size=1"))
+        );
+    }
+
+    [Fact]
     public async Task List_is_searched_and_filtered_by_industry()
     {
         using var client = fixture.Host.CreateClientFor(TestUser.With(Roles.Sales));

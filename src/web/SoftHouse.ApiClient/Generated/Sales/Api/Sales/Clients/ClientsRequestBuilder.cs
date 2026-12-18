@@ -41,7 +41,7 @@ namespace SoftHouse.ApiClient.Sales.Api.Sales.Clients
         /// </summary>
         /// <param name="pathParameters">Path parameters for the request</param>
         /// <param name="requestAdapter">The request adapter to use to execute the requests.</param>
-        public ClientsRequestBuilder(Dictionary<string, object> pathParameters, IRequestAdapter requestAdapter) : base(requestAdapter, "{+baseurl}/api/sales/clients{?industry*,page*,search*,size*}", pathParameters)
+        public ClientsRequestBuilder(Dictionary<string, object> pathParameters, IRequestAdapter requestAdapter) : base(requestAdapter, "{+baseurl}/api/sales/clients{?descending*,industry*,page*,search*,size*,sort*}", pathParameters)
         {
         }
         /// <summary>
@@ -49,7 +49,7 @@ namespace SoftHouse.ApiClient.Sales.Api.Sales.Clients
         /// </summary>
         /// <param name="rawUrl">The raw URL to use for the request builder.</param>
         /// <param name="requestAdapter">The request adapter to use to execute the requests.</param>
-        public ClientsRequestBuilder(string rawUrl, IRequestAdapter requestAdapter) : base(requestAdapter, "{+baseurl}/api/sales/clients{?industry*,page*,search*,size*}", rawUrl)
+        public ClientsRequestBuilder(string rawUrl, IRequestAdapter requestAdapter) : base(requestAdapter, "{+baseurl}/api/sales/clients{?descending*,industry*,page*,search*,size*,sort*}", rawUrl)
         {
         }
         /// <summary>
@@ -172,6 +172,9 @@ namespace SoftHouse.ApiClient.Sales.Api.Sales.Clients
         [global::System.CodeDom.Compiler.GeneratedCode("Kiota", "1.0.0")]
         public partial class ClientsRequestBuilderGetQueryParameters 
         {
+            /// <summary>From the last to the first.</summary>
+            [QueryParameter("descending")]
+            public bool? Descending { get; set; }
             /// <summary>Only in this line of business.</summary>
             [QueryParameter("industry")]
             public global::SoftHouse.ApiClient.Sales.Models.Industry? Industry { get; set; }
@@ -191,6 +194,9 @@ namespace SoftHouse.ApiClient.Sales.Api.Sales.Clients
             /// <summary>Rows per page, up to 200.</summary>
             [QueryParameter("size")]
             public int? Size { get; set; }
+            /// <summary>What to order by; clients alike in it are ordered by name.</summary>
+            [QueryParameter("sort")]
+            public global::SoftHouse.ApiClient.Sales.Models.ClientSort? Sort { get; set; }
         }
     }
 }

@@ -1,6 +1,7 @@
 using Marten;
 using SoftHouse.Sales.Application.Port;
 using SoftHouse.Sales.Documents;
+using SoftHouse.Sales.Domain;
 using SoftHouse.Sales.Domain.ValueObjects;
 using SoftHouse.Sales.Projections;
 using SoftHouse.SharedKernel.Paging;
@@ -12,9 +13,14 @@ internal sealed class ClientQueries(IQuerySession session) : IClientQueries
 {
     private const int SuggestionCount = 25;
 
+    /// <summary>Documents hold the number of an industry, people read its name. Made of the enum only, so safe as SQL.</summary>
+    private static readonly string IndustryPosition =
+        $"array_position(array[{string.Join(",", Enum.GetValues<Industry>().OrderBy(industry => industry.ToString(), StringComparer.Ordinal).Select(industry => (int)industry))}], (d.data ->> 'Industry')::int)";
+
     public async Task<Slice<ClientListItem>> ListAsync(
         OrganizationId organizationId,
         ClientFilter filter,
+        ClientOrder order,
         PageRequest page,
         CancellationToken ct
     )
@@ -25,12 +31,7 @@ internal sealed class ClientQueries(IQuerySession session) : IClientQueries
         if (filter.Industry is { } industry)
             query = query.Where(c => c.Industry == industry);
 
-        var rows = await query
-            .OrderBy(c => c.Name)
-            .ThenBy(c => c.Id)
-            .Skip(page.Skip)
-            .Take(page.Take)
-            .ToListAsync(ct);
+        var rows = await Ordered(query, order).Skip(page.Skip).Take(page.Take).ToListAsync(ct);
 
         return page.ToSlice<ClientListItem>([
             .. rows.Select(c => new ClientListItem(
@@ -108,6 +109,28 @@ internal sealed class ClientQueries(IQuerySession session) : IClientQueries
 
     private IQueryable<ClientProjection> OfOrganization(OrganizationId organizationId) =>
         session.Query<ClientProjection>().Where(c => c.OrganizationId == organizationId.Value);
+
+    /// <summary>The id comes last, so a page never repeats or skips a client.</summary>
+    private static IQueryable<ClientProjection> Ordered(
+        IQueryable<ClientProjection> clients,
+        ClientOrder order
+    ) =>
+        order switch
+        {
+            { By: ClientSort.Industry } => clients.OrderBySql(
+                $"{IndustryPosition} {(order.Descending ? "desc" : "asc")} nulls last, d.data ->> 'Name', d.id"
+            ),
+            { By: ClientSort.Since, Descending: true } => clients
+                .OrderByDescending(c => c.RegisteredAt)
+                .ThenBy(c => c.Name)
+                .ThenBy(c => c.Id),
+            { By: ClientSort.Since } => clients
+                .OrderBy(c => c.RegisteredAt)
+                .ThenBy(c => c.Name)
+                .ThenBy(c => c.Id),
+            { Descending: true } => clients.OrderByDescending(c => c.Name).ThenBy(c => c.Id),
+            _ => clients.OrderBy(c => c.Name).ThenBy(c => c.Id),
+        };
 
     private static IQueryable<ClientProjection> Matching(
         IQueryable<ClientProjection> clients,
