@@ -25,8 +25,12 @@ on .NET 11, Marten, Wolverine, PostgreSQL and RabbitMQ.
 A false alarm is silenced where it occurs, with the reason: `// ReSharper disable once <Rule> - <why>`, or a section at
 the end of `.editorconfig` when it concerns a whole kind of file.
 
+**The inspection is not always right about Wolverine and Marten**: following it there can break the host or lose data.
+Read `.claude/rules/wolverine-handlers.md` before writing a handler, an aggregate or a projection.
+
 ### Also check, when it applies
 
+- New or changed handler, or a dependency of one: `codegen preview` of its host, as that file describes.
 - New project or `ProjectReference`: a `COPY` line in every Dockerfile whose project depends on it, and
   `docker build -f Dockerfile.db-migrator .`
 - Change in a host's `Program.cs`, the gateway or the AppHost: start it for real with `aspire run` and call it through
