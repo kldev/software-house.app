@@ -23,6 +23,9 @@
     <Project Path="src/gateway/SoftHouse.Gateway/SoftHouse.Gateway.csproj" />
     <Project Path="src/gateway/SoftHouse.IntegrationTests.Gateway/SoftHouse.IntegrationTests.Gateway.csproj" />
   </Folder>
+  <Folder Name="/web/">
+    <Project Path="src/web/SoftHouse.ApiClient/SoftHouse.ApiClient.csproj" />
+  </Folder>
   <Folder Name="/shared-kernel/">
     <Project Path="src/shared-kernel/SoftHouse.SharedKernel/SoftHouse.SharedKernel.csproj" />
   </Folder>

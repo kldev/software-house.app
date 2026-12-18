@@ -1,0 +1,2400 @@
+{
+  "openapi": "3.2.0",
+  "info": {
+    "title": "SoftHouse.Sales.Api | v1",
+    "version": "1.0.0"
+  },
+  "paths": {
+    "/api/sales/clients": {
+      "post": {
+        "tags": [
+          "Clients"
+        ],
+        "summary": "Register a client",
+        "description": "The name and the tax ID are each unique in the organization; a duplicate is a 409.",
+        "operationId": "RegisterClient",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterClientRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClientRegistered"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BadRequestDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      },
+      "get": {
+        "tags": [
+          "Clients"
+        ],
+        "summary": "List the organization's clients by name",
+        "description": "A client registered a moment ago may appear with a short delay.",
+        "operationId": "ListClients",
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "description": "From 1.",
+            "schema": {
+              "type": [
+                "integer"
+              ],
+              "format": "int32",
+              "default": 1
+            }
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "description": "Rows per page, up to 200.",
+            "schema": {
+              "type": [
+                "integer"
+              ],
+              "format": "int32",
+              "default": 20
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SliceOfClientListItem"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BadRequestDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
+    },
+    "/api/sales/opportunities": {
+      "post": {
+        "tags": [
+          "Opportunities"
+        ],
+        "summary": "Open an opportunity for a client",
+        "description": "It starts as a Lead and belongs to the caller.",
+        "operationId": "OpenOpportunity",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OpenOpportunityRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OpportunityOpened"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BadRequestDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      },
+      "get": {
+        "tags": [
+          "Opportunities"
+        ],
+        "summary": "List the organization's opportunities, newest first",
+        "description": "A change made a moment ago may appear with a short delay.",
+        "operationId": "ListOpportunities",
+        "parameters": [
+          {
+            "name": "stage",
+            "in": "query",
+            "description": "Only at this stage.",
+            "schema": {
+              "$ref": "#/components/schemas/OpportunityStage"
+            }
+          },
+          {
+            "name": "salespersonId",
+            "in": "query",
+            "description": "Only led by this person.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "clientId",
+            "in": "query",
+            "description": "Only for this client.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "description": "From 1.",
+            "schema": {
+              "type": [
+                "integer"
+              ],
+              "format": "int32",
+              "default": 1
+            }
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "description": "Rows per page, up to 200.",
+            "schema": {
+              "type": [
+                "integer"
+              ],
+              "format": "int32",
+              "default": 20
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SliceOfOpportunityListItem"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BadRequestDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
+    },
+    "/api/sales/opportunities/{opportunityId}": {
+      "get": {
+        "tags": [
+          "Opportunities"
+        ],
+        "summary": "One opportunity with every version of its offer and its follow-ups",
+        "operationId": "GetOpportunity",
+        "parameters": [
+          {
+            "name": "opportunityId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OpportunityDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BadRequestDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
+    },
+    "/api/sales/opportunities/{opportunityId}/stage": {
+      "post": {
+        "tags": [
+          "Opportunities"
+        ],
+        "summary": "Move an opportunity to another open stage",
+        "description": "By its salesperson or a sales manager. A 409 when it is no longer at the stage given in From.",
+        "operationId": "ChangeOpportunityStage",
+        "parameters": [
+          {
+            "name": "opportunityId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangeStageRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OpportunityStageChanged"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BadRequestDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
+    },
+    "/api/sales/opportunities/{opportunityId}/offers": {
+      "post": {
+        "tags": [
+          "Opportunities"
+        ],
+        "summary": "Draft the next version of the offer",
+        "description": "Every change is a new, complete version; earlier ones stay readable. Not possible once a version is accepted. A 409 when PreviousVersion is no longer the latest.",
+        "operationId": "DraftOffer",
+        "parameters": [
+          {
+            "name": "opportunityId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DraftOfferRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OfferDrafted"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BadRequestDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
+    },
+    "/api/sales/opportunities/{opportunityId}/offers/{version}/accept": {
+      "post": {
+        "tags": [
+          "Opportunities"
+        ],
+        "summary": "Record that the client accepted the offer",
+        "description": "Only the latest version, and only once.",
+        "operationId": "AcceptOffer",
+        "parameters": [
+          {
+            "name": "opportunityId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "version",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OfferAccepted"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BadRequestDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
+    },
+    "/api/sales/opportunities/{opportunityId}/win": {
+      "post": {
+        "tags": [
+          "Opportunities"
+        ],
+        "summary": "Close an opportunity as won",
+        "description": "Needs an accepted offer. Final: nothing about the opportunity can change afterwards.",
+        "operationId": "WinOpportunity",
+        "parameters": [
+          {
+            "name": "opportunityId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OpportunityClosedAsWon"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BadRequestDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
+    },
+    "/api/sales/opportunities/{opportunityId}/lose": {
+      "post": {
+        "tags": [
+          "Opportunities"
+        ],
+        "summary": "Close an opportunity as lost",
+        "description": "Final: a new chance with the same client is a new opportunity.",
+        "operationId": "LoseOpportunity",
+        "parameters": [
+          {
+            "name": "opportunityId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoseOpportunityRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OpportunityClosedAsLost"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BadRequestDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
+    },
+    "/api/sales/opportunities/{opportunityId}/follow-ups": {
+      "post": {
+        "tags": [
+          "Opportunities"
+        ],
+        "summary": "Plan a call, a meeting or an e-mail to the client",
+        "description": "Only while the opportunity is open.",
+        "operationId": "ScheduleFollowUp",
+        "parameters": [
+          {
+            "name": "opportunityId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ScheduleFollowUpRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FollowUpScheduled"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BadRequestDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
+    },
+    "/api/sales/opportunities/{opportunityId}/follow-ups/{followUpId}/complete": {
+      "post": {
+        "tags": [
+          "Opportunities"
+        ],
+        "summary": "Mark a follow-up as done",
+        "description": "Once, and also after the opportunity was closed.",
+        "operationId": "CompleteFollowUp",
+        "parameters": [
+          {
+            "name": "opportunityId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "followUpId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FollowUpCompleted"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BadRequestDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
+    },
+    "/api/sales/demo-data": {
+      "post": {
+        "tags": [
+          "Demo data"
+        ],
+        "summary": "Fill the demo organization with half a year of sales and projects",
+        "description": "Once per database. The projects appear a moment later, when Operations has played its part.",
+        "operationId": "SeedDemoData",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SalesSeeded"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BadRequestDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ]
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "BadRequestDetails": {
+        "required": [
+          "validationErrors"
+        ],
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "title": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "status": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "detail": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "instance": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "validationErrors": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "fieldErrors": {
+            "type": [
+              "null",
+              "object"
+            ],
+            "additionalProperties": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      },
+      "ChangeStageRequest": {
+        "required": [
+          "from",
+          "to"
+        ],
+        "type": "object",
+        "properties": {
+          "from": {
+            "description": "The stage the caller sees now.",
+            "$ref": "#/components/schemas/OpportunityStage"
+          },
+          "to": {
+            "description": "The stage to move to.",
+            "$ref": "#/components/schemas/OpportunityStage"
+          }
+        }
+      },
+      "ClientListItem": {
+        "required": [
+          "id",
+          "name",
+          "taxId",
+          "industry",
+          "registeredAt"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "taxId": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "industry": {
+            "$ref": "#/components/schemas/Industry"
+          },
+          "registeredAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "ClientRef": {
+        "required": [
+          "id",
+          "name"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          }
+        }
+      },
+      "ClientRegistered": {
+        "required": [
+          "clientId",
+          "organizationId",
+          "name",
+          "taxId",
+          "industry",
+          "registeredBy",
+          "occurredAt"
+        ],
+        "type": "object",
+        "properties": {
+          "clientId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "organizationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "taxId": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "industry": {
+            "$ref": "#/components/schemas/Industry"
+          },
+          "registeredBy": {
+            "$ref": "#/components/schemas/UserRef"
+          },
+          "occurredAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "Currency": {
+        "enum": [
+          "EUR",
+          "PLN"
+        ],
+        "description": "ISO 4217 currency code."
+      },
+      "DraftOfferRequest": {
+        "required": [
+          "pricingModel",
+          "lines",
+          "currency"
+        ],
+        "type": "object",
+        "properties": {
+          "pricingModel": {
+            "description": "How the client pays.",
+            "$ref": "#/components/schemas/PricingModel"
+          },
+          "lines": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/OfferLineInput"
+            },
+            "description": "Hours per work type, each type once. With an hourly rate for time and materials, without for a fixed price."
+          },
+          "currency": {
+            "description": "EUR or PLN.",
+            "$ref": "#/components/schemas/Currency"
+          },
+          "fixedAmount": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "description": "The whole price; only for a fixed price.",
+            "format": "decimal"
+          },
+          "previousVersion": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "description": "The latest version the caller has seen; leave out for the first.",
+            "format": "int32"
+          }
+        }
+      },
+      "FollowUp": {
+        "required": [
+          "id",
+          "kind",
+          "dueAt",
+          "note",
+          "scheduledBy",
+          "completedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/FollowUpKind"
+          },
+          "dueAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "note": {
+            "type": "string"
+          },
+          "scheduledBy": {
+            "$ref": "#/components/schemas/UserRef"
+          },
+          "completedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          }
+        }
+      },
+      "FollowUpCompleted": {
+        "required": [
+          "opportunityId",
+          "organizationId",
+          "followUpId",
+          "completedBy",
+          "occurredAt"
+        ],
+        "type": "object",
+        "properties": {
+          "opportunityId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "organizationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "followUpId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "completedBy": {
+            "$ref": "#/components/schemas/UserRef"
+          },
+          "occurredAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "FollowUpKind": {
+        "enum": [
+          "PhoneCall",
+          "Meeting",
+          "Email"
+        ],
+        "description": "How the salesperson will get in touch with the client."
+      },
+      "FollowUpScheduled": {
+        "required": [
+          "opportunityId",
+          "organizationId",
+          "followUpId",
+          "kind",
+          "dueAt",
+          "note",
+          "scheduledBy",
+          "occurredAt"
+        ],
+        "type": "object",
+        "properties": {
+          "opportunityId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "organizationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "followUpId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/FollowUpKind"
+          },
+          "dueAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "note": {
+            "type": "string"
+          },
+          "scheduledBy": {
+            "$ref": "#/components/schemas/UserRef"
+          },
+          "occurredAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "Industry": {
+        "enum": [
+          "Technology",
+          "Finance",
+          "Healthcare",
+          "Retail",
+          "Manufacturing",
+          "Logistics",
+          "Education",
+          "Media",
+          "PublicSector",
+          "Other"
+        ],
+        "description": "The client's line of business."
+      },
+      "LoseOpportunityRequest": {
+        "required": [
+          "reason"
+        ],
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Why the client did not buy, up to 500 characters."
+          }
+        }
+      },
+      "OfferAccepted": {
+        "required": [
+          "opportunityId",
+          "organizationId",
+          "version",
+          "acceptedBy",
+          "occurredAt"
+        ],
+        "type": "object",
+        "properties": {
+          "opportunityId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "organizationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "version": {
+            "type": [
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "acceptedBy": {
+            "$ref": "#/components/schemas/UserRef"
+          },
+          "occurredAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "OfferDrafted": {
+        "required": [
+          "opportunityId",
+          "organizationId",
+          "version",
+          "pricingModel",
+          "lines",
+          "fixedAmount",
+          "currency",
+          "total",
+          "draftedBy",
+          "occurredAt"
+        ],
+        "type": "object",
+        "properties": {
+          "opportunityId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "organizationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "version": {
+            "type": [
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "pricingModel": {
+            "$ref": "#/components/schemas/PricingModel"
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OfferLine"
+            }
+          },
+          "fixedAmount": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "decimal"
+          },
+          "currency": {
+            "$ref": "#/components/schemas/Currency"
+          },
+          "total": {
+            "type": [
+              "number"
+            ],
+            "format": "decimal"
+          },
+          "draftedBy": {
+            "$ref": "#/components/schemas/UserRef"
+          },
+          "occurredAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "OfferLine": {
+        "required": [
+          "workType",
+          "hours",
+          "hourlyRate"
+        ],
+        "type": "object",
+        "properties": {
+          "workType": {
+            "$ref": "#/components/schemas/WorkType"
+          },
+          "hours": {
+            "type": [
+              "number"
+            ],
+            "format": "decimal"
+          },
+          "hourlyRate": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "decimal"
+          }
+        }
+      },
+      "OfferLineInput": {
+        "required": [
+          "workType",
+          "hours",
+          "hourlyRate"
+        ],
+        "type": "object",
+        "properties": {
+          "workType": {
+            "$ref": "#/components/schemas/WorkType"
+          },
+          "hours": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "decimal"
+          },
+          "hourlyRate": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "decimal"
+          }
+        }
+      },
+      "OfferVersion": {
+        "required": [
+          "version",
+          "pricingModel",
+          "lines",
+          "fixedAmount",
+          "currency",
+          "total",
+          "draftedBy",
+          "draftedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": [
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "pricingModel": {
+            "$ref": "#/components/schemas/PricingModel"
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OfferLine"
+            }
+          },
+          "fixedAmount": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "decimal"
+          },
+          "currency": {
+            "$ref": "#/components/schemas/Currency"
+          },
+          "total": {
+            "type": [
+              "number"
+            ],
+            "format": "decimal"
+          },
+          "draftedBy": {
+            "$ref": "#/components/schemas/UserRef"
+          },
+          "draftedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "OpenOpportunityRequest": {
+        "required": [
+          "title",
+          "clientId",
+          "serviceKind",
+          "estimatedValue",
+          "currency"
+        ],
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "What is being sold, up to 200 characters."
+          },
+          "clientId": {
+            "type": "string",
+            "description": "A client of the caller's organization.",
+            "format": "uuid"
+          },
+          "serviceKind": {
+            "description": "What the client would buy.",
+            "$ref": "#/components/schemas/ServiceKind"
+          },
+          "estimatedValue": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "description": "Expected worth, positive, up to two decimal places.",
+            "format": "decimal"
+          },
+          "currency": {
+            "description": "EUR or PLN.",
+            "$ref": "#/components/schemas/Currency"
+          },
+          "plannedStart": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "When the work could start, when known.",
+            "format": "date"
+          }
+        }
+      },
+      "OpportunityClosedAsLost": {
+        "required": [
+          "opportunityId",
+          "organizationId",
+          "reason",
+          "closedBy",
+          "occurredAt"
+        ],
+        "type": "object",
+        "properties": {
+          "opportunityId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "organizationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "closedBy": {
+            "$ref": "#/components/schemas/UserRef"
+          },
+          "occurredAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "OpportunityClosedAsWon": {
+        "required": [
+          "opportunityId",
+          "organizationId",
+          "acceptedOfferVersion",
+          "closedBy",
+          "occurredAt"
+        ],
+        "type": "object",
+        "properties": {
+          "opportunityId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "organizationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "acceptedOfferVersion": {
+            "type": [
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "closedBy": {
+            "$ref": "#/components/schemas/UserRef"
+          },
+          "occurredAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "OpportunityDetails": {
+        "required": [
+          "id",
+          "organizationId",
+          "title",
+          "client",
+          "salesperson",
+          "serviceKind",
+          "stage",
+          "estimatedValue",
+          "currency",
+          "plannedStart",
+          "openedAt",
+          "acceptedOfferVersion",
+          "offers",
+          "closedAt",
+          "lostReason",
+          "followUps"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "organizationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string"
+          },
+          "client": {
+            "$ref": "#/components/schemas/ClientRef"
+          },
+          "salesperson": {
+            "$ref": "#/components/schemas/UserRef"
+          },
+          "serviceKind": {
+            "$ref": "#/components/schemas/ServiceKind"
+          },
+          "stage": {
+            "$ref": "#/components/schemas/OpportunityStage"
+          },
+          "estimatedValue": {
+            "type": [
+              "number"
+            ],
+            "format": "decimal"
+          },
+          "currency": {
+            "$ref": "#/components/schemas/Currency"
+          },
+          "plannedStart": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "openedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "acceptedOfferVersion": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "offers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OfferVersion"
+            }
+          },
+          "closedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "lostReason": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "followUps": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FollowUp"
+            }
+          }
+        }
+      },
+      "OpportunityListItem": {
+        "required": [
+          "id",
+          "title",
+          "client",
+          "salesperson",
+          "serviceKind",
+          "stage",
+          "estimatedValue",
+          "currency",
+          "plannedStart",
+          "openedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string"
+          },
+          "client": {
+            "$ref": "#/components/schemas/ClientRef"
+          },
+          "salesperson": {
+            "$ref": "#/components/schemas/UserRef"
+          },
+          "serviceKind": {
+            "$ref": "#/components/schemas/ServiceKind"
+          },
+          "stage": {
+            "$ref": "#/components/schemas/OpportunityStage"
+          },
+          "estimatedValue": {
+            "type": [
+              "number"
+            ],
+            "format": "decimal"
+          },
+          "currency": {
+            "$ref": "#/components/schemas/Currency"
+          },
+          "plannedStart": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "openedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "OpportunityOpened": {
+        "required": [
+          "opportunityId",
+          "organizationId",
+          "title",
+          "client",
+          "salesperson",
+          "serviceKind",
+          "estimatedValue",
+          "currency",
+          "plannedStart",
+          "occurredAt"
+        ],
+        "type": "object",
+        "properties": {
+          "opportunityId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "organizationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string"
+          },
+          "client": {
+            "$ref": "#/components/schemas/ClientRef"
+          },
+          "salesperson": {
+            "$ref": "#/components/schemas/UserRef"
+          },
+          "serviceKind": {
+            "$ref": "#/components/schemas/ServiceKind"
+          },
+          "estimatedValue": {
+            "type": [
+              "number"
+            ],
+            "format": "decimal"
+          },
+          "currency": {
+            "$ref": "#/components/schemas/Currency"
+          },
+          "plannedStart": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "occurredAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "OpportunityStage": {
+        "enum": [
+          "Lead",
+          "Qualified",
+          "Proposal",
+          "Negotiation",
+          "Won",
+          "Lost"
+        ],
+        "description": "Where the opportunity is in the sales funnel. Won and Lost are final."
+      },
+      "OpportunityStageChanged": {
+        "required": [
+          "opportunityId",
+          "organizationId",
+          "from",
+          "to",
+          "changedBy",
+          "occurredAt"
+        ],
+        "type": "object",
+        "properties": {
+          "opportunityId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "organizationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "from": {
+            "$ref": "#/components/schemas/OpportunityStage"
+          },
+          "to": {
+            "$ref": "#/components/schemas/OpportunityStage"
+          },
+          "changedBy": {
+            "$ref": "#/components/schemas/UserRef"
+          },
+          "occurredAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "PricingModel": {
+        "enum": [
+          "TimeAndMaterials",
+          "FixedPrice"
+        ],
+        "description": "How the client pays: for the hours worked, or one amount for the whole."
+      },
+      "ProblemDetails": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "title": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "status": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "detail": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "instance": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "RegisterClientRequest": {
+        "required": [
+          "name"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The company's name, up to 200 characters."
+          },
+          "taxId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Tax or VAT number, 5 to 20 letters or digits; spaces, dots and dashes are ignored."
+          },
+          "industry": {
+            "description": "The client's line of business, when known.",
+            "$ref": "#/components/schemas/Industry"
+          }
+        }
+      },
+      "SalesSeeded": {
+        "required": [
+          "clients",
+          "opportunities"
+        ],
+        "type": "object",
+        "properties": {
+          "clients": {
+            "type": [
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "opportunities": {
+            "type": [
+              "integer"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "ScheduleFollowUpRequest": {
+        "required": [
+          "kind",
+          "dueAt",
+          "note"
+        ],
+        "type": "object",
+        "properties": {
+          "kind": {
+            "description": "How to get in touch.",
+            "$ref": "#/components/schemas/FollowUpKind"
+          },
+          "dueAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "When, in the future, with an offset or in UTC.",
+            "format": "date-time"
+          },
+          "note": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "What it is about, up to 500 characters."
+          }
+        }
+      },
+      "ServiceKind": {
+        "enum": [
+          "WebApplication",
+          "MobileApplication",
+          "Maintenance",
+          "Consulting",
+          "DedicatedTeam"
+        ],
+        "description": "What the client would buy."
+      },
+      "SliceOfClientListItem": {
+        "required": [
+          "content",
+          "hasMore"
+        ],
+        "type": "object",
+        "properties": {
+          "content": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ClientListItem"
+            }
+          },
+          "hasMore": {
+            "type": "boolean"
+          }
+        }
+      },
+      "SliceOfOpportunityListItem": {
+        "required": [
+          "content",
+          "hasMore"
+        ],
+        "type": "object",
+        "properties": {
+          "content": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OpportunityListItem"
+            }
+          },
+          "hasMore": {
+            "type": "boolean"
+          }
+        }
+      },
+      "UserRef": {
+        "required": [
+          "id",
+          "displayName"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "displayName": {
+            "type": "string"
+          }
+        }
+      },
+      "WorkType": {
+        "enum": [
+          "Analysis",
+          "Design",
+          "Development",
+          "Testing",
+          "DevOps",
+          "ProjectManagement",
+          "Consulting",
+          "Support"
+        ],
+        "description": "Kind of work hours are offered, budgeted and booked in."
+      }
+    },
+    "securitySchemes": {
+      "Bearer": {
+        "type": "http",
+        "description": "A token from POST /api/auth/token on the gateway.",
+        "scheme": "bearer",
+        "bearerFormat": "JWT"
+      }
+    }
+  },
+  "tags": [
+    {
+      "name": "Clients"
+    },
+    {
+      "name": "Demo data"
+    },
+    {
+      "name": "Opportunities"
+    }
+  ]
+}

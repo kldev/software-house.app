@@ -431,3 +431,7 @@ resharper_not_accessed_positional_property_global_highlighting = none
 # Request records of the endpoints: created by the JSON deserializer.
 [src/*-service/SoftHouse.*.Api/Endpoints/**.cs]
 resharper_class_never_instantiated_local_highlighting = none
+
+# Written by Kiota (src/web/SoftHouse.ApiClient/generate.sh), never by hand.
+[src/web/SoftHouse.ApiClient/Generated/**.cs]
+generated_code = true
