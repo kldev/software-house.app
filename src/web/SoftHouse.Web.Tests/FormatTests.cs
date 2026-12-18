@@ -20,6 +20,10 @@ public sealed class FormatTests
     [Fact]
     public void Money_without_an_amount_is_a_dash() => Assert.Equal("-", Format.Money(null, "EUR"));
 
+    [Fact]
+    public void A_phone_number_is_dialled_without_its_separators() =>
+        Assert.Equal("+12025550101", Format.Dial("+1 (202) 555-0101"));
+
     [Theory]
     [InlineData("Ann van Berg", "AV")]
     [InlineData("ann", "A")]

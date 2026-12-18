@@ -1,0 +1,81 @@
+@inherits ApiComponent
+@inject SalesClient Sales
+<Dialog Title="@(Person is null ? "Add a contact person" : $"Change {Person.Name}")" Description="An e-mail address, a phone number, or both." OnClose="OnClose">
+    <ErrorList Messages="Errors" />
+    <EditForm Model="_form" OnSubmit="SaveAsync" class="grid gap-4 sm:grid-cols-2">
+        <div class="field sm:col-span-2">
+            <label class="label" for="name">First and last name</label>
+            <InputText id="name" class="input" maxlength="200" autocomplete="off" @bind-Value="_form.Name" />
+        </div>
+        <div class="field">
+            <label class="label" for="email">E-mail</label>
+            <InputText id="email" class="input" inputmode="email" maxlength="254" autocomplete="off" @bind-Value="_form.Email" />
+        </div>
+        <div class="field">
+            <label class="label" for="phone">Phone</label>
+            <InputText id="phone" class="input" type="tel" maxlength="30" autocomplete="off" @bind-Value="_form.Phone" />
+        </div>
+        <div class="flex justify-end gap-2 sm:col-span-2">
+            <button type="button" class="button button--ghost" @onclick="OnClose">Cancel</button>
+            <button type="submit" class="button button--primary" disabled="@_saving">@(Person is null ? "Add" : "Save")</button>
+        </div>
+    </EditForm>
+</Dialog>
+
+@code {
+    private readonly Form _form = new();
+    private bool _saving;
+
+    [Parameter, EditorRequired]
+    public Guid ClientId { get; set; }
+
+    /// <summary>Who is changed; null for a new person.</summary>
+    [Parameter, EditorRequired]
+    public ContactPerson? Person { get; set; }
+
+    /// <summary>Saved or not: a refusal may mean that the page is out of date.</summary>
+    [Parameter, EditorRequired]
+    public EventCallback OnClose { get; set; }
+
+    protected override void OnInitialized()
+    {
+        _form.Name = Person?.Name;
+        _form.Email = Person?.Email;
+        _form.Phone = Person?.Phone;
+    }
+
+    private async Task SaveAsync()
+    {
+        _saving = true;
+        try
+        {
+            var contacts = Sales.Api.Sales.Clients[ClientId].Contacts;
+            var values = new ContactRequest
+            {
+                Name = _form.Name,
+                Email = _form.Email,
+                Phone = _form.Phone,
+            };
+            var saved = await CallAsync(ct =>
+                Person?.Id is { } id
+                    ? contacts[id].PutAsync(values, cancellationToken: ct)
+                    : contacts.PostAsync(values, cancellationToken: ct)
+            );
+            if (saved)
+                await OnClose.InvokeAsync();
+        }
+        finally
+        {
+            _saving = false;
+        }
+    }
+
+    private sealed class Form
+    {
+        public string? Name { get; set; }
+
+        public string? Email { get; set; }
+
+        public string? Phone { get; set; }
+    }
+}

@@ -1,0 +1,29 @@
+@page "/clients"
+@inject AppClock Clock
+@inject SalesClient Sales
+<PageTitle>Clients · SoftHouse</PageTitle>
+<PageHeader Section="Sales" Title="Clients" Description="The companies we sell to, and whom to talk to there." />
+<SliceTable TRow="ClientListItem" Load="LoadAsync" Empty="No clients yet.">
+    <Head>
+        <th>Client</th>
+        <th>Industry</th>
+        <th>Tax ID</th>
+        <th>Since</th>
+    </Head>
+    <Row>
+        <tr @key="context.Id">
+            <td><a class="row-open" href="@($"clients/{context.Id}")">@context.Name</a></td>
+            <td>@Format.Words(context.Industry)</td>
+            <td class="font-mono">@context.TaxId</td>
+            <td class="day">@(context.RegisteredAt is { } registered ? Format.Day(Clock.ToLocal(registered)) : "")</td>
+        </tr>
+    </Row>
+</SliceTable>
+
+@code {
+    private async Task<Slice<ClientListItem>> LoadAsync(int page, CancellationToken ct)
+    {
+        var slice = await Sales.Api.Sales.Clients.GetAsync(request => request.QueryParameters.Page = page, ct);
+        return Slice<ClientListItem>.Of(slice?.Content, slice?.HasMore);
+    }
+}

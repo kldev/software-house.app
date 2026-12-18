@@ -1,0 +1,89 @@
+@page "/clients/{Id:guid}"
+@inherits ApiComponent
+@inject AppClock Clock
+@inject SalesClient Sales
+<PageTitle>@(_client?.Name ?? "Client") · SoftHouse</PageTitle>
+@if (_client is null)
+{
+    <PageHeader Section="Client" Title="@(Errors.Count > 0 ? "Not available" : "Loading…")" />
+    <ErrorList Messages="Errors" />
+}
+else
+{
+    <PageHeader Section="Client" Title="@(_client.Name ?? "Unnamed")" Description="@(_client.Industry is null ? null : Format.Words(_client.Industry))" />
+    <ErrorList Messages="Errors" />
+    <div class="grid grid-cols-1 items-start gap-5 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+        <Card Title="Contact people" Description="Whom to talk to there. A removed person is gone for good.">
+            <Actions>
+                <button type="button" class="button button--secondary button--sm" @onclick="() => _adding = true"><Icon Name="plus" />Add a person</button>
+            </Actions>
+            <ChildContent>
+                <Table Empty="@(_client.Contacts is { Count: > 0 } ? null : "Nobody yet.")">
+                    <Head>
+                        <th>Person</th>
+                        <th>E-mail</th>
+                        <th>Phone</th>
+                        <th><span class="sr-only">Change</span></th>
+                    </Head>
+                    <ChildContent>
+                        @foreach (var person in _client.Contacts ?? [])
+                        {
+                            <tr @key="person.Id">
+                                <td class="font-medium">@person.Name</td>
+                                <td>@if (person.Email is { } email) { <a class="underline" href="mailto:@email">@email</a> }</td>
+                                <td class="whitespace-nowrap">@if (person.Phone is { } phone) { <a class="underline" href="tel:@Format.Dial(phone)">@phone</a> }</td>
+                                <td>
+                                    <div class="flex justify-end gap-1">
+                                        <button type="button" class="button button--ghost button--sm" aria-label="Change @person.Name" @onclick="() => _changing = person">Change</button>
+                                        <button type="button" class="button button--ghost button--sm button--icon-only" aria-label="Remove @person.Name" @onclick="() => _removing = person"><Icon Name="trash-2" /></button>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </ChildContent>
+                </Table>
+            </ChildContent>
+        </Card>
+        <Card Title="About">
+            <dl class="facts">
+                <dt>Tax ID</dt>
+                <dd class="font-mono">@(_client.TaxId ?? "Not known")</dd>
+                <dt>Industry</dt>
+                <dd>@(_client.Industry is null ? "Not known" : Format.Words(_client.Industry))</dd>
+                <dt>Client since</dt>
+                <dd>@(_client.RegisteredAt is { } registered ? Format.Day(Clock.ToLocal(registered)) : "")</dd>
+            </dl>
+        </Card>
+    </div>
+    @if (_adding || _changing is not null)
+    {
+        <ContactDialog ClientId="Id" Person="_changing" OnClose="ClosedAsync" />
+    }
+    @if (_removing is { } leaving)
+    {
+        <ConfirmDialog Title="@($"Remove {leaving.Name}")" Description="The name, the address and the number are deleted. Opportunities with this person are left without a contact." Confirm="Remove"
+                       Call="ct => Sales.Api.Sales.Clients[Id].Contacts[leaving.Id.GetValueOrDefault()].DeleteAsync(cancellationToken: ct)" OnClose="ClosedAsync" />
+    }
+}
+
+@code {
+    private ClientDetails? _client;
+    private bool _adding;
+    private ContactPerson? _changing;
+    private ContactPerson? _removing;
+
+    [Parameter]
+    public Guid Id { get; set; }
+
+    protected override Task OnInitializedAsync() => ReadAsync();
+
+    private Task ReadAsync() => CallAsync(async ct => _client = await Sales.Api.Sales.Clients[Id].GetAsync(cancellationToken: ct));
+
+    private Task ClosedAsync()
+    {
+        _adding = false;
+        _changing = null;
+        _removing = null;
+        return ReadAsync();
+    }
+}

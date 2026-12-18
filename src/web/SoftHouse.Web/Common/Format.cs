@@ -41,6 +41,10 @@ public static partial class Format
         return char.ToUpperInvariant(words[0]) + words[1..];
     }
 
+    /// <summary>A phone number as a link dials it: the digits, and the plus in front.</summary>
+    public static string Dial(string phone) =>
+        string.Concat(phone.Where(c => char.IsAsciiDigit(c) || c == '+'));
+
     /// <summary>Up to two letters for the round badge of a person.</summary>
     public static string Initials(string? name) =>
         string.Concat(
