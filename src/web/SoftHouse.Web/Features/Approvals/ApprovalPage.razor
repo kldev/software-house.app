@@ -59,7 +59,8 @@ else
     <a class="button button--secondary mt-4" href="approvals">All approvals</a>
     @if (_rejecting)
     {
-        <RejectDialog Part="_part" OnClose="() => _rejecting = false" OnRejected="Rejected" />
+        <ReasonDialog Title="Send the month back" Description="The whole month returns to be corrected, also the parts other managers approved." Label="What to correct" Confirm="Send it back"
+                      Call="RejectAsync" OnClose="() => _rejecting = false" />
     }
 }
 
@@ -103,9 +104,9 @@ else
     }
 
     // Not read again: what was sent back is the person's draft, and no longer ours to see.
-    private void Rejected()
+    private async Task RejectAsync(string? reason, CancellationToken ct)
     {
-        _rejecting = false;
+        await Operations.Api.Timesheets.ToApprove[TimesheetId].Projects[ProjectId].Reject.PostAsync(new RejectTimesheetRequest { Submission = _part?.Submission, Reason = reason }, cancellationToken: ct);
         _sentBack = true;
     }
 }

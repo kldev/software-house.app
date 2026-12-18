@@ -1,0 +1,60 @@
+@inherits ApiComponent
+@* Asks why, and does it with the answer. *@
+<Dialog Title="@Title" Description="@Description" OnClose="OnClose">
+    <ErrorList Messages="Errors" />
+    <EditForm Model="_form" OnSubmit="ConfirmAsync" class="grid gap-4">
+        <div class="field">
+            <label class="label" for="reason">@Label</label>
+            <InputTextArea id="reason" class="textarea" rows="3" maxlength="500" @bind-Value="_form.Reason" />
+        </div>
+        <div class="flex justify-end gap-2">
+            <button type="button" class="button button--ghost" @onclick="OnClose">Cancel</button>
+            <button type="submit" class="button button--primary" disabled="@_saving">@Confirm</button>
+        </div>
+    </EditForm>
+</Dialog>
+
+@code {
+    private readonly Form _form = new();
+    private bool _saving;
+
+    [Parameter, EditorRequired]
+    public string Title { get; set; } = "";
+
+    [Parameter, EditorRequired]
+    public string Description { get; set; } = "";
+
+    /// <summary>What the field asks for.</summary>
+    [Parameter, EditorRequired]
+    public string Label { get; set; } = "";
+
+    /// <summary>What the button says.</summary>
+    [Parameter, EditorRequired]
+    public string Confirm { get; set; } = "";
+
+    [Parameter, EditorRequired]
+    public Func<string?, CancellationToken, Task> Call { get; set; } = null!;
+
+    /// <summary>Done or not: a refusal may mean that the page is out of date.</summary>
+    [Parameter, EditorRequired]
+    public EventCallback OnClose { get; set; }
+
+    private async Task ConfirmAsync()
+    {
+        _saving = true;
+        try
+        {
+            if (await CallAsync(ct => Call(_form.Reason, ct)))
+                await OnClose.InvokeAsync();
+        }
+        finally
+        {
+            _saving = false;
+        }
+    }
+
+    private sealed class Form
+    {
+        public string? Reason { get; set; }
+    }
+}

@@ -22,7 +22,8 @@
 </section>
 @if (_losing)
 {
-    <LoseDialog OpportunityId="Id" OnClose="ClosedAsync" />
+    <ReasonDialog Title="Close as lost" Description="This is final: a new chance with this client is a new opportunity." Label="Why the client did not buy" Confirm="Close as lost"
+                  Call="(reason, ct) => Sales.Api.Sales.Opportunities[Id].Lose.PostAsync(new LoseOpportunityRequest { Reason = reason }, cancellationToken: ct)" OnClose="ClosedAsync" />
 }
 @if (_winning)
 {
