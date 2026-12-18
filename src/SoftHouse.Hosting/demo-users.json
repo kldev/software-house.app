@@ -1,0 +1,72 @@
+{
+  "DemoUsers": {
+    "Organizations": [
+      {
+        "Id": "5d2e7c10-3b4f-4a86-9c1d-7e0f2a6b8c01",
+        "Name": "Demo Software House"
+      },
+      {
+        "Id": "5d2e7c10-3b4f-4a86-9c1d-7e0f2a6b8c02",
+        "Name": "Other Software House"
+      }
+    ],
+    "Users": [
+      {
+        "Id": "0f8b5a52-6c1e-4d7a-9b3e-2a1c5d7e9f01",
+        "OrganizationId": "5d2e7c10-3b4f-4a86-9c1d-7e0f2a6b8c01",
+        "UserName": "sam",
+        "DisplayName": "Sam Seller",
+        "Email": "sam.seller@example.com",
+        "Roles": ["Sales"]
+      },
+      {
+        "Id": "0f8b5a52-6c1e-4d7a-9b3e-2a1c5d7e9f02",
+        "OrganizationId": "5d2e7c10-3b4f-4a86-9c1d-7e0f2a6b8c01",
+        "UserName": "sky",
+        "DisplayName": "Sky Seller",
+        "Email": "sky.seller@example.com",
+        "Roles": ["Sales"]
+      },
+      {
+        "Id": "0f8b5a52-6c1e-4d7a-9b3e-2a1c5d7e9f03",
+        "OrganizationId": "5d2e7c10-3b4f-4a86-9c1d-7e0f2a6b8c01",
+        "UserName": "mia",
+        "DisplayName": "Mia Manager",
+        "Email": "mia.manager@example.com",
+        "Roles": ["Sales", "SalesManager"]
+      },
+      {
+        "Id": "0f8b5a52-6c1e-4d7a-9b3e-2a1c5d7e9f04",
+        "OrganizationId": "5d2e7c10-3b4f-4a86-9c1d-7e0f2a6b8c01",
+        "UserName": "pat",
+        "DisplayName": "Pat Planner",
+        "Email": "pat.planner@example.com",
+        "Roles": ["ProjectManager"]
+      },
+      {
+        "Id": "0f8b5a52-6c1e-4d7a-9b3e-2a1c5d7e9f05",
+        "OrganizationId": "5d2e7c10-3b4f-4a86-9c1d-7e0f2a6b8c01",
+        "UserName": "dev",
+        "DisplayName": "Dev Builder",
+        "Email": "dev.builder@example.com",
+        "Roles": ["Developer"]
+      },
+      {
+        "Id": "0f8b5a52-6c1e-4d7a-9b3e-2a1c5d7e9f06",
+        "OrganizationId": "5d2e7c10-3b4f-4a86-9c1d-7e0f2a6b8c01",
+        "UserName": "tess",
+        "DisplayName": "Tess Tester",
+        "Email": "tess.tester@example.com",
+        "Roles": ["Developer"]
+      },
+      {
+        "Id": "0f8b5a52-6c1e-4d7a-9b3e-2a1c5d7e9f07",
+        "OrganizationId": "5d2e7c10-3b4f-4a86-9c1d-7e0f2a6b8c02",
+        "UserName": "oli",
+        "DisplayName": "Oli Outsider",
+        "Email": "oli.outsider@example.org",
+        "Roles": ["Sales", "SalesManager", "ProjectManager"]
+      }
+    ]
+  }
+}

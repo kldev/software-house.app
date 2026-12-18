@@ -5,6 +5,7 @@ using SoftHouse.Hosting.Errors;
 using SoftHouse.Hosting.Health;
 using SoftHouse.Hosting.Messaging;
 using SoftHouse.Hosting.OpenApi;
+using SoftHouse.Hosting.Users;
 using SoftHouse.Sales.Api.Infrastructure;
 using SoftHouse.SharedKernel.Time;
 
@@ -25,6 +26,7 @@ var builder = WebApplication.CreateBuilder(args);
         SalesMessaging.Configure
     );
     builder.Services.AddJwtAuthentication();
+    builder.Services.AddUserCatalogue(builder.Configuration);
     builder.Services.AddAppOpenApi();
     builder.Services.AddApiHealthChecks();
 }

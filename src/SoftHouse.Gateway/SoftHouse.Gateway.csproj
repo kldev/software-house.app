@@ -11,4 +11,17 @@
     <PackageReference Include="Scalar.AspNetCore" />
     <PackageReference Include="Yarp.ReverseProxy" />
   </ItemGroup>
+
+  <!-- The demo users shared with the hosts, as files: the gateway references no SoftHouse project. -->
+  <ItemGroup>
+    <Compile
+      Include="..\SoftHouse.Hosting\Users\DemoUsersSettings.cs"
+      Link="Auth\DemoUsersSettings.cs"
+    />
+    <Content
+      Include="..\SoftHouse.Hosting\demo-users.json"
+      Link="demo-users.json"
+      CopyToOutputDirectory="PreserveNewest"
+    />
+  </ItemGroup>
 </Project>

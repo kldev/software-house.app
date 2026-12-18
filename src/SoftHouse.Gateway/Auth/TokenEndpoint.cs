@@ -2,6 +2,7 @@ using System.Security.Claims;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.JsonWebTokens;
 using Microsoft.IdentityModel.Tokens;
+using SoftHouse.Hosting.Users;
 
 namespace SoftHouse.Gateway.Auth;
 
@@ -12,7 +13,9 @@ public sealed record TokenUser(
     string UserName,
     string DisplayName,
     string Email,
-    string[] Roles
+    string[] Roles,
+    Guid OrganizationId,
+    string OrganizationName
 );
 
 public sealed record TokenResponse(
@@ -40,7 +43,7 @@ public static class TokenEndpoint
         var auth = app.MapGroup("/api/auth").WithTags("Demo auth");
 
         auth.MapGet("/demo-users", (IOptions<DemoUsersSettings> users) =>
-                users.Value.Users.Select(ToUser)
+                users.Value.Users.Select(user => ToUser(user, users.Value))
             )
             .WithName("ListDemoUsers")
             .WithSummary("Demo users a token can be issued for");
@@ -73,10 +76,11 @@ public static class TokenEndpoint
         var now = time.GetUtcNow().UtcDateTime;
         var claims = new List<Claim>
         {
-            // The names the hosts read (SharedKernel.Security.TokenClaims): sub, name, email, role.
+            // The names the hosts read (SharedKernel.Security.TokenClaims): sub, name, email, org, role.
             new("sub", user.Id.ToString()),
             new("name", user.DisplayName),
             new("email", user.Email),
+            new("org", user.OrganizationId.ToString()),
         };
         claims.AddRange(user.Roles.Select(role => new Claim("role", role)));
 
@@ -98,11 +102,19 @@ public static class TokenEndpoint
                 accessToken,
                 "Bearer",
                 (int)settings.Lifetime.TotalSeconds,
-                ToUser(user)
+                ToUser(user, users.Value)
             )
         );
     }
 
-    private static TokenUser ToUser(DemoUser user) =>
-        new(user.Id, user.UserName, user.DisplayName, user.Email, user.Roles);
+    private static TokenUser ToUser(DemoUser user, DemoUsersSettings settings) =>
+        new(
+            user.Id,
+            user.UserName,
+            user.DisplayName,
+            user.Email,
+            user.Roles,
+            user.OrganizationId,
+            settings.Organizations.Single(o => o.Id == user.OrganizationId).Name
+        );
 }

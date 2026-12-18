@@ -70,6 +70,7 @@ public sealed class FakeHost : IAsyncDisposable
             new
             {
                 id = user.FindFirstValue(TokenClaims.UserId),
+                organizationId = AppUserAuthenticated.From(user).OrganizationId,
                 name = user.Identity?.Name,
                 roles = user.FindAll(TokenClaims.Role).Select(c => c.Value),
             }

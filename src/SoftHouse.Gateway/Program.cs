@@ -5,7 +5,7 @@ var builder = WebApplication.CreateBuilder(args);
 {
     builder.Services.AddGatewayProblemDetails();
     builder.Services.AddGatewayReverseProxy(builder.Configuration);
-    builder.Services.AddDemoTokens();
+    builder.Services.AddDemoTokens(builder.Configuration);
     builder.Services.AddGatewayCors(builder.Configuration);
     builder.Services.AddGatewayOpenApi();
     builder.Services.AddGatewayHealthChecks();

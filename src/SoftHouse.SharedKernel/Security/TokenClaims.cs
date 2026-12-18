@@ -13,6 +13,9 @@ public static class TokenClaims
 
     public const string Email = "email";
 
+    /// <summary>The organization the user belongs to (a Guid): the tenant of everything they read or change.</summary>
+    public const string OrganizationId = "org";
+
     /// <summary>One claim per role (<see cref="Roles"/>).</summary>
     public const string Role = "role";
 }

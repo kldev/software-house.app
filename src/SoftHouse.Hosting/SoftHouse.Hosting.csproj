@@ -24,4 +24,9 @@
     <PackageReference Include="WolverineFx.Marten" />
     <PackageReference Include="WolverineFx.RabbitMQ" />
   </ItemGroup>
+
+  <!-- The demo's people, next to every executable that references Hosting; the gateway links the same file. -->
+  <ItemGroup>
+    <None Update="demo-users.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
 </Project>

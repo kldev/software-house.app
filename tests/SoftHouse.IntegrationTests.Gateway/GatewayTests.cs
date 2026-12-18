@@ -3,6 +3,11 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.Extensions.DependencyInjection;
+using SoftHouse.Hosting.Users;
+using SoftHouse.SharedKernel.Snapshots;
+using SoftHouse.SharedKernel.Tenant;
 
 namespace SoftHouse.IntegrationTests.Gateway;
 
@@ -62,6 +67,35 @@ public sealed class GatewayTests : IAsyncLifetime
             HttpStatusCode.OK,
             (await SendAsync("/api/sales/managers-only", token)).StatusCode
         );
+    }
+
+    [Fact]
+    public async Task Every_demo_user_is_in_the_hosts_catalogue_and_their_token_names_their_organization()
+    {
+        var builder = WebApplication.CreateBuilder();
+        builder.Services.AddUserCatalogue(builder.Configuration);
+        await using var host = builder.Build();
+        var catalogue = host.Services.GetRequiredService<IUserSnapshotRepository>();
+
+        var users = (await GetJsonAsync("/api/auth/demo-users")).EnumerateArray().ToList();
+
+        Assert.Equal(2, users.Select(OrganizationOf).Distinct().Count());
+        foreach (var user in users)
+        {
+            var known = await catalogue.GetUserAsync(
+                user.GetProperty("id").GetGuid(),
+                OrganizationId.From(OrganizationOf(user)),
+                CancellationToken.None
+            );
+            Assert.Equal(user.GetProperty("displayName").GetString(), known?.DisplayName);
+
+            var token = await TokenAsync(user.GetProperty("userName").GetString()!);
+            var me = await GetJsonAsync("/api/sales/me", token);
+            Assert.Equal(OrganizationOf(user), OrganizationOf(me));
+        }
+
+        static Guid OrganizationOf(JsonElement json) =>
+            json.GetProperty("organizationId").GetGuid();
     }
 
     [Fact]

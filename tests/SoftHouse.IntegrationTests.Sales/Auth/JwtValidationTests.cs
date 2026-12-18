@@ -30,6 +30,8 @@ public sealed class JwtValidationTests
     private const string Issuer = "softhouse-gateway";
     private const string Audience = "softhouse-api";
 
+    private const string Organization = "7a1d4c52-0e6b-4f39-8d27-5b9c3e1f6a08";
+
     private static readonly Guid UserId = Guid.Parse("3f6c2a9e-5b1d-4e7a-8c40-9d2b7e1f0a55");
 
     [Fact]
@@ -46,6 +48,41 @@ public sealed class JwtValidationTests
         Assert.Equal(
             [Roles.Sales],
             me.GetProperty("roles").EnumerateArray().Select(x => x.GetString())
+        );
+    }
+
+    [Fact]
+    public async Task Caller_and_organization_come_from_the_token()
+    {
+        await using var app = await StartAsync();
+
+        var response = await SendAsync(app, "/caller", Token());
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var caller = await response.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal(UserId, caller.GetProperty("user").GetProperty("id").GetGuid());
+        Assert.Equal(
+            "Dana Demo",
+            caller.GetProperty("user").GetProperty("displayName").GetString()
+        );
+        Assert.Equal(Organization, caller.GetProperty("organizationId").GetString());
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("not-a-guid")]
+    [InlineData("00000000-0000-0000-0000-000000000000")]
+    public async Task Token_without_a_usable_organization_is_401(string? organization)
+    {
+        await using var app = await StartAsync();
+
+        var response = await SendAsync(app, "/caller", Token(organization: organization));
+
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+        var problem = await response.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal(
+            AppUserAuthenticated.IncompleteTokenMessage,
+            problem.GetProperty("detail").GetString()
         );
     }
 
@@ -183,6 +220,7 @@ public sealed class JwtValidationTests
                 roles = user.FindAll(TokenClaims.Role).Select(c => c.Value),
             }
         );
+        app.MapGet("/caller", (ClaimsPrincipal user) => AppUserAuthenticated.From(user));
         app.MapGet("/managers-only", () => "ok")
             .RequireAuthorization(p => p.RequireRole(Roles.SalesManager));
         app.MapGet("/open", () => "ok").AllowAnonymous();
@@ -196,7 +234,8 @@ public sealed class JwtValidationTests
         string issuer = Issuer,
         string audience = Audience,
         DateTime? expires = null,
-        string[]? roles = null
+        string[]? roles = null,
+        string? organization = Organization
     )
     {
         var expiresAt = expires ?? DateTime.UtcNow.AddMinutes(15);
@@ -205,6 +244,8 @@ public sealed class JwtValidationTests
             new(TokenClaims.UserId, UserId.ToString()),
             new(TokenClaims.Name, "Dana Demo"),
         };
+        if (organization is not null)
+            claims.Add(new Claim(TokenClaims.OrganizationId, organization));
         claims.AddRange((roles ?? [Roles.Sales]).Select(role => new Claim(TokenClaims.Role, role)));
 
         return new JsonWebTokenHandler().CreateToken(
